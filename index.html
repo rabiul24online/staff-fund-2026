@@ -2656,6 +2656,8 @@
     .master-all-edit-fab { display: none !important; }
     body.master-all-text-edit .mte-target { outline: none !important; }
   }
+  #mteInput { background: #ffffff !important; color: #0f172a !important; }
+  body.night-mode #mteInput { background: #1e293b !important; color: #ffffff !important; border-color: #475569 !important; }
 </style>
 <style id="gemini-live-style"></style>
 </head>
@@ -11578,84 +11580,44 @@ initAppLock();
 
   window.applyPostedByColumns();
 })();
-  // ===== Master Full App Text Editor (Headers, Footer, All Labels) =====
+ // ===== Master Direct Full App Text Editor (Fixed Click & All-Text Support) =====
 (function setupMasterAllTextEditor() {
   if (!state.allTextOverrides || typeof state.allTextOverrides !== 'object') {
     state.allTextOverrides = {};
-  }
-
-  // ১. ফুটারে সরাসরি ✏️ এডিট আইকন যোগ করা
-  const footerEl = document.querySelector('footer.app-footer');
-  if (footerEl && !document.getElementById('txt-appFooter')) {
-    const rawFooter = footerEl.textContent.trim();
-    footerEl.innerHTML = `<span id="txt-appFooter">${esc(rawFooter)}</span><button class="inline-edit-icon edit-only no-print" onclick="openMasterEditByKey('__app_footer__', document.getElementById('txt-appFooter'), 'অ্যাপ ফুটার')" title="ফুটার এডিট করুন">✏️</button>`;
-  }
-
-  // ২. ভাসমান "সব লেখা এডিট" বাটন ও এডিট মোডাল তৈরি করা
-  if (!document.getElementById('masterAllEditFab')) {
-    const fab = document.createElement('button');
-    fab.type = 'button';
-    fab.id = 'masterAllEditFab';
-    fab.className = 'master-all-edit-fab no-print';
-    fab.innerHTML = '✏️ সব লেখা এডিট: OFF';
-    fab.onclick = toggleMasterAllTextEdit;
-    document.body.appendChild(fab);
-  }
-
-  if (!document.getElementById('masterTextEditModal')) {
-    const modal = document.createElement('div');
-    modal.id = 'masterTextEditModal';
-    modal.className = 'modal-backdrop';
-    modal.onclick = function(e) { if (e.target === modal) closeMasterTextModal(); };
-    modal.innerHTML = `
-      <div class="modal">
-        <h3>✏️ লেখা পরিবর্তন করুন (Master)</h3>
-        <p id="mteLabel" style="margin-bottom:8px;font-weight:700;color:var(--primary-dark);"></p>
-        <textarea id="mteInput" rows="3" style="width:100%;padding:9px 10px;border:1.5px solid var(--border);border-radius:7px;font-size:13.5px;font-family:inherit;margin-bottom:12px;"></textarea>
-        <div class="modal-actions" style="justify-content:space-between;flex-wrap:wrap;">
-          <button type="button" class="btn btn-warning btn-sm" onclick="resetMasterSingleText()">↺ মূল লেখা ফিরান</button>
-          <div style="display:flex;gap:8px;">
-            <button type="button" class="btn btn-outline" onclick="closeMasterTextModal()">বাতিল</button>
-            <button type="button" class="btn btn-success" onclick="saveMasterSingleText()">💾 সেভ করুন</button>
-          </div>
-        </div>
-      </div>
-    `;
-    document.body.appendChild(modal);
   }
 
   let isAllTextEditOn = false;
   let currentMteTarget = null;
 
   const EDITABLE_GROUPS = [
-    { sel: '#txt-appFooter', keyPrefix: '__app_footer__', label: 'ফুটার (Footer)', fixedKey: '__app_footer__' },
-    { sel: '.topbar-title h1 [id^="txt-"]', keyPrefix: 'custom', label: 'প্রধান শিরোনাম' },
-    { sel: '.sheet-header h2 [id^="txt-"]', keyPrefix: 'custom', label: 'শিট শিরোনাম' },
-    { sel: '.sheet-header p', keyPrefix: 'sheetSub', label: 'শিট বিবরণ (Subtitle)' },
-    { sel: '.kpi-label', keyPrefix: 'kpiLbl', label: 'KPI কার্ড শিরোনাম' },
-    { sel: '.card-title', keyPrefix: 'cardTitle', label: 'কার্ড টাইটেল' },
-    { sel: 'table thead th', keyPrefix: 'tblTh', label: 'টেবিল কলাম হেডার' },
-    { sel: 'table tfoot tr td:first-child', keyPrefix: 'tblTf', label: 'টেবিল টোটাল লেবেল' },
-    { sel: '.tab-btn', keyPrefix: 'tabBtn', label: 'শিট মেনু নাম' },
-    { sel: '.sheet-drawer-header h3', keyPrefix: 'drawerTitle', label: 'মেনু শিরোনাম' },
-    { sel: '.drawer-contact-title', keyPrefix: 'contactTitle', label: 'যোগাযোগ শিরোনাম' },
-    { sel: '.drawer-contact-sub', keyPrefix: 'contactSub', label: 'যোগাযোগ উপ-শিরোনাম' },
-    { sel: '.form-group label', keyPrefix: 'formLbl', label: 'ফর্ম লেবেল' },
-    { sel: '.instructions-list li', keyPrefix: 'instLi', label: 'নির্দেশিকা' },
-    { sel: '.sig-box [id^="txt-"]', keyPrefix: 'custom', label: 'স্বাক্ষর' },
-    { sel: '.save-note', keyPrefix: 'saveNote', label: 'সেভ নোট' }
+    { sel: '#txt-appFooter', keyPrefix: '__app_footer__', label: 'ফুটার (Footer)', fixedKey: '__app_footer__', direct: true },
+    { sel: '.topbar-title h1 [id^="txt-"]', keyPrefix: 'custom', label: 'প্রধান শিরোনাম', direct: true },
+    { sel: '.sheet-header h2 [id^="txt-"]', keyPrefix: 'custom', label: 'শিট শিরোনাম', direct: true },
+    { sel: '.sheet-header p', keyPrefix: 'sheetSub', label: 'শিট বিবরণ (Subtitle)', direct: true },
+    { sel: '.kpi-label', keyPrefix: 'kpiLbl', label: 'KPI কার্ড শিরোনাম', direct: true },
+    { sel: '.card-title', keyPrefix: 'cardTitle', label: 'কার্ড টাইটেল', direct: true },
+    { sel: 'table th', keyPrefix: 'tblTh', label: 'টেবিল হেডার', direct: true },
+    { sel: 'table tfoot tr td:first-child', keyPrefix: 'tblTf', label: 'টেবিল টোটাল লেবেল', direct: true },
+    { sel: '#dash-inc-breakdown tbody tr td:first-child, #dash-exp-breakdown tbody tr td:first-child', keyPrefix: 'brkTd', label: 'খাতের নাম', direct: true },
+    { sel: '.instructions-list li', keyPrefix: 'instLi', label: 'নির্দেশিকা', direct: true },
+    { sel: '.sig-box [id^="txt-"]', keyPrefix: 'custom', label: 'স্বাক্ষর', direct: true },
+    { sel: '.save-note', keyPrefix: 'saveNote', label: 'সেভ নোট', direct: true },
+    { sel: '.drawer-contact-title', keyPrefix: 'contactTitle', label: 'যোগাযোগ শিরোনাম', direct: true },
+    { sel: '.drawer-contact-sub', keyPrefix: 'contactSub', label: 'যোগাযোগ উপ-শিরোনাম', direct: true },
+    { sel: '.sheet-drawer-header h3', keyPrefix: 'drawerTitle', label: 'মেনু শিরোনাম', direct: true },
+    { sel: '.tab-btn', keyPrefix: 'tabBtn', label: 'শিট মেনু নাম', direct: false },
+    { sel: '.form-group label', keyPrefix: 'formLbl', label: 'ফর্ম লেবেল', direct: false }
   ];
 
   function getTextContainer(el) {
     if (!el) return el;
     if (el.id && el.id.startsWith('txt-')) return el;
-    // .card-title ইত্যাদির ভেতর বাটন/ব্যাজ বাদে মূল টেক্সট অংশ খুঁজে নেওয়া
     const children = Array.from(el.children || []);
-    if (children.length > 0) {
+    if (children.length > 0 && !el.classList.contains('tab-btn')) {
       const firstTextSpan = children.find(c =>
         c.tagName === 'SPAN' && !c.classList.contains('badge') && !c.classList.contains('btn') && !c.classList.contains('inline-edit-icon')
       );
-      if (firstTextSpan && !el.classList.contains('tab-btn')) return firstTextSpan;
+      if (firstTextSpan) return firstTextSpan;
     }
     return el;
   }
@@ -11688,35 +11650,30 @@ initAppLock();
     }
   }
 
-  function buildElementKey(el, grp, idx) {
-    if (grp.fixedKey) return grp.fixedKey;
-    if (el.id && el.id.startsWith('txt-')) return 'custom:' + el.id.slice(4);
-    const sheet = el.closest('.sheet');
-    const tbl = el.closest('table');
-    const scope = tbl && tbl.id ? tbl.id : (sheet && sheet.id ? sheet.id : 'global');
-    return `${grp.keyPrefix}|${scope}|${idx}`;
-  }
-
-  window.applyAllMasterTextOverrides = function() {
-    if (!state.allTextOverrides || typeof state.allTextOverrides !== 'object') {
-      state.allTextOverrides = {};
-    }
-    if (!state.customTexts || typeof state.customTexts !== 'object') {
-      state.customTexts = {};
-    }
+  function applyAllMasterTextOverrides() {
+    if (!state.allTextOverrides || typeof state.allTextOverrides !== 'object') state.allTextOverrides = {};
+    if (!state.customTexts || typeof state.customTexts !== 'object') state.customTexts = {};
 
     EDITABLE_GROUPS.forEach(grp => {
-      const els = document.querySelectorAll(grp.sel);
-      els.forEach((el, idx) => {
+      const scopeCounts = {};
+      document.querySelectorAll(grp.sel).forEach(el => {
         if (el.closest('#masterTextEditModal') || el.closest('#pwdModal')) return;
-        const key = buildElementKey(el, grp, idx);
+        const sheet = el.closest('.sheet');
+        const tbl = el.closest('table');
+        const scope = (tbl && tbl.id) ? tbl.id : ((sheet && sheet.id) ? sheet.id : 'global');
+        scopeCounts[scope] = (scopeCounts[scope] || 0);
+        const localIdx = scopeCounts[scope]++;
+
+        const key = grp.fixedKey
+          ? grp.fixedKey
+          : ((el.id && el.id.startsWith('txt-')) ? ('custom:' + el.id.slice(4)) : `${grp.keyPrefix}|${scope}|${localIdx}`);
+
         el.dataset.mteKey = key;
         el.dataset.mteLabel = grp.label;
         el.classList.add('mte-target');
+        if (grp.direct) el.classList.add('mte-direct');
 
-        if (el.dataset.mteOrig === undefined) {
-          el.dataset.mteOrig = readElText(el);
-        }
+        if (el.dataset.mteOrig === undefined) el.dataset.mteOrig = readElText(el);
 
         if (key.startsWith('custom:')) {
           const cKey = key.slice(7);
@@ -11727,43 +11684,42 @@ initAppLock();
       });
     });
 
-    // অ্যাক্টিভ শিট টাইটেল ও প্রিন্ট হেডার আপডেট রাখা
     const activeTab = document.querySelector('#tabsBar .tab-btn.active');
     const lbl = document.getElementById('activeSheetLabel');
     if (activeTab && lbl) {
       lbl.textContent = activeTab.textContent.replace(/^[^A-Za-z0-9\u0980-\u09FF]+/, '').trim();
     }
     if (typeof preparePrintHeader === 'function') preparePrintHeader();
-  };
+  }
 
-  window.toggleMasterAllTextEdit = function() {
+  function toggleMasterAllTextEdit() {
     if (typeof isMasterEdit === 'function' && !isMasterEdit()) {
-      return alert('⛔ এটি শুধুমাত্র Master Password দিয়ে Edit Mode চালু করলে ব্যবহার করা যাবে।');
+      return alert('⛔ এটি শুধুমাত্র Master Password (7704) দিয়ে Edit Mode চালু করলে কাজ করবে।');
     }
     isAllTextEditOn = !isAllTextEditOn;
     document.body.classList.toggle('master-all-text-edit', isAllTextEditOn);
     const fab = document.getElementById('masterAllEditFab');
     if (fab) {
       fab.classList.toggle('on', isAllTextEditOn);
-      fab.innerHTML = isAllTextEditOn ? '✅ সব লেখা এডিট: ON (ক্লিক করুন)' : '✏️ সব লেখা এডিট: OFF';
+      fab.innerHTML = isAllTextEditOn ? '✅ সব লেখা এডিট: ON' : '✏️ সব লেখা এডিট: OFF';
     }
-  };
+  }
 
-  window.openMasterEditByKey = function(key, el, label) {
+  function openMasterEditByKey(key, el, label) {
     if (typeof isMasterEdit === 'function' && !isMasterEdit()) return;
     currentMteTarget = { key, el, label };
     document.getElementById('mteLabel').textContent = label || 'লেখা পরিবর্তন করুন';
     document.getElementById('mteInput').value = readElText(el);
     document.getElementById('masterTextEditModal').classList.add('open');
     setTimeout(() => document.getElementById('mteInput').focus(), 60);
-  };
+  }
 
-  window.closeMasterTextModal = function() {
+  function closeMasterTextModal() {
     currentMteTarget = null;
     document.getElementById('masterTextEditModal').classList.remove('open');
-  };
+  }
 
-  window.saveMasterSingleText = function() {
+  function saveMasterSingleText() {
     if (!currentMteTarget) return closeMasterTextModal();
     const val = document.getElementById('mteInput').value.trim();
     if (!val) return alert('লেখা খালি রাখা যাবে না। মুছতে চাইলে "মূল লেখা ফিরান" চাপুন।');
@@ -11780,41 +11736,93 @@ initAppLock();
     writeElText(el, val);
     closeMasterTextModal();
     saveState();
-    window.applyAllMasterTextOverrides();
-  };
+    applyAllMasterTextOverrides();
+  }
 
-  window.resetMasterSingleText = function() {
+  function resetMasterSingleText() {
     if (!currentMteTarget) return closeMasterTextModal();
     const { key, el } = currentMteTarget;
     if (key.startsWith('custom:')) {
       const cKey = key.slice(7);
       if (state.customTexts) delete state.customTexts[cKey];
-      if (typeof DEFAULT_TEXTS !== 'undefined' && DEFAULT_TEXTS[cKey]) {
-        writeElText(el, DEFAULT_TEXTS[cKey]);
-      }
+      if (typeof DEFAULT_TEXTS !== 'undefined' && DEFAULT_TEXTS[cKey]) writeElText(el, DEFAULT_TEXTS[cKey]);
     } else {
       if (state.allTextOverrides) delete state.allTextOverrides[key];
-      if (el && el.dataset.mteOrig !== undefined) {
-        writeElText(el, el.dataset.mteOrig);
-      }
+      if (el && el.dataset.mteOrig !== undefined) writeElText(el, el.dataset.mteOrig);
     }
     closeMasterTextModal();
     saveState();
-    window.applyAllMasterTextOverrides();
-  };
+    applyAllMasterTextOverrides();
+  }
 
-  // All-Text Edit ON থাকলে যেকোনো লেখায় ক্লিক করলেই এডিট বক্স খোলা
-  document.addEventListener('click', function(e) {
-    if (!isAllTextEditOn || (typeof isMasterEdit === 'function' && !isMasterEdit())) return;
-    if (e.target.closest('#masterTextEditModal') || e.target.closest('#masterAllEditFab') || e.target.closest('.inline-edit-icon')) return;
-    const target = e.target.closest('.mte-target');
-    if (!target || !target.dataset.mteKey) return;
-    e.preventDefault();
-    e.stopPropagation();
-    window.openMasterEditByKey(target.dataset.mteKey, target, target.dataset.mteLabel);
-  }, true);
+  window.applyAllMasterTextOverrides = applyAllMasterTextOverrides;
+  window.toggleMasterAllTextEdit = toggleMasterAllTextEdit;
+  window.openMasterEditByKey = openMasterEditByKey;
+  window.closeMasterTextModal = closeMasterTextModal;
+  window.saveMasterSingleText = saveMasterSingleText;
+  window.resetMasterSingleText = resetMasterSingleText;
 
-  // Edit Mode লক করলে All-Text Edit অটো OFF হওয়া
+  // ফুটার এডিট আইকন
+  const footerEl = document.querySelector('footer.app-footer');
+  if (footerEl) {
+    if (!document.getElementById('txt-appFooter')) {
+      const rawFooter = footerEl.textContent.trim();
+      footerEl.innerHTML = `<span id="txt-appFooter">${esc(rawFooter)}</span><button type="button" class="inline-edit-icon edit-only no-print" onclick="openMasterEditByKey('__app_footer__', document.getElementById('txt-appFooter'), 'অ্যাপ ফুটার')" title="ফুটার এডিট করুন">✏️</button>`;
+    }
+  }
+
+  // ভাসমান সব লেখা এডিট বাটন
+  let fab = document.getElementById('masterAllEditFab');
+  if (!fab) {
+    fab = document.createElement('button');
+    fab.type = 'button';
+    fab.id = 'masterAllEditFab';
+    fab.className = 'master-all-edit-fab no-print';
+    document.body.appendChild(fab);
+  }
+  fab.innerHTML = isAllTextEditOn ? '✅ সব লেখা এডিট: ON' : '✏️ সব লেখা এডিট: OFF';
+  fab.onclick = function() { window.toggleMasterAllTextEdit(); };
+
+  // এডিট মোডাল
+  if (!document.getElementById('masterTextEditModal')) {
+    const modal = document.createElement('div');
+    modal.id = 'masterTextEditModal';
+    modal.className = 'modal-backdrop';
+    modal.style.zIndex = '4800';
+    modal.onclick = function(e) { if (e.target === modal) window.closeMasterTextModal(); };
+    modal.innerHTML = `
+      <div class="modal">
+        <h3>✏️ লেখা পরিবর্তন করুন (Master)</h3>
+        <p id="mteLabel" style="margin-bottom:8px;font-weight:700;color:var(--primary-dark);"></p>
+        <textarea id="mteInput" rows="3" style="width:100%;padding:9px 10px;border:1.5px solid var(--border);border-radius:7px;font-size:13.5px;font-family:inherit;margin-bottom:12px;"></textarea>
+        <div class="modal-actions" style="justify-content:space-between;flex-wrap:wrap;">
+          <button type="button" class="btn btn-warning btn-sm" onclick="resetMasterSingleText()">↺ মূল লেখা ফিরান</button>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-outline" onclick="closeMasterTextModal()">বাতিল</button>
+            <button type="button" class="btn btn-success" onclick="saveMasterSingleText()">💾 সেভ করুন</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+  }
+
+  if (!window._mteClickAttached) {
+    window._mteClickAttached = true;
+    document.addEventListener('click', function(e) {
+      if (typeof isMasterEdit === 'function' && !isMasterEdit()) return;
+      if (e.target.closest('#masterTextEditModal') || e.target.closest('#masterAllEditFab') || e.target.closest('.inline-edit-icon')) return;
+      if (!isAllTextEditOn && e.target.closest('button, a, input, select, textarea')) return;
+
+      const target = isAllTextEditOn ? e.target.closest('.mte-target') : e.target.closest('.mte-direct');
+      if (!target || !target.dataset.mteKey) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+      window.openMasterEditByKey(target.dataset.mteKey, target, target.dataset.mteLabel);
+    }, true);
+  }
+
   const origUpdateEditBtn = window.updateEditBtn;
   if (typeof origUpdateEditBtn === 'function') {
     window.updateEditBtn = function() {
@@ -11822,10 +11830,10 @@ initAppLock();
       if (typeof isMasterEdit === 'function' && !isMasterEdit() && isAllTextEditOn) {
         isAllTextEditOn = false;
         document.body.classList.remove('master-all-text-edit');
-        const fab = document.getElementById('masterAllEditFab');
-        if (fab) {
-          fab.classList.remove('on');
-          fab.innerHTML = '✏️ সব লেখা এডিট: OFF';
+        const btn = document.getElementById('masterAllEditFab');
+        if (btn) {
+          btn.classList.remove('on');
+          btn.innerHTML = '✏️ সব লেখা এডিট: OFF';
         }
       }
     };
@@ -11836,13 +11844,13 @@ initAppLock();
     if (typeof orig === 'function') {
       window[fnName] = function() {
         const res = orig.apply(this, arguments);
-        window.applyAllMasterTextOverrides();
+        applyAllMasterTextOverrides();
         return res;
       };
     }
   });
 
-  window.applyAllMasterTextOverrides();
+  applyAllMasterTextOverrides();
 })();
 </script>
 
