@@ -12288,6 +12288,81 @@ initAppLock();
   }
 })();
 </script>
+<script>
+// ===== Auto Re-index SL on Data Entry Log Delete =====
+(function setupAutoPostLogSl() {
+  function reindexPostLog() {
+    if (!state || !Array.isArray(state.postLog)) return;
+    const total = state.postLog.length;
+    state.postLog.forEach((item, i) => {
+      item.sl = total - i;
+    });
+  }
+
+  // লোড বা Cloud Sync হলে পুরনো ভাঙা SL-ও অটো ঠিক হয়ে যাবে
+  const origNormalizeState = window.normalizeState;
+  if (typeof origNormalizeState === 'function') {
+    window.normalizeState = function(st) {
+      const res = origNormalizeState.apply(this, arguments);
+      if (res && Array.isArray(res.postLog)) {
+        const total = res.postLog.length;
+        res.postLog.forEach((item, i) => { item.sl = total - i; });
+      }
+      return res;
+    };
+  }
+
+  reindexPostLog();
+  if (typeof renderAll === 'function') renderAll();
+
+  window.deleteLogEntry = function(sl) {
+    if (!requireSheetEdit('dataEntry', 'Data Entry Log')) return;
+    const idx = state.postLog.findIndex(x => Number(x.sl) === Number(sl));
+    if (idx < 0) return;
+    const item = state.postLog[idx];
+    if (!confirm(`SL #${sl} (${item.type}, ৳${item.amount}) মুছে ফেলতে চান?`)) return;
+
+    if (item.type === 'Monthly Income') {
+      const row = state.monthlySub.find(r => String(r.id) === String(item.staffId));
+      const key = item.monthKey || parseMonthKey(item.month, item.date);
+      if (row && key) {
+        if (!row.monthMap) row.monthMap = {};
+        row.monthMap[key] = Math.max(0, round2((Number(row.monthMap[key]) || 0) - item.amount));
+        if (key.startsWith(DEFAULT_YEAR + '-')) {
+          const mi = parseInt(key.slice(5), 10) - 1;
+          if (mi >= 0) row.months[mi] = row.monthMap[key];
+        }
+      }
+    } else if (item.type === 'Other Income') {
+      let oiIdx = -1;
+      for (let i = state.otherIncome.length - 1; i >= 0; i--) {
+        const r = state.otherIncome[i];
+        if (String(r.id) === String(item.staffId) && r.date === item.date && Number(r.amount) === Number(item.amount) && (!item.cat || r.category === item.cat)) {
+          oiIdx = i;
+          break;
+        }
+      }
+      if (oiIdx >= 0) state.otherIncome.splice(oiIdx, 1);
+    } else {
+      let expIdx = -1;
+      for (let i = state.expenses.length - 1; i >= 0; i--) {
+        const r = state.expenses[i];
+        if (String(r.id) === String(item.staffId) && r.date === item.date && Number(r.amount) === Number(item.amount) && (!item.cat || r.head === item.cat)) {
+          expIdx = i;
+          break;
+        }
+      }
+      if (expIdx >= 0) state.expenses.splice(expIdx, 1);
+    }
+
+    state.postLog.splice(idx, 1);
+    reindexPostLog();
+    saveState();
+    renderAll();
+    showDeStatus(`SL #${sl} সফলভাবে ডিলিট হয়েছে এবং বাকি SL অটো আপডেট হয়েছে।`, false);
+  };
+})();
+</script>
   
 </body></html>
 
