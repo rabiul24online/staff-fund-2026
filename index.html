@@ -12888,6 +12888,46 @@ initAppLock();
     return origLogoutAppLock.apply(this, arguments);
   };
 })();
+  <script>
+// ===== Fix: Staff Photo & Mobile/SMS Config Buttons + Duplicate Modals =====
+(function fixPhotoAndSmsConfigButtons() {
+  // ১. ফাইলের নিচে থাকা ডুপ্লিকেট মোডাল ও বাটন সরানো
+  ['staffPhotoModal', 'staffSmsModal', 'loginSuccessPopup', 'liveSyncToast', 'masterAllEditFab', 'masterTextEditModal'].forEach(id => {
+    const els = document.querySelectorAll('#' + id);
+    for (let i = 1; i < els.length; i++) {
+      els[i].remove();
+    }
+  });
+
+  // ২. স্টাফ ছবি আপলোড বাটনে ক্লিক যুক্ত করা
+  const photoBtn = document.getElementById('staffPhotoConfigBtn');
+  if (photoBtn) {
+    photoBtn.setAttribute('onclick', 'closeSheetDrawer(); openStaffPhotoModal();');
+    photoBtn.onclick = function() {
+      closeSheetDrawer();
+      if (typeof window.openStaffPhotoModal === 'function') window.openStaffPhotoModal();
+    };
+  }
+
+  // ৩. স্টাফ মোবাইল ও SMS বাটনে ক্লিক যুক্ত করা
+  const smsBtn = document.getElementById('staffSmsConfigBtn');
+  if (smsBtn) {
+    smsBtn.setAttribute('onclick', 'closeSheetDrawer(); openStaffSmsModal();');
+    smsBtn.onclick = function() {
+      closeSheetDrawer();
+      if (typeof window.openStaffSmsModal === 'function') window.openStaffSmsModal();
+    };
+  }
+
+  // ৪. সব লেখা এডিট (FAB) বাটনের ক্লিক ঠিক রাখা
+  const fab = document.getElementById('masterAllEditFab');
+  if (fab) {
+    fab.onclick = function() {
+      if (typeof window.toggleMasterAllTextEdit === 'function') window.toggleMasterAllTextEdit();
+    };
+  }
+})();
+</script>
 </script>
   
 </body></html>
