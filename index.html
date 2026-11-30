@@ -12755,6 +12755,139 @@ initAppLock();
     </div>
 
 
+<script>
+// ===== Master Password Single-Login Bypass (একবার Master Password দিলে আর কোথাও চাইবে না) =====
+(function setupMasterPasswordNoReprompt() {
+  window._masterSessionBypass = false;
 
+  function isMasterBypassActive() {
+    if (window._masterSessionBypass === true) return true;
+    try {
+      if (typeof APP_SESSION_KEY !== 'undefined') {
+        const raw = sessionStorage.getItem(APP_SESSION_KEY);
+        if (raw) {
+          const u = JSON.parse(raw);
+          if (u && (u.isMaster === true || u.id === 'ADMIN')) return true;
+        }
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function syncMasterFlags() {
+    if (!isMasterBypassActive()) return;
+    window._masterSessionBypass = true;
+    appConfigOpenedByMaster = true;
+    if (!activeUserSession || !activeUserSession.isMaster) {
+      activeUserSession = { ok: true, isMaster: true, name: 'Master Admin', staffId: 'ADMIN', perms: null };
+    }
+  }
+
+  // পেজ ওপেন হওয়ার সময় আগে থেকেই Master লগইন থাকলে ফ্ল্যাগ চালু করা
+  syncMasterFlags();
+
+  // ১. requestPassword: Master হলে কোনো পাসওয়ার্ড না চেয়েই সরাসরি অ্যাক্সেস দেবে
+  const origRequestPassword = window.requestPassword;
+  window.requestPassword = function(title, desc, onSuccess, requiredPerm) {
+    const perm = requiredPerm || null;
+    if (isMasterBypassActive()) {
+      syncMasterFlags();
+      const masterCheck = { ok: true, isMaster: true, name: 'Master Admin', staffId: 'ADMIN', perms: null };
+      if (perm !== 'appConfig') {
+        activeUserSession = masterCheck;
+      }
+      if (typeof onSuccess === 'function') {
+        onSuccess(masterCheck);
+      } else if (perm === 'editMode') {
+        activeUserSession = masterCheck;
+        isEditMode = true;
+        updateEditBtn();
+        renderAll();
+      }
+      return;
+    }
+    if (typeof origRequestPassword === 'function') {
+      return origRequestPassword.apply(this, arguments);
+    }
+  };
+
+  // ২. authorizePosting: Master হলে Data Entry ও M.C.S.P পোস্টিং/ক্লিয়ার পাসওয়ার্ড ছাড়াই হবে
+  const origAuthorizePosting = window.authorizePosting;
+  window.authorizePosting = function(permKey, title, desc, onAuthorized) {
+    if (isMasterBypassActive()) {
+      syncMasterFlags();
+      if (typeof onAuthorized === 'function') onAuthorized();
+      return;
+    }
+    if (typeof origAuthorizePosting === 'function') {
+      return origAuthorizePosting.apply(this, arguments);
+    }
+  };
+
+  // ৩. toggleEditModal: Read-Only করলেও Master সেশন সচল থাকবে
+  const origToggleEditModal = window.toggleEditModal;
+  window.toggleEditModal = function() {
+    if (isMasterBypassActive() && isEditMode) {
+      isEditMode = false;
+      activeUserSession = { ok: true, isMaster: true, name: 'Master Admin', staffId: 'ADMIN', perms: null };
+      updateEditBtn();
+      renderAll();
+      return;
+    }
+    if (typeof origToggleEditModal === 'function') {
+      return origToggleEditModal.apply(this, arguments);
+    }
+  };
+
+  // ৪. অ্যাপ ওপেন লগইনে Master Password দিলে অটোমেটিক বাইপাস চালু হবে
+  const origUnlockAppWithId = window.unlockAppWithId;
+  window.unlockAppWithId = function() {
+    const res = origUnlockAppWithId.apply(this, arguments);
+    if (!document.body.classList.contains('app-locked') && isMasterBypassActive()) {
+      syncMasterFlags();
+    }
+    return res;
+  };
+
+  // ৫. Staff ID দিয়ে ঢোকার পর ভেতরে একবার Master Password দিলেও ওই সেশনে আর কোথাও চাইবে না
+  const origConfirmUnlock = window.confirmUnlock;
+  window.confirmUnlock = function() {
+    const inp = document.getElementById('pwdInput');
+    const entered = inp ? String(inp.value || '') : '';
+    const isMasterPwd = (typeof getAppPassword === 'function' && entered === getAppPassword());
+    const res = origConfirmUnlock.apply(this, arguments);
+    if (isMasterPwd) {
+      window._masterSessionBypass = true;
+      appConfigOpenedByMaster = true;
+    }
+    return res;
+  };
+
+  // ৬. Change Password খুললে পুরনো পাসওয়ার্ড অটো-বসে যাবে
+  const origOpenChangePwdModal = window.openChangePwdModal;
+  window.openChangePwdModal = function() {
+    const res = origOpenChangePwdModal.apply(this, arguments);
+    if (isMasterBypassActive()) {
+      const oldInp = document.getElementById('cpOldPwd');
+      if (oldInp && typeof getAppPassword === 'function') {
+        oldInp.value = getAppPassword();
+      }
+      setTimeout(() => {
+        const newInp = document.getElementById('cpNewPwd');
+        if (newInp) newInp.focus();
+      }, 80);
+    }
+    return res;
+  };
+
+  // ৭. Lock বাটনে ক্লিক করলে সেশন ও বাইপাস পুনরায় লক হবে
+  const origLogoutAppLock = window.logoutAppLock;
+  window.logoutAppLock = function() {
+    window._masterSessionBypass = false;
+    appConfigOpenedByMaster = false;
+    return origLogoutAppLock.apply(this, arguments);
+  };
+})();
+</script>
   
 </body></html>
