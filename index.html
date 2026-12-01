@@ -12697,63 +12697,7 @@ initAppLock();
 })();
 </script>
   
-
-  }
-
-  window.insertSmsTag = function(inputId, tag) {
-    const el = document.getElementById(inputId);
-    if (!el) return;
-    const start = el.selectionStart ?? el.value.length;
-    const end = el.selectionEnd ?? el.value.length;
-    el.value = el.value.slice(0, start) + tag + el.value.slice(end);
-    el.focus();
-    el.setSelectionRange(start + tag.length, start + tag.length);
-    updateSmsTplPreview();
-  };
-
-  window.updateSmsTplPreview = function() {
-    const deVal = document.getElementById('tplDeInput')?.value || '';
-    const mcspVal = document.getElementById('tplMcspInput')?.value || '';
-    const deVars = {
-      name: 'Md. Rabiul Islam', id: '5678', amount: '1,000',
-      cat: 'মাসিক চাঁদা', month: 'December 2026', date: '2026-12-01',
-      type: 'Monthly Income', desc: 'মাসিক চাঁদা', by: 'Master Admin'
-    };
-    const mcspVars = {
-      name: 'Md. Rabiul Islam', id: '5678', month: 'December 2026',
-      details: 'মাসিক চাঁদা:1,000, ইনসেন্টিভ:500', total: '1,500', by: 'Master Admin'
-    };
-    const rep = (txt, vars) => txt.replace(/\{([a-zA-Z0-9_]+)\}/g, (_, k) => vars[k] ?? '');
-    const dePrev = document.getElementById('tplDePreview');
-    const mcspPrev = document.getElementById('tplMcspPreview');
-    if (dePrev) dePrev.textContent = rep(deVal, deVars);
-    if (mcspPrev) mcspPrev.textContent = rep(mcspVal, mcspVars);
-  };
-
-  window.openSmsTemplateModal = function() {
-    const showIt = () => {
-      const tpls = (state && state.smsTemplates) ? state.smsTemplates : {};
-      document.getElementById('tplDeInput').value = tpls.dataEntry || DEFAULT_SMS_TEMPLATES.dataEntry;
-      document.getElementById('tplMcspInput').value = tpls.mcsp || DEFAULT_SMS_TEMPLATES.mcsp;
-      const msgEl = document.getElementById('tplModalMsg');
-      if (msgEl) msgEl.className = 'status-banner';
-      updateSmsTplPreview();
-      document.getElementById('smsTemplateModal').classList.add('open');
-    };
-
-    if (isMasterAllowed()) {
-      showIt();
-    } else {
-      requestPassword(
-        '🔐 Master Admin পাসওয়ার্ড দিন',
-        'SMS টেমপ্লেট পরিবর্তন করতে কেবল Master Admin পাসওয়ার্ড প্রয়োজন।',
-        () => {
-          appConfigOpenedByMaster = true;
-          showIt();
-        },
-
-</script>
-  <style>
+<style>
   /* ===== Master-Only SMS Template Customization ===== */
   .app-config-panel .cfg-sms-tpl {
     display: none !important;
@@ -12820,15 +12764,20 @@ initAppLock();
 </style>
 
 <script>
-// ===== Master-Only SMS Template Customization (Single-Paste All-in-One) =====
+// ===== Master-Only SMS Template Customization (With Staff Net Balance) =====
 (function setupSmsTemplateCustomizer() {
+  const OLD_DE = 'DMCB Staff Fund: Tk {amount} ({cat} - {month}) posted to ID {id}. By: {by}';
+  const OLD_MCSP = 'DMCB Staff Fund ({month}): {details} (Total Tk {total}) posted to ID {id}. By: {by}';
   const DEFAULT_SMS_TEMPLATES = {
-    dataEntry: 'DMCB Staff Fund: Tk {amount} ({cat} - {month}) posted to ID {id}. By: {by}',
-    mcsp: 'DMCB Staff Fund ({month}): {details} (Total Tk {total}) posted to ID {id}. By: {by}'
+    dataEntry: 'DMCB Staff Fund: Tk {amount} ({cat} - {month}) posted to ID {id}. Balance: Tk {balance}. By: {by}',
+    mcsp: 'DMCB Staff Fund ({month}): {details} (Total Tk {total}) posted to ID {id}. Balance: Tk {balance}. By: {by}'
   };
 
   if (!state.smsTemplates || typeof state.smsTemplates !== 'object') {
     state.smsTemplates = Object.assign({}, DEFAULT_SMS_TEMPLATES);
+  } else {
+    if (state.smsTemplates.dataEntry === OLD_DE) state.smsTemplates.dataEntry = DEFAULT_SMS_TEMPLATES.dataEntry;
+    if (state.smsTemplates.mcsp === OLD_MCSP) state.smsTemplates.mcsp = DEFAULT_SMS_TEMPLATES.mcsp;
   }
 
   function isMasterAllowed() {
@@ -12852,6 +12801,10 @@ initAppLock();
     if (!pb) return 'Admin';
     if (pb.passType === 'master') return (pb.loginName && pb.loginId !== 'ADMIN') ? pb.loginName : 'Master Admin';
     return pb.passName || pb.loginName || 'Admin';
+  }
+
+  function getStaffNetBalance(sid) {
+    return (typeof getStaffTotals === 'function') ? (getStaffTotals(sid).net || 0) : 0;
   }
 
   window.buildCustomSms = function(kind, vars) {
@@ -12885,63 +12838,61 @@ initAppLock();
     tplBtn.onclick = function() { closeSheetDrawer(); window.openSmsTemplateModal(); };
   }
 
-  // ২. মোডাল তৈরি (ডুপ্লিকেট থাকলে সরিয়ে ফেলবে)
-  const oldModals = document.querySelectorAll('#smsTemplateModal');
-  for (let i = 1; i < oldModals.length; i++) oldModals[i].remove();
+  // ২. মোডাল তৈরি
+  document.querySelectorAll('#smsTemplateModal').forEach(el => el.remove());
+  const wrap = document.createElement('div');
+  wrap.id = 'smsTemplateModal';
+  wrap.className = 'modal-backdrop';
+  wrap.onclick = function(e) { if (e.target === wrap) closeSmsTemplateModal(); };
+  wrap.innerHTML = `
+    <div class="modal modal-lg">
+      <h3>✉️ SMS টেমপ্লেট কাস্টমাইজেশন <span class="gemini-badge">MASTER ONLY</span></h3>
+      <p>পোস্টিংয়ের পর স্টাফদের কাছে যাওয়া SMS-এর লেখা পরিবর্তন করুন। <code>{balance}</code> ট্যাগ দিয়ে স্টাফের বর্তমান ব্যালেন্স পাঠানো যাবে।</p>
 
-  if (!document.getElementById('smsTemplateModal')) {
-    const wrap = document.createElement('div');
-    wrap.id = 'smsTemplateModal';
-    wrap.className = 'modal-backdrop';
-    wrap.onclick = function(e) { if (e.target === wrap) closeSmsTemplateModal(); };
-    wrap.innerHTML = `
-      <div class="modal modal-lg">
-        <h3>✉️ SMS টেমপ্লেট কাস্টমাইজেশন <span class="gemini-badge">MASTER ONLY</span></h3>
-        <p>পোস্টিংয়ের পর স্টাফদের কাছে যাওয়া SMS-এর লেখা পরিবর্তন করুন। নিচের ট্যাগগুলোতে ক্লিক করে টেক্সটে বসাতে পারবেন।</p>
-
-        <div class="ac-section">
-          <div class="ac-section-title"><span>১. Data Entry SMS টেমপ্লেট</span></div>
-          <div class="sms-tpl-chips">
-            <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplDeInput','{name}')">{name} (নাম)</button>
-            <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplDeInput','{id}')">{id} (আইডি)</button>
-            <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplDeInput','{amount}')">{amount} (টাকা)</button>
-            <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplDeInput','{cat}')">{cat} (খাত)</button>
-            <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplDeInput','{month}')">{month} (মাস)</button>
-            <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplDeInput','{date}')">{date} (তারিখ)</button>
-            <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplDeInput','{desc}')">{desc} (বিবরণ)</button>
-            <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplDeInput','{by}')">{by} (পোস্টিংকারী)</button>
-          </div>
-          <textarea id="tplDeInput" class="sms-tpl-textarea" oninput="updateSmsTplPreview()"></textarea>
-          <div class="sms-tpl-preview"><strong>প্রিভিউ:</strong> <span id="tplDePreview"></span></div>
+      <div class="ac-section">
+        <div class="ac-section-title"><span>১. Data Entry SMS টেমপ্লেট</span></div>
+        <div class="sms-tpl-chips">
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplDeInput','{name}')">{name} (নাম)</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplDeInput','{id}')">{id} (আইডি)</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplDeInput','{amount}')">{amount} (টাকা)</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplDeInput','{balance}')">{balance} (ব্যালেন্স)</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplDeInput','{cat}')">{cat} (খাত)</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplDeInput','{month}')">{month} (মাস)</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplDeInput','{date}')">{date} (তারিখ)</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplDeInput','{desc}')">{desc} (বিবরণ)</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplDeInput','{by}')">{by} (পোস্টিংকারী)</button>
         </div>
+        <textarea id="tplDeInput" class="sms-tpl-textarea" oninput="updateSmsTplPreview()"></textarea>
+        <div class="sms-tpl-preview"><strong>প্রিভিউ:</strong> <span id="tplDePreview"></span></div>
+      </div>
 
-        <div class="ac-section">
-          <div class="ac-section-title"><span>২. M.C.S.P পোস্টিং SMS টেমপ্লেট</span></div>
-          <div class="sms-tpl-chips">
-            <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplMcspInput','{name}')">{name} (নাম)</button>
-            <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplMcspInput','{id}')">{id} (আইডি)</button>
-            <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplMcspInput','{month}')">{month} (মাস)</button>
-            <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplMcspInput','{details}')">{details} (খাতসমূহ)</button>
-            <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplMcspInput','{total}')">{total} (মোট টাকা)</button>
-            <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplMcspInput','{by}')">{by} (পোস্টিংকারী)</button>
-          </div>
-          <textarea id="tplMcspInput" class="sms-tpl-textarea" oninput="updateSmsTplPreview()"></textarea>
-          <div class="sms-tpl-preview"><strong>প্রিভিউ:</strong> <span id="tplMcspPreview"></span></div>
+      <div class="ac-section">
+        <div class="ac-section-title"><span>২. M.C.S.P পোস্টিং SMS টেমপ্লেট</span></div>
+        <div class="sms-tpl-chips">
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplMcspInput','{name}')">{name} (নাম)</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplMcspInput','{id}')">{id} (আইডি)</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplMcspInput','{month}')">{month} (মাস)</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplMcspInput','{details}')">{details} (খাতসমূহ)</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplMcspInput','{total}')">{total} (মোট টাকা)</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplMcspInput','{balance}')">{balance} (ব্যালেন্স)</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplMcspInput','{by}')">{by} (পোস্টিংকারী)</button>
         </div>
+        <textarea id="tplMcspInput" class="sms-tpl-textarea" oninput="updateSmsTplPreview()"></textarea>
+        <div class="sms-tpl-preview"><strong>প্রিভিউ:</strong> <span id="tplMcspPreview"></span></div>
+      </div>
 
-        <div id="tplModalMsg" class="status-banner" style="margin-top:0;margin-bottom:10px;"></div>
+      <div id="tplModalMsg" class="status-banner" style="margin-top:0;margin-bottom:10px;"></div>
 
-        <div class="modal-actions" style="justify-content:space-between;flex-wrap:wrap;">
-          <button type="button" class="btn btn-warning btn-sm" onclick="resetSmsTemplates()">↺ ডিফল্ট টেমপ্লেট ফিরান</button>
-          <div style="display:flex;gap:8px;">
-            <button type="button" class="btn btn-outline" onclick="closeSmsTemplateModal()">বন্ধ করুন</button>
-            <button type="button" class="btn btn-success" onclick="saveSmsTemplates()">💾 সেভ করুন</button>
-          </div>
+      <div class="modal-actions" style="justify-content:space-between;flex-wrap:wrap;">
+        <button type="button" class="btn btn-warning btn-sm" onclick="resetSmsTemplates()">↺ ডিফল্ট টেমপ্লেট ফিরান</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-outline" onclick="closeSmsTemplateModal()">বন্ধ করুন</button>
+          <button type="button" class="btn btn-success" onclick="saveSmsTemplates()">💾 সেভ করুন</button>
         </div>
       </div>
-    `;
-    document.body.appendChild(wrap);
-  }
+    </div>
+  `;
+  document.body.appendChild(wrap);
 
   window.insertSmsTag = function(inputId, tag) {
     const el = document.getElementById(inputId);
@@ -12958,13 +12909,13 @@ initAppLock();
     const deVal = document.getElementById('tplDeInput')?.value || '';
     const mcspVal = document.getElementById('tplMcspInput')?.value || '';
     const deVars = {
-      name: 'Md. Rabiul Islam', id: '5678', amount: '1,000',
+      name: 'Md. Rabiul Islam', id: '5678', amount: '1,000', balance: '5,000',
       cat: 'মাসিক চাঁদা', month: 'December 2026', date: '2026-12-01',
       type: 'Monthly Income', desc: 'মাসিক চাঁদা', by: 'Master Admin'
     };
     const mcspVars = {
       name: 'Md. Rabiul Islam', id: '5678', month: 'December 2026',
-      details: 'মাসিক চাঁদা:1,000, ইনসেন্টিভ:500', total: '1,500', by: 'Master Admin'
+      details: 'মাসিক চাঁদা:1,000, ইনসেন্টিভ:500', total: '1,500', balance: '5,500', by: 'Master Admin'
     };
     const rep = (txt, vars) => txt.replace(/\{([a-zA-Z0-9_]+)\}/g, (_, k) => vars[k] ?? '');
     const dePrev = document.getElementById('tplDePreview');
@@ -12983,9 +12934,8 @@ initAppLock();
       updateSmsTplPreview();
       document.getElementById('smsTemplateModal').classList.add('open');
     };
-    if (isMasterAllowed()) {
-      showIt();
-    } else {
+    if (isMasterAllowed()) showIt();
+    else {
       requestPassword(
         '🔐 Master Admin পাসওয়ার্ড দিন',
         'SMS টেমপ্লেট পরিবর্তন করতে কেবল Master Admin পাসওয়ার্ড প্রয়োজন।',
@@ -13035,7 +12985,7 @@ initAppLock();
     }
   };
 
-  // ৩. আগের কোডে হাত না দিয়েই সরাসরি SMS পাঠানোর সময় কাস্টম টেমপ্লেট অ্যাপ্লাই করা
+  // ৩. পোস্টিংয়ের পর স্টাফ আইডির বর্তমান ব্যালেন্স সহ SMS পাঠানো
   if (typeof window._executePostFundEntry === 'function') {
     const prevDe = window._executePostFundEntry;
     window._executePostFundEntry = function() {
@@ -13071,6 +13021,7 @@ initAppLock();
                 name: entry.staffName || '',
                 id: padId4(sid),
                 amount: fmt(entry.amount),
+                balance: fmt(getStaffNetBalance(sid)),
                 cat: entry.cat || '',
                 month: entry.month || '',
                 date: entry.date || '',
@@ -13110,6 +13061,7 @@ initAppLock();
                   month: g.month,
                   details: g.parts.join(', '),
                   total: fmt(g.total),
+                  balance: fmt(getStaffNetBalance(sid)),
                   by: g.by
                 });
               });
@@ -13125,6 +13077,6 @@ initAppLock();
     };
   }
 })();
-</script>
+      </script>
   
 </body></html>
