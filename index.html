@@ -12698,8 +12698,129 @@ initAppLock();
 </script>
   
 
+  }
+
+  window.insertSmsTag = function(inputId, tag) {
+    const el = document.getElementById(inputId);
+    if (!el) return;
+    const start = el.selectionStart ?? el.value.length;
+    const end = el.selectionEnd ?? el.value.length;
+    el.value = el.value.slice(0, start) + tag + el.value.slice(end);
+    el.focus();
+    el.setSelectionRange(start + tag.length, start + tag.length);
+    updateSmsTplPreview();
+  };
+
+  window.updateSmsTplPreview = function() {
+    const deVal = document.getElementById('tplDeInput')?.value || '';
+    const mcspVal = document.getElementById('tplMcspInput')?.value || '';
+    const deVars = {
+      name: 'Md. Rabiul Islam', id: '5678', amount: '1,000',
+      cat: 'মাসিক চাঁদা', month: 'December 2026', date: '2026-12-01',
+      type: 'Monthly Income', desc: 'মাসিক চাঁদা', by: 'Master Admin'
+    };
+    const mcspVars = {
+      name: 'Md. Rabiul Islam', id: '5678', month: 'December 2026',
+      details: 'মাসিক চাঁদা:1,000, ইনসেন্টিভ:500', total: '1,500', by: 'Master Admin'
+    };
+    const rep = (txt, vars) => txt.replace(/\{([a-zA-Z0-9_]+)\}/g, (_, k) => vars[k] ?? '');
+    const dePrev = document.getElementById('tplDePreview');
+    const mcspPrev = document.getElementById('tplMcspPreview');
+    if (dePrev) dePrev.textContent = rep(deVal, deVars);
+    if (mcspPrev) mcspPrev.textContent = rep(mcspVal, mcspVars);
+  };
+
+  window.openSmsTemplateModal = function() {
+    const showIt = () => {
+      const tpls = (state && state.smsTemplates) ? state.smsTemplates : {};
+      document.getElementById('tplDeInput').value = tpls.dataEntry || DEFAULT_SMS_TEMPLATES.dataEntry;
+      document.getElementById('tplMcspInput').value = tpls.mcsp || DEFAULT_SMS_TEMPLATES.mcsp;
+      const msgEl = document.getElementById('tplModalMsg');
+      if (msgEl) msgEl.className = 'status-banner';
+      updateSmsTplPreview();
+      document.getElementById('smsTemplateModal').classList.add('open');
+    };
+
+    if (isMasterAllowed()) {
+      showIt();
+    } else {
+      requestPassword(
+        '🔐 Master Admin পাসওয়ার্ড দিন',
+        'SMS টেমপ্লেট পরিবর্তন করতে কেবল Master Admin পাসওয়ার্ড প্রয়োজন।',
+        () => {
+          appConfigOpenedByMaster = true;
+          showIt();
+        },
+
+</script>
+  <style>
+  /* ===== Master-Only SMS Template Customization ===== */
+  .app-config-panel .cfg-sms-tpl {
+    display: none !important;
+    background: linear-gradient(145deg, #2563eb, #1d4ed8) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.38), 0 3px 0 #1e3a8a !important;
+  }
+  .app-config-panel.master-unlocked .cfg-sms-tpl {
+    display: inline-flex !important;
+  }
+  .sms-tpl-textarea {
+    width: 100% !important;
+    min-height: 76px;
+    padding: 9px 10px;
+    border: 1.5px solid var(--border);
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 13px;
+    resize: vertical;
+    background: #ffffff;
+    color: #0f172a;
+    margin-bottom: 6px;
+  }
+  body.night-mode .sms-tpl-textarea {
+    background: #1e293b !important;
+    color: #ffffff !important;
+    border-color: #475569 !important;
+  }
+  .sms-tpl-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 7px;
+  }
+  .sms-tpl-chip {
+    background: var(--primary-light);
+    color: var(--primary-dark);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 3px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  body.night-mode .sms-tpl-chip {
+    background: #1e293b !important;
+    color: #e0f2fe !important;
+    border-color: #475569 !important;
+  }
+  .sms-tpl-preview {
+    font-size: 12px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    background: #f1f5f9;
+    border: 1px dashed var(--border);
+    color: var(--text);
+    word-break: break-word;
+  }
+  body.night-mode .sms-tpl-preview {
+    background: #0f172a !important;
+    color: #e2e8f0 !important;
+    border-color: #334155 !important;
+  }
+</style>
+
 <script>
-// ===== Master-Only SMS Template Customization =====
+// ===== Master-Only SMS Template Customization (Single-Paste All-in-One) =====
 (function setupSmsTemplateCustomizer() {
   const DEFAULT_SMS_TEMPLATES = {
     dataEntry: 'DMCB Staff Fund: Tk {amount} ({cat} - {month}) posted to ID {id}. By: {by}',
@@ -12712,6 +12833,25 @@ initAppLock();
 
   function isMasterAllowed() {
     return !!(window._masterSessionBypass || (typeof appConfigOpenedByMaster !== 'undefined' && appConfigOpenedByMaster));
+  }
+
+  function padId4(id) {
+    const s = String(id ?? '').trim();
+    return (!s || s === 'ADMIN' || s === 'CUSTOM' || s === 'PASS') ? s : s.padStart(4, '0');
+  }
+
+  function normalizeBdPhoneLocal(raw) {
+    let d = String(raw || '').replace(/[^\d]/g, '');
+    if (!d) return '';
+    if (d.startsWith('01') && d.length === 11) d = '88' + d;
+    else if (d.startsWith('1') && d.length === 10) d = '880' + d;
+    return /^8801[3-9]\d{8}$/.test(d) ? d : '';
+  }
+
+  function getPosterName(pb) {
+    if (!pb) return 'Admin';
+    if (pb.passType === 'master') return (pb.loginName && pb.loginId !== 'ADMIN') ? pb.loginName : 'Master Admin';
+    return pb.passName || pb.loginName || 'Admin';
   }
 
   window.buildCustomSms = function(kind, vars) {
@@ -12727,6 +12867,28 @@ initAppLock();
       .trim();
   };
 
+  // ১. App Configure প্যানেলে বাটন যুক্ত করা
+  const cfgPanel = document.getElementById('appConfigPanel');
+  if (cfgPanel) {
+    let tplBtn = document.getElementById('smsTemplateConfigBtn');
+    if (!tplBtn) {
+      tplBtn = document.createElement('button');
+      tplBtn.type = 'button';
+      tplBtn.id = 'smsTemplateConfigBtn';
+      tplBtn.className = 'btn btn-light cfg-sms-tpl';
+      tplBtn.innerHTML = '✉️ SMS টেমপ্লেট কাস্টমাইজ (Master)';
+      const smsBtn = document.getElementById('staffSmsConfigBtn');
+      if (smsBtn && smsBtn.nextSibling) cfgPanel.insertBefore(tplBtn, smsBtn.nextSibling);
+      else cfgPanel.appendChild(tplBtn);
+    }
+    tplBtn.setAttribute('onclick', 'closeSheetDrawer(); openSmsTemplateModal();');
+    tplBtn.onclick = function() { closeSheetDrawer(); window.openSmsTemplateModal(); };
+  }
+
+  // ২. মোডাল তৈরি (ডুপ্লিকেট থাকলে সরিয়ে ফেলবে)
+  const oldModals = document.querySelectorAll('#smsTemplateModal');
+  for (let i = 1; i < oldModals.length; i++) oldModals[i].remove();
+
   if (!document.getElementById('smsTemplateModal')) {
     const wrap = document.createElement('div');
     wrap.id = 'smsTemplateModal';
@@ -12735,7 +12897,7 @@ initAppLock();
     wrap.innerHTML = `
       <div class="modal modal-lg">
         <h3>✉️ SMS টেমপ্লেট কাস্টমাইজেশন <span class="gemini-badge">MASTER ONLY</span></h3>
-        <p>পোস্টিংয়ের পর স্টাফদের কাছে যাওয়া SMS-এর লেখা পরিবর্তন করুন। নিচের ডায়নামিক ট্যাগগুলোতে ক্লিক করে টেক্সটে বসাতে পারবেন।</p>
+        <p>পোস্টিংয়ের পর স্টাফদের কাছে যাওয়া SMS-এর লেখা পরিবর্তন করুন। নিচের ট্যাগগুলোতে ক্লিক করে টেক্সটে বসাতে পারবেন।</p>
 
         <div class="ac-section">
           <div class="ac-section-title"><span>১. Data Entry SMS টেমপ্লেট</span></div>
@@ -12821,17 +12983,13 @@ initAppLock();
       updateSmsTplPreview();
       document.getElementById('smsTemplateModal').classList.add('open');
     };
-
     if (isMasterAllowed()) {
       showIt();
     } else {
       requestPassword(
         '🔐 Master Admin পাসওয়ার্ড দিন',
         'SMS টেমপ্লেট পরিবর্তন করতে কেবল Master Admin পাসওয়ার্ড প্রয়োজন।',
-        () => {
-          appConfigOpenedByMaster = true;
-          showIt();
-        },
+        () => { appConfigOpenedByMaster = true; showIt(); },
         'masterOnly'
       );
     }
@@ -12847,7 +13005,6 @@ initAppLock();
     const de = document.getElementById('tplDeInput').value.trim();
     const mcsp = document.getElementById('tplMcspInput').value.trim();
     const msgEl = document.getElementById('tplModalMsg');
-
     if (!de || !mcsp) {
       if (msgEl) {
         msgEl.textContent = '⚠️ কোনো টেমপ্লেট খালি রাখা যাবে না।';
@@ -12877,6 +13034,96 @@ initAppLock();
       msgEl.className = 'status-banner show ok';
     }
   };
+
+  // ৩. আগের কোডে হাত না দিয়েই সরাসরি SMS পাঠানোর সময় কাস্টম টেমপ্লেট অ্যাপ্লাই করা
+  if (typeof window._executePostFundEntry === 'function') {
+    const prevDe = window._executePostFundEntry;
+    window._executePostFundEntry = function() {
+      window._smsHookCtx = { kind: 'dataEntry', beforeLen: state.postLog.length };
+      try { return prevDe.apply(this, arguments); }
+      finally { setTimeout(() => { window._smsHookCtx = null; }, 100); }
+    };
+  }
+
+  if (typeof window._executePostMcspAll === 'function') {
+    const prevMcsp = window._executePostMcspAll;
+    window._executePostMcspAll = function() {
+      window._smsHookCtx = { kind: 'mcsp', beforeLen: state.postLog.length };
+      try { return prevMcsp.apply(this, arguments); }
+      finally { setTimeout(() => { window._smsHookCtx = null; }, 100); }
+    };
+  }
+
+  if (!window._smsTplFetchHooked && typeof window.fetch === 'function') {
+    window._smsTplFetchHooked = true;
+    const origFetch = window.fetch.bind(window);
+    window.fetch = function(input, init) {
+      try {
+        if (init && typeof init.body === 'string' && init.body.indexOf('"sendSms"') !== -1) {
+          const payload = JSON.parse(init.body);
+          if (payload && payload.action === 'sendSms' && Array.isArray(payload.items) && window._smsHookCtx) {
+            const ctx = window._smsHookCtx;
+            window._smsHookCtx = null;
+            if (ctx.kind === 'dataEntry' && state.postLog.length > ctx.beforeLen) {
+              const entry = state.postLog[0];
+              const sid = String(entry.staffId || '');
+              const customMsg = window.buildCustomSms('dataEntry', {
+                name: entry.staffName || '',
+                id: padId4(sid),
+                amount: fmt(entry.amount),
+                cat: entry.cat || '',
+                month: entry.month || '',
+                date: entry.date || '',
+                type: entry.type || '',
+                desc: entry.desc || '',
+                by: getPosterName(entry.postedBy)
+              });
+              if (payload.items[0] && customMsg) payload.items[0].message = customMsg;
+              init = Object.assign({}, init, { body: JSON.stringify(payload) });
+            } else if (ctx.kind === 'mcsp' && state.postLog.length > ctx.beforeLen) {
+              const added = state.postLog.length - ctx.beforeLen;
+              const grouped = {};
+              for (let i = 0; i < added; i++) {
+                const item = state.postLog[i];
+                const sid = String(item.staffId || '');
+                if (!grouped[sid]) {
+                  const stInfo = typeof getStaffInfo === 'function' ? getStaffInfo(sid) : null;
+                  grouped[sid] = {
+                    name: stInfo ? stInfo.name : (item.staffName || ''),
+                    month: item.month || '',
+                    parts: [],
+                    total: 0,
+                    by: getPosterName(item.postedBy)
+                  };
+                }
+                grouped[sid].parts.push(`${item.cat}:${fmt(item.amount)}`);
+                grouped[sid].total += Number(item.amount) || 0;
+              }
+              const msgByPhone = {};
+              Object.keys(grouped).forEach(sid => {
+                const phone = state.staffPhones ? normalizeBdPhoneLocal(state.staffPhones[sid]) : '';
+                if (!phone) return;
+                const g = grouped[sid];
+                msgByPhone[phone] = window.buildCustomSms('mcsp', {
+                  name: g.name,
+                  id: padId4(sid),
+                  month: g.month,
+                  details: g.parts.join(', '),
+                  total: fmt(g.total),
+                  by: g.by
+                });
+              });
+              payload.items.forEach(it => {
+                if (it && it.to && msgByPhone[it.to]) it.message = msgByPhone[it.to];
+              });
+              init = Object.assign({}, init, { body: JSON.stringify(payload) });
+            }
+          }
+        }
+      } catch (e) {}
+      return origFetch(input, init);
+    };
+  }
 })();
 </script>
   
