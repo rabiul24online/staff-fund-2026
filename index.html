@@ -14518,7 +14518,7 @@ initAppLock();
 
       <div class="ac-section">
         <div class="ac-section-title"><span>১. ব্যক্তিগত Data Entry S
-<style>
+  <style>
   .app-config-panel .cfg-sms-tpl {
     display: none !important;
     background: linear-gradient(145deg, #2563eb, #1d4ed8) !important;
@@ -14558,14 +14558,28 @@ initAppLock();
     office46: 'DMCB Staff Fund (ID 0046): Tk {amount} ({cat} - {month}) posted. Total Income: Tk {totalIncome}, Total Expense: Tk {totalExpense}, Total Balance: Tk {balance}. By: {by}'
   };
 
-  if (!state.smsTemplates || typeof state.smsTemplates !== 'object') {
-    state.smsTemplates = Object.assign({}, DEFAULT_SMS_TPL);
-  } else {
-    if (!state.smsTemplates.dataEntry) state.smsTemplates.dataEntry = DEFAULT_SMS_TPL.dataEntry;
-    if (!state.smsTemplates.mcsp) state.smsTemplates.mcsp = DEFAULT_SMS_TPL.mcsp;
-    if (!state.smsTemplates.office46) state.smsTemplates.office46 = DEFAULT_SMS_TPL.office46;
+  function ensureSmsDefaults(st) {
+    if (!st || typeof st !== 'object') return st;
+    if (!st.smsTemplates || typeof st.smsTemplates !== 'object') {
+      st.smsTemplates = Object.assign({}, DEFAULT_SMS_TPL);
+    } else {
+      if (!st.smsTemplates.dataEntry) st.smsTemplates.dataEntry = DEFAULT_SMS_TPL.dataEntry;
+      if (!st.smsTemplates.mcsp) st.smsTemplates.mcsp = DEFAULT_SMS_TPL.mcsp;
+      if (!st.smsTemplates.office46) st.smsTemplates.office46 = DEFAULT_SMS_TPL.office46;
+    }
+    if (typeof st.office46SmsEnabled !== 'boolean') st.office46SmsEnabled = true;
+    return st;
   }
-  if (typeof state.office46SmsEnabled !== 'boolean') state.office46SmsEnabled = true;
+
+  ensureSmsDefaults(state);
+
+  // Google Drive সিঙ্ক হলেও যেন SMS টেমপ্লেট ও 0046 অপশন মুছে না যায়
+  const baseNormalize = window.normalizeState;
+  if (typeof baseNormalize === 'function') {
+    window.normalizeState = function(st) {
+      return ensureSmsDefaults(baseNormalize.apply(this, arguments));
+    };
+  }
 
   const oldSmsModals = document.querySelectorAll('#staffSmsModal');
   for (let i = 1; i < oldSmsModals.length; i++) oldSmsModals[i].remove();
@@ -14611,7 +14625,6 @@ initAppLock();
     return (typeof getStaffTotals === 'function') ? (getStaffTotals(sid).net || 0) : 0;
   }
 
-  // স্টাফ আইডি লগইন থেকেই তার Access Control পারমিশন অটো খুঁজে নেবে ("Md Golam Rabbani" <-> "Golam Rabbani")
   function getLoggedCustomPerms() {
     const u = getUserSess();
     if (!u || u.id === 'ADMIN') return null;
@@ -14642,7 +14655,7 @@ initAppLock();
     return null;
   }
 
-  // ===== ১. প্রথমবার লগইনেই অটো অ্যাক্সেস + মাস্টার ছাড়া Edit/Delete/Clear সম্পূর্ণ বন্ধ =====
+  // ===== ১. প্রথমবার Staff ID লগইনেই অটো অ্যাক্সেস + মাস্টার ছাড়া Edit/Delete/Clear বন্ধ =====
   const MASTER_LOCKED = new Set(['masterOnly', 'editMode', 'staffEdit', 'monthlySub', 'otherInc', 'expenseReg', 'resetData']);
   const baseVerify = window.verifyPasswordForPerm;
   const baseReqPwd = window.requestPassword;
@@ -14895,8 +14908,6 @@ initAppLock();
           <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplOffInput','{month}')">{month}</button>
           <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplOffInput','{desc}')">{desc}</button>
           <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplOffInput','{totalIncome}')">{totalIncome} (মোট আয়)</button>
-          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplOffInput','{totalExpense}')">{totalExpense} (মোট খরচ)</button>
-          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplOffInput','{balance}')">{balance} (মোট ব্যালেন্স)</button>
-          <button type="button" class="sms-tpl-chip" onclick="insertSm
+          <button type="button" class="sms-tpl-chip" oncl
   
-              </body></html>
+       </body></html>
