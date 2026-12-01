@@ -14019,4 +14019,518 @@ initAppLock();
       if (msgEl) msgEl.className = 'status-
     window.toggleEditModal(); return false;
 
+      <style>
+  /* ===== Staff Mobile & Auto-SMS Setup Styling ===== */
+  .app-config-panel .cfg-sms-setup {
+    display: none !important;
+    background: linear-gradient(145deg, #059669, #0d9488) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.38), 0 3px 0 #065f46 !important;
+  }
+  .app-config-panel.master-unlocked .cfg-sms-setup {
+    display: inline-flex !important;
+  }
+  .sms-phone-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 9px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 6px;
+    background: #ffffff;
+  }
+  body.night-mode .sms-phone-row {
+    background: #1e293b !important;
+    border-color: #334155 !important;
+  }
+  .sms-phone-inp {
+    width: 142px !important;
+    min-height: 32px !important;
+    padding: 4px 8px !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 6px !important;
+  }
+
+  /* ===== Data Entry Posting Log-এ Edit/Delete শুধু Master-এর জন্য দৃশ্যমান ===== */
+  body:not(.master-session) #de-log-table .edit-only-cell,
+  body:not(.master-session) #de-log-table th.edit-only-cell {
+    display: none !important;
+  }
+  body.master-session #de-log-table .edit-only-cell {
+    display: table-cell !important;
+  }
+</style>
+
+<script>
+// ===== ১. মাস্টার ও স্টাফ রোল-ভিত্তিক অটো-অ্যাক্সেস + লগ এডিট/ডিলিট কন্ট্রোল + Auto SL =====
+(function setupRoleAccessAndAutoSl() {
+  window._masterSessionBypass = false;
+
+  function padId4(id) {
+    const s = String(id ?? '').trim();
+    return (!s || s === 'ADMIN' || s === 'CUSTOM' || s === 'PASS') ? s : s.padStart(4, '0');
+  }
+
+  function resolveSlotStaffId(u) {
+    if (!u) return '';
+    if (u.staffId) return String(u.staffId).trim();
+    const label = String(u.name || '').trim().toLowerCase();
+    const list = (state && Array.isArray(state.staffDir)) ? state.staffDir : [];
+    const byName = list.find(s => String(s.name || '').toLowerCase().includes(label) || label.includes(String(s.name || '').toLowerCase()));
+    if (byName) return String(byName.id);
+    const cleanLbl = label.replace(/[\.\s]/g, '');
+    const byDesig = list.find(s => String(s.desig || '').toLowerCase().replace(/[\.\s]/g, '').includes(cleanLbl));
+    return byDesig ? String(byDesig.id) : '';
+  }
+
+  function getAppSessionUser() {
+    try {
+      if (typeof APP_SESSION_KEY !== 'undefined') {
+        const raw = sessionStorage.getItem(APP_SESSION_KEY);
+        if (raw) return JSON.parse(raw);
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function getActiveRoleState() {
+    const u = getAppSessionUser();
+    if (window._masterSessionBypass === true || (u && (u.isMaster === true || u.id === 'ADMIN'))) {
+      return { isMaster: true, staffId: 'ADMIN', label: 'Master Admin', perms: null };
+    }
+    if (!u) return { isMaster: false, staffId: '', label: 'Guest', perms: {} };
+
+    const list = (state && Array.isArray(state.customPasswords)) ? state.customPasswords : [];
+    let slot = null;
+    if (u.customPwd) {
+      slot = list.find(x => String(x.password) === String(u.customPwd));
+    }
+    if (!slot && u.id && u.id !== 'CUSTOM') {
+      slot = list.find(x => resolveSlotStaffId(x) === String(u.id));
+    }
+    if (!slot && u.name) {
+      slot = list.find(x => String(x.name).toLowerCase() === String(u.name).toLowerCase());
+    }
+    return {
+      isMaster: false,
+      staffId: (u.id && u.id !== 'CUSTOM') ? String(u.id) : (slot ? resolveSlotStaffId(slot) : 'CUSTOM'),
+      label: (slot && slot.name) ? slot.name : (u.name || 'Staff'),
+      perms: (slot && slot.perms) ? slot.perms : {}
+    };
+  }
+  window.getActiveRoleState = getActiveRoleState;
+
+  function applyRoleAccessUi() {
+    const role = getActiveRoleState();
+    document.body.classList.toggle('master-session', role.isMaster);
+
+    if (role.isMaster) {
+      window._masterSessionBypass = true;
+      appConfigOpenedByMaster = true;
+      if (!activeUserSession || !activeUserSession.isMaster) {
+        activeUserSession = { ok: true, isMaster: true, name: 'Master Admin', staffId: 'ADMIN', perms: null };
+      }
+    } else {
+      appConfigOpenedByMaster = false;
+      activeUserSession = {
+        ok: true,
+        isMaster: false,
+        name: role.label,
+        staffId: role.staffId,
+        perms: role.perms
+      };
+    }
+
+    // App Configure প্যানেলে যার যেটুকু এক্সেস আছে, ঠিক ততটুকুই দেখাবে
+    const panel = document.getElementById('appConfigPanel');
+    if (panel) {
+      panel.classList.toggle('master-unlocked', role.isMaster);
+      const showBtn = (el, allowed) => {
+        if (!el) return;
+        el.style.display = allowed ? '' : 'none';
+      };
+      showBtn(document.getElementById('syncStatusPill'), role.isMaster || !!role.perms.cloudSync);
+      showBtn(document.getElementById('editModeBtn'), role.isMaster || !!role.perms.editMode);
+      showBtn(panel.querySelector('.cfg-c3'), role.isMaster); // Change Password (Master only)
+      showBtn(panel.querySelector('.cfg-c8'), role.isMaster); // Password & Access Control (Master only)
+      showBtn(panel.querySelector('.cfg-c4'), role.isMaster || !!role.perms.backupRestore); // Backup JSON
+      showBtn(panel.querySelector('.cfg-c5'), role.isMaster || !!role.perms.backupRestore); // Restore JSON
+      showBtn(panel.querySelector('.cfg-c6'), role.isMaster || !!role.perms.backupRestore); // Export CSV
+      showBtn(panel.querySelector('.cfg-c7'), role.isMaster || !!role.perms.resetData); // Reset 2026
+    }
+
+    // Read-Only নোটে অনুমতি অনুযায়ী টেক্সট আপডেট
+    const lockNote = document.querySelector('#sheet-dataEntry .readonly-lock-note');
+    if (lockNote) {
+      if (role.isMaster || role.perms.dataEntry) {
+        lockNote.innerHTML = '✅ আপনার পোস্টিং অনুমোদন সক্রিয় আছে — সরাসরি <strong>POST ENTRY</strong> ক্লিক করে পোস্টিং দিতে পারবেন।';
+      } else {
+        lockNote.innerHTML = '🔒 আপনার আইডিতে Data Entry পোস্টিংয়ের অনুমতি দেওয়া নেই (শুধুমাত্র দেখার জন্য)।';
+      }
+    }
+  }
+
+  // লগইন ওভাররাইড: Custom Password বা Staff ID যেভাবেই ঢুকুক সঠিকভাবে রোল সেট হবে
+  window.unlockAppWithId = function() {
+    const inp = document.getElementById('appLoginInput');
+    const errEl = document.getElementById('appLoginErr');
+    if (errEl) errEl.style.display = 'none';
+    const raw = (inp ? inp.value : '').trim();
+
+    if (raw.length < 4) {
+      return showLoginErr('পাসওয়ার্ড কমপক্ষে ৪ ডিজিটের হতে হবে! আইডি ২ বা ৩ ডিজিটের হলে শুরুতে 0 যোগ করুন।');
+    }
+
+    let matchedUser = null;
+    const activeStaff = (state && Array.isArray(state.staffDir))
+      ? state.staffDir.find(s => String(s.id) !== '46' && isStaffActive(s) && formatStaffPin(s.id) === raw)
+      : null;
+
+    if (activeStaff) {
+      matchedUser = {
+        id: String(activeStaff.id),
+        name: activeStaff.name,
+        subText: `ID: ${formatStaffPin(activeStaff.id)} • ${activeStaff.desig || ''}`,
+        isMaster: false
+      };
+    }
+
+    if (!matchedUser && getAppPassword().length >= 4 && raw === getAppPassword()) {
+      matchedUser = {
+        id: 'ADMIN',
+        name: 'Master Admin',
+        subText: 'Full Access Login',
+        isMaster: true
+      };
+    }
+
+    if (!matchedUser && state && Array.isArray(state.customPasswords)) {
+      const custom = state.customPasswords.find(u => String(u.password || '').length >= 4 && String(u.password) === raw);
+      if (custom) {
+        const sid = resolveSlotStaffId(custom);
+        matchedUser = {
+          id: sid || 'CUSTOM',
+          name: custom.name,
+          subText: sid ? `ID: ${padId4(sid)} • Authorized User` : 'Authorized User',
+          customPwd: String(custom.password),
+          isMaster: false
+        };
+      }
+    }
+
+    if (!matchedUser) {
+      const inactive = (state && Array.isArray(state.staffDir))
+        ? state.staffDir.find(s => String(s.id) !== '46' && !isStaffActive(s) && formatStaffPin(s.id) === raw)
+        : null;
+      if (inactive) {
+        return showLoginErr(`দুঃখিত! ${inactive.name} বর্তমানে '${getStaffStatus(inactive)}' তালিকায় আছেন, তাই লগইন করা যাবে না।`);
+      }
+      return showLoginErr('ভুল Staff ID বা পাসওয়ার্ড! সঠিক ৪ ডিজিটের ID দিন (২ ডিজিট হলে শুরুতে 00 দিন)।');
+    }
+
+    try { sessionStorage.setItem(APP_SESSION_KEY, JSON.stringify(matchedUser)); } catch (e) {}
+    if (inp) inp.value = '';
+    document.body.classList.remove('app-locked');
+    if (matchedUser.isMaster) window._masterSessionBypass = true;
+    applyRoleAccessUi();
+    renderLoggedInBadge(matchedUser);
+    if (typeof window.showLoginWelcomePopup === 'function') showLoginWelcomePopup(matchedUser);
+    updateEditBtn();
+    renderAll();
+  };
+
+  // requestPassword ওভাররাইড: Master বা অনুমতি থাকলে পাসওয়ার্ড ছাড়াই চলবে, অনুমতি না থাকলে সরাসরি ব্লক করবে
+  window.requestPassword = function(title, desc, onSuccess, requiredPerm) {
+    const perm = requiredPerm || null;
+    const role = getActiveRoleState();
+
+    if (role.isMaster) {
+      applyRoleAccessUi();
+      const masterCheck = { ok: true, isMaster: true, name: 'Master Admin', staffId: 'ADMIN', perms: null };
+      if (perm !== 'appConfig') activeUserSession = masterCheck;
+      if (typeof onSuccess === 'function') {
+        onSuccess(masterCheck);
+      } else if (perm === 'editMode') {
+        activeUserSession = masterCheck;
+        isEditMode = true;
+        updateEditBtn();
+        renderAll();
+      }
+      return;
+    }
+
+    // Master-only ফিচারে কোনো স্টাফ প্রবেশ করতে পারবে না
+    if (perm === 'masterOnly') {
+      alert('⛔ এই অপশনটি শুধুমাত্র Master Admin পাসওয়ার্ডের জন্য সংরক্ষিত!');
+      return;
+    }
+
+    // স্টাফের অনুমতির তালিকা যাচাই (যতটুকু এক্সেস আছে, ঠিক ততটুকুই)
+    if (perm && role.perms && role.perms[perm] === true) {
+      const staffCheck = { ok: true, isMaster: false, name: role.label, staffId: role.staffId, perms: role.perms };
+      if (perm !== 'appConfig') activeUserSession = staffCheck;
+      if (typeof onSuccess === 'function') {
+        onSuccess(staffCheck);
+      } else if (perm === 'editMode') {
+        activeUserSession = staffCheck;
+        isEditMode = true;
+        updateEditBtn();
+        renderAll();
+      }
+      return;
+    }
+
+    const permLabel = (typeof PERM_LABELS !== 'undefined' && perm && PERM_LABELS[perm]) ? PERM_LABELS[perm] : 'এই অপশনটি';
+    alert(`⛔ অনুমতি নেই! আপনার (${role.label}) "${permLabel}" ব্যবহার করার এক্সেস দেওয়া হয়নি।`);
+  };
+
+  // authorizePosting ওভাররাইড: Master বা স্টাফের অনুমতি থাকলে পাসওয়ার্ড ছাড়াই পোস্ট হবে, নাহলে ব্লক
+  window.authorizePosting = function(permKey, title, desc, onAuthorized) {
+    const role = getActiveRoleState();
+    if (role.isMaster || (role.perms && role.perms[permKey] === true)) {
+      applyRoleAccessUi();
+      if (typeof onAuthorized === 'function') onAuthorized();
+      return;
+    }
+    const permLabel = (typeof PERM_LABELS !== 'undefined' && permKey && PERM_LABELS[permKey]) ? PERM_LABELS[permKey] : permKey;
+    alert(`⛔ অনুমতি নেই! আপনার (${role.label}) "${permLabel}" পোস্টিং দেওয়ার এক্সেস নেই।`);
+  };
+
+  // toggleEditModal: লক/আনলক করলেও লগইনকৃত সেশন অক্ষত থাকবে
+  window.toggleEditModal = function() {
+    if (isEditMode) {
+      isEditMode = false;
+      updateEditBtn();
+      applyRoleAccessUi();
+      renderAll();
+      return;
+    }
+    requestPassword('🔐 Edit Mode আনলক করুন', '', null, 'editMode');
+  };
+
+  // Change Password শুধুমাত্র Master Admin-এর জন্য
+  const origOpenChangePwdModal = window.openChangePwdModal;
+  window.openChangePwdModal = function() {
+    const role = getActiveRoleState();
+    if (!role.isMaster) {
+      alert('⛔ পাসওয়ার্ড পরিবর্তন শুধুমাত্র Master Admin করতে পারবেন!');
+      return;
+    }
+    const res = origOpenChangePwdModal.apply(this, arguments);
+    const oldInp = document.getElementById('cpOldPwd');
+    if (oldInp && typeof getAppPassword === 'function') oldInp.value = getAppPassword();
+    setTimeout(() => {
+      const newInp = document.getElementById('cpNewPwd');
+      if (newInp) newInp.focus();
+    }, 80);
+    return res;
+  };
+
+  // Lock করলে সব সেশন রিসেট হবে
+  const origLogoutAppLock = window.logoutAppLock;
+  window.logoutAppLock = function() {
+    window._masterSessionBypass = false;
+    appConfigOpenedByMaster = false;
+    document.body.classList.remove('master-session');
+    return origLogoutAppLock.apply(this, arguments);
+  };
+
+  // ===== পোস্টিং লগের অটো SL ও Master-Only এডিট/ডিলিট =====
+  function reindexPostLog() {
+    if (!state || !Array.isArray(state.postLog)) return;
+    const total = state.postLog.length;
+    state.postLog.forEach((item, i) => {
+      item.sl = total - i;
+    });
+  }
+
+  const origNormalizeState = window.normalizeState;
+  if (typeof origNormalizeState === 'function') {
+    window.normalizeState = function(st) {
+      const res = origNormalizeState.apply(this, arguments);
+      if (res && Array.isArray(res.postLog)) {
+        const total = res.postLog.length;
+        res.postLog.forEach((item, i) => { item.sl = total - i; });
+      }
+      return res;
+    };
+  }
+
+  window.editLogEntry = function(sl) {
+    if (!getActiveRoleState().isMaster) {
+      return alert('⛔ পোস্টিং এডিট করার অনুমতি শুধুমাত্র Master Admin-এর জন্য!');
+    }
+    const idx = state.postLog.findIndex(x => Number(x.sl) === Number(sl));
+    if (idx < 0) return;
+    const item = state.postLog[idx];
+    const newAmtStr = prompt(`SL #${sl} (${item.type} — ${item.staffName}) নতুন টাকার পরিমাণ লিখুন:`, item.amount);
+    if (newAmtStr === null) return;
+    const newAmt = round2(parseFloat(newAmtStr));
+    if (isNaN(newAmt) || newAmt <= 0) return alert('সঠিক টাকার পরিমাণ দিন।');
+    const diff = round2(newAmt - item.amount);
+
+    if (item.type === 'Monthly Income') {
+      const row = state.monthlySub.find(r => String(r.id) === String(item.staffId));
+      const key = item.monthKey || parseMonthKey(item.month, item.date);
+      if (row && key) {
+        if (!row.monthMap) row.monthMap = {};
+        row.monthMap[key] = Math.max(0, round2((Number(row.monthMap[key]) || 0) + diff));
+        if (key.startsWith(DEFAULT_YEAR + '-')) {
+          const mi = parseInt(key.slice(5), 10) - 1;
+          if (mi >= 0) row.months[mi] = row.monthMap[key];
+        }
+      }
+    } else if (item.type === 'Other Income') {
+      for (let i = state.otherIncome.length - 1; i >= 0; i--) {
+        const r = state.otherIncome[i];
+        if (String(r.id) === String(item.staffId) && r.date === item.date && Number(r.amount) === Number(item.amount) && (!item.cat || r.category === item.cat)) {
+          r.amount = newAmt;
+          r.autoCalc = false;
+          break;
+        }
+      }
+    } else {
+      for (let i = state.expenses.length - 1; i >= 0; i--) {
+        const r = state.expenses[i];
+        if (String(r.id) === String(item.staffId) && r.date === item.date && Number(r.amount) === Number(item.amount) && (!item.cat || r.head === item.cat)) {
+          r.amount = newAmt;
+          r.isShareFormula = false;
+          break;
+        }
+      }
+    }
+    item.amount = newAmt;
+    saveState();
+    renderAll();
+    showDeStatus(`SL #${sl} সফলভাবে আপডেট করা হয়েছে (৳${fmtDec(newAmt)})।`, false);
+  };
+
+  window.deleteLogEntry = function(sl) {
+    if (!getActiveRoleState().isMaster) {
+      return alert('⛔ পোস্টিং ডিলিট করার অনুমতি শুধুমাত্র Master Admin-এর জন্য!');
+    }
+    const idx = state.postLog.findIndex(x => Number(x.sl) === Number(sl));
+    if (idx < 0) return;
+    const item = state.postLog[idx];
+    if (!confirm(`SL #${sl} (${item.type}, ৳${item.amount}) মুছে ফেলতে চান?`)) return;
+
+    if (item.type === 'Monthly Income') {
+      const row = state.monthlySub.find(r => String(r.id) === String(item.staffId));
+      const key = item.monthKey || parseMonthKey(item.month, item.date);
+      if (row && key) {
+        if (!row.monthMap) row.monthMap = {};
+        row.monthMap[key] = Math.max(0, round2((Number(row.monthMap[key]) || 0) - item.amount));
+        if (key.startsWith(DEFAULT_YEAR + '-')) {
+          const mi = parseInt(key.slice(5), 10) - 1;
+          if (mi >= 0) row.months[mi] = row.monthMap[key];
+        }
+      }
+    } else if (item.type === 'Other Income') {
+      let oiIdx = -1;
+      for (let i = state.otherIncome.length - 1; i >= 0; i--) {
+        const r = state.otherIncome[i];
+        if (String(r.id) === String(item.staffId) && r.date === item.date && Number(r.amount) === Number(item.amount) && (!item.cat || r.category === item.cat)) {
+          oiIdx = i;
+          break;
+        }
+      }
+      if (oiIdx >= 0) state.otherIncome.splice(oiIdx, 1);
+    } else {
+      let expIdx = -1;
+      for (let i = state.expenses.length - 1; i >= 0; i--) {
+        const r = state.expenses[i];
+        if (String(r.id) === String(item.staffId) && r.date === item.date && Number(r.amount) === Number(item.amount) && (!item.cat || r.head === item.cat)) {
+          expIdx = i;
+          break;
+        }
+      }
+      if (expIdx >= 0) state.expenses.splice(expIdx, 1);
+    }
+
+    state.postLog.splice(idx, 1);
+    reindexPostLog();
+    saveState();
+    renderAll();
+    showDeStatus(`SL #${sl} সফলভাবে ডিলিট হয়েছে এবং বাকি SL অটো আপডেট হয়েছে।`, false);
+  };
+
+  // renderAll বা Access Control পরিবর্তন হলে সাথে সাথে রোল-অ্যাক্সেস আপডেট রাখা
+  const origRenderAll = window.renderAll;
+  window.renderAll = function() {
+    applyRoleAccessUi();
+    return origRenderAll.apply(this, arguments);
+  };
+
+  reindexPostLog();
+  applyRoleAccessUi();
+  if (typeof renderAll === 'function') renderAll();
+})();
+
+// ===== ২. Staff Mobile Numbers & Auto-SMS + Photo Button Click Fix =====
+(function setupStaffAutoSmsAndButtonFix() {
+  if (!state.staffPhones || typeof state.staffPhones !== 'object') state.staffPhones = {};
+  if (typeof state.smsEnabled !== 'boolean') state.smsEnabled = false;
+
+  // ডুপ্লিকেট মোডাল বা বাটন থাকলে সরানো
+  ['staffPhotoModal', 'staffSmsModal', 'loginSuccessPopup', 'liveSyncToast', 'masterAllEditFab', 'masterTextEditModal'].forEach(id => {
+    const els = document.querySelectorAll('#' + id);
+    for (let i = 1; i < els.length; i++) els[i].remove();
+  });
+
+  function normalizeBdPhone(raw) {
+    let d = String(raw || '').replace(/[^\d]/g, '');
+    if (!d) return '';
+    if (d.startsWith('01') && d.length === 11) d = '88' + d;
+    else if (d.startsWith('1') && d.length === 10) d = '880' + d;
+    return /^8801[3-9]\d{8}$/.test(d) ? d : '';
+  }
+
+  function padId4(id) {
+    const s = String(id ?? '').trim();
+    return (!s || s === 'ADMIN' || s === 'CUSTOM' || s === 'PASS') ? s : s.padStart(4, '0');
+  }
+
+  function getPosterShortName(pb) {
+    if (!pb) return 'Admin';
+    if (pb.passType === 'master') return (pb.loginName && pb.loginId !== 'ADMIN') ? pb.loginName : 'Master Admin';
+    return pb.passName || pb.loginName || 'Admin';
+  }
+
+  function getSmsGatewayUrl() {
+    const urls = (typeof getActiveDriveUrls === 'function') ? getActiveDriveUrls() : [];
+    return urls.length ? urls[0].url : '';
+  }
+
+  async function dispatchSmsItems(items, statusBannerId) {
+    if (!state.smsEnabled || !items.length) return;
+    const url = getSmsGatewayUrl();
+    if (!url) return;
+    try {
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ editPass: EDIT_PASS, action: 'sendSms', items }),
+        redirect: 'follow'
+      });
+      const res = JSON.parse(await resp.text() || '{}');
+      const code = res && res.apiResponse ? Number(res.apiResponse.response_code) : 0;
+      const stEl = statusBannerId ? document.getElementById(statusBannerId) : null;
+      if (res.status === 'ok' && (!code || code === 202)) {
+        if (stEl && stEl.classList.contains('show')) {
+          stEl.textContent += ` | 📲 ${items.length} জনকে SMS পাঠানো হয়েছে!`;
+        }
+      } else {
+        const errTxt = (res.apiResponse && res.apiResponse.error_message) || res.message || ('Code ' + code);
+        if (stEl && stEl.classList.contains('show')) {
+          stEl.textContent += ` | ⚠️ SMS ত্রুটি: ${errTxt}`;
+        }
+      }
+    } catch (e) {}
+  }
+
+  windo
+  
        </body></html>
