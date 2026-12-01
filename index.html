@@ -14017,6 +14017,505 @@ initAppLock();
       document.getElementById('tplMcspInput').value = tpls.mcsp || DEFAULT_SMS_TEMPLATES.mcsp;
       const msgEl = document.getElementById('tplModalMsg');
       if (msgEl) msgEl.className = 'status-
+<style>
+  /* ===== Master-Only SMS Template & Office 0046 Toggle Styling ===== */
+  .app-config-panel .cfg-sms-tpl {
+    display: none !important;
+    background: linear-gradient(145deg, #2563eb, #1d4ed8) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.38), 0 3px 0 #1e3a8a !important;
+  }
+  .app-config-panel.master-unlocked .cfg-sms-tpl {
+    display: inline-flex !important;
+  }
+  .sms-tpl-textarea {
+    width: 100% !important;
+    min-height: 74px;
+    padding: 9px 10px;
+    border: 1.5px solid var(--border);
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 13px;
+    resize: vertical;
+    background: #ffffff;
+    color: #0f172a;
+    margin-bottom: 6px;
+  }
+  body.night-mode .sms-tpl-textarea {
+    background: #1e293b !important;
+    color: #ffffff !important;
+    border-color: #475569 !important;
+  }
+  .sms-tpl-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 7px;
+  }
+  .sms-tpl-chip {
+    background: var(--primary-light);
+    color: var(--primary-dark);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 3px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  body.night-mode .sms-tpl-chip {
+    background: #1e293b !important;
+    color: #e0f2fe !important;
+    border-color: #475569 !important;
+  }
+  .sms-tpl-preview {
+    font-size: 12px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    background: #f1f5f9;
+    border: 1px dashed var(--border);
+    color: var(--text);
+    word-break: break-word;
+  }
+  body.night-mode .sms-tpl-preview {
+    background: #0f172a !important;
+    color: #e2e8f0 !important;
+    border-color: #334155 !important;
+  }
+  .de-office-sms-bar {
+    margin-top: 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--primary-light);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--primary-dark);
+  }
+  body.night-mode .de-office-sms-bar {
+    background: #1e293b !important;
+    border-color: #334155 !important;
+    color: #e0f2fe !important;
+  }
+</style>
 
+<script>
+// ===== All-in-One Update: Single-Login Role Access + Master-Only Edit/Delete + 0046 All-Staff SMS =====
+(function setupCompleteAccessAndOfficeSms() {
+  const OLD_DE = 'DMCB Staff Fund: Tk {amount} ({cat} - {month}) posted to ID {id}. By: {by}';
+  const OLD_MCSP = 'DMCB Staff Fund ({month}): {details} (Total Tk {total}) posted to ID {id}. By: {by}';
+  const DEFAULT_SMS_TEMPLATES = {
+    dataEntry: 'DMCB Staff Fund: Tk {amount} ({cat} - {month}) posted to ID {id}. Balance: Tk {balance}. By: {by}',
+    mcsp: 'DMCB Staff Fund ({month}): {details} (Total Tk {total}) posted to ID {id}. Balance: Tk {balance}. By: {by}',
+    office46: 'DMCB Staff Fund (ID 0046): Tk {amount} ({cat} - {month}) posted. Total Income: Tk {totalIncome}, Total Expense: Tk {totalExpense}, Total Balance: Tk {balance}. By: {by}'
+  };
+
+  if (!state.smsTemplates || typeof state.smsTemplates !== 'object') {
+    state.smsTemplates = Object.assign({}, DEFAULT_SMS_TEMPLATES);
+  } else {
+    if (!state.smsTemplates.dataEntry || state.smsTemplates.dataEntry === OLD_DE) state.smsTemplates.dataEntry = DEFAULT_SMS_TEMPLATES.dataEntry;
+    if (!state.smsTemplates.mcsp || state.smsTemplates.mcsp === OLD_MCSP) state.smsTemplates.mcsp = DEFAULT_SMS_TEMPLATES.mcsp;
+    if (!state.smsTemplates.office46) state.smsTemplates.office46 = DEFAULT_SMS_TEMPLATES.office46;
+  }
+  if (typeof state.office46SmsEnabled !== 'boolean') state.office46SmsEnabled = true;
+
+  // ডুপ্লিকেট staffSmsModal থাকলে পরিষ্কার করা
+  const smsModals = document.querySelectorAll('#staffSmsModal');
+  for (let i = 1; i < smsModals.length; i++) smsModals[i].remove();
+
+  function getLoggedUserSession() {
+    try {
+      if (typeof APP_SESSION_KEY !== 'undefined') {
+        const raw = sessionStorage.getItem(APP_SESSION_KEY);
+        if (raw) return JSON.parse(raw);
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function isMasterLoggedIn() {
+    if (window._masterSessionBypass === true) return true;
+    const u = getLoggedUserSession();
+    return !!(u && (u.isMaster === true || u.id === 'ADMIN'));
+  }
+
+  function isMasterAllowed() {
+    return !!(isMasterLoggedIn() || (typeof appConfigOpenedByMaster !== 'undefined' && appConfigOpenedByMaster));
+  }
+
+  function padId4(id) {
+    const s = String(id ?? '').trim();
+    return (!s || s === 'ADMIN' || s === 'CUSTOM' || s === 'PASS') ? s : s.padStart(4, '0');
+  }
+
+  function isOffice46(id) {
+    const raw = String(id ?? '').trim();
+    return raw !== '' && /^0*46$/.test(raw);
+  }
+
+  function normalizeBdPhoneLocal(raw) {
+    let d = String(raw || '').replace(/[^\d]/g, '');
+    if (!d) return '';
+    if (d.startsWith('01') && d.length === 11) d = '88' + d;
+    else if (d.startsWith('1') && d.length === 10) d = '880' + d;
+    return /^8801[3-9]\d{8}$/.test(d) ? d : '';
+  }
+
+  function getStaffPhone(sid) {
+    if (!state || !state.staffPhones) return '';
+    const raw = state.staffPhones[String(sid)] || state.staffPhones[padId4(sid)] || '';
+    return normalizeBdPhoneLocal(raw);
+  }
+
+  function getPosterName(pb) {
+    if (!pb) return 'Admin';
+    if (pb.passType === 'master') return (pb.loginName && pb.loginId !== 'ADMIN') ? pb.loginName : 'Master Admin';
+    return pb.passName || pb.loginName || 'Admin';
+  }
+
+  function getStaffNetBalance(sid) {
+    return (typeof getStaffTotals === 'function') ? (getStaffTotals(sid).net || 0) : 0;
+  }
+
+  function getLoggedInCustomEntry() {
+    const u = getLoggedUserSession();
+    if (!u || u.id === 'ADMIN') return null;
+    const list = (state && Array.isArray(state.customPasswords)) ? state.customPasswords : [];
+    const uid = String(u.id || '').trim();
+    if (uid && uid !== 'CUSTOM') {
+      const byId = list.find(x => {
+        if (x.staffId && String(x.staffId).trim() === uid) return true;
+        const st = (state.staffDir || []).find(s => String(s.id) === uid);
+        return st && String(x.name || '').trim().toLowerCase() === String(st.name || '').trim().toLowerCase();
+      });
+      if (byId) return byId;
+    }
+    if (u.name) {
+      return list.find(x => String(x.name || '').trim().toLowerCase() === String(u.name).trim().toLowerCase()) || null;
+    }
+    return null;
+  }
+
+  // ===== ১. একবার Staff ID লগইন করলেই তার সব অনুমতি অটো চালু (বারবার পাসওয়ার্ড চাইবে না) =====
+  // এবং Master Password ছাড়া কোনো Edit / Delete / Clear করা যাবে না
+  const MASTER_ONLY_PERMS = new Set(['masterOnly', 'editMode', 'staffEdit', 'monthlySub', 'otherInc', 'expenseReg', 'resetData']);
+
+  window.canEditSheet = function() {
+    return !!(isEditMode && activeUserSession && activeUserSession.isMaster === true);
+  };
+
+  window.toggleEditModal = function() {
+    if (isEditMode) {
+      isEditMode = false;
+      activeUserSession = isMasterLoggedIn()
+        ? { ok: true, isMaster: true, name: 'Master Admin', staffId: 'ADMIN', perms: null }
+        : null;
+      updateEditBtn();
+      renderAll();
+      return;
+    }
+    if (isMasterLoggedIn()) {
+      activeUserSession = { ok: true, isMaster: true, name: 'Master Admin', staffId: 'ADMIN', perms: null };
+      isEditMode = true;
+      updateEditBtn();
+      renderAll();
+      return;
+    }
+    origReqPwd.call(
+      window,
+      '🔐 Master Password বাধ্যতামূলক',
+      'যেকোনো তথ্য এডিট বা ডিলিট করতে কেবল Master Password বাধ্যতামূলক।',
+      (check) => {
+        activeUserSession = check;
+        isEditMode = true;
+        updateEditBtn();
+        renderAll();
+      },
+      'masterOnly'
+    );
+  };
+
+  window.requireEdit = function() {
+    if (isEditMode && activeUserSession && activeUserSession.isMaster === true) return true;
+    window.toggleEditModal();
+    return false;
+  };
+  window.requireSheetEdit = function() { return window.requireEdit(); };
+  window.checkEditPerm = function() { return window.requireEdit(); };
+
+  const origVerify = window.verifyPasswordForPerm;
+  window.verifyPasswordForPerm = function(inputPwd, requiredPerm) {
+    const perm = MASTER_ONLY_PERMS.has(requiredPerm) ? 'masterOnly' : requiredPerm;
+    return origVerify.call(this, inputPwd, perm);
+  };
+
+  const origReqPwd = window.requestPassword;
+  window.requestPassword = function(title, desc, onSuccess, requiredPerm) {
+    const perm = MASTER_ONLY_PERMS.has(requiredPerm) ? 'masterOnly' : requiredPerm;
+
+    if (isMasterLoggedIn()) {
+      const mCheck = { ok: true, isMaster: true, name: 'Master Admin', staffId: 'ADMIN', perms: null };
+      if (perm !== 'appConfig') activeUserSession = mCheck;
+      if (typeof onSuccess === 'function') onSuccess(mCheck);
+      return;
+    }
+
+    // Master-only হলে সর্বদা Master Password চাইবে
+    if (perm === 'masterOnly') {
+      return origReqPwd.call(this, title, desc, onSuccess, 'masterOnly');
+    }
+
+    // লগইন করা স্টাফের নিজের এক্সেস থাকলে আর পাসওয়ার্ড চাইবে না
+    const custom = getLoggedInCustomEntry();
+    const u = getLoggedUserSession();
+    if (perm && custom && custom.perms && custom.perms[perm] === true) {
+      const autoCheck = {
+        ok: true,
+        isMaster: false,
+        name: custom.name || (u ? u.name : 'Staff'),
+        staffId: String(custom.staffId || (u ? u.id : '')),
+        perms: custom.perms
+      };
+      if (typeof onSuccess === 'function') onSuccess(autoCheck);
+      return;
+    }
+
+    // Password Protection OFF থাকলে (Edit/Delete বাদে) সরাসরি চালু
+    if (perm && typeof isPasswordRequired === 'function' && !isPasswordRequired(perm)) {
+      const openCheck = { ok: true, isMaster: false, name: u ? u.name : 'Open Access', staffId: u ? String(u.id) : '', perms: custom ? custom.perms : {} };
+      if (typeof onSuccess === 'function') onSuccess(openCheck);
+      return;
+    }
+
+    // অনুমতি না থাকলে কেবল Master Password দিয়ে আনলক করা যাবে
+    const deniedDesc = u
+      ? `আপনার স্টাফ আইডিতে (${u.name}) এই কাজটির অনুমতি নেই। কেবল Master Password দিয়ে করা যাবে।`
+      : desc;
+    return origReqPwd.call(this, '🔐 অনুমতি নেই / Master Password দিন', deniedDesc, onSuccess, 'masterOnly');
+  };
+
+  window.confirmUnlock = function() {
+    const inputVal = document.getElementById('pwdInput').value;
+    const permToCheck = MASTER_ONLY_PERMS.has(pendingPwdPerm) ? 'masterOnly' : pendingPwdPerm;
+    const check = window.verifyPasswordForPerm(inputVal, permToCheck);
+    const errEl = document.getElementById('pwdErr');
+    if (check.ok) {
+      const action = pendingPwdAction;
+      const perm = permToCheck;
+      pendingPwdAction = null;
+      pendingPwdPerm = null;
+      document.getElementById('pwdModal').classList.remove('open');
+
+      if (check.isMaster) {
+        window._masterSessionBypass = true;
+        if (perm === 'appConfig') appConfigOpenedByMaster = true;
+      }
+
+      if (check.isMaster && (perm === 'masterOnly' || !action)) {
+        activeUserSession = check;
+        isEditMode = true;
+        updateEditBtn();
+      }
+
+      if (typeof action === 'function') action(check);
+      else renderAll();
+    } else {
+      if (check.reason === 'master') {
+        errEl.textContent = '⛔ যেকোনো এডিট বা ডিলিট করতে কেবল Master Password বাধ্যতামূলক!';
+      } else {
+        errEl.textContent = 'ভুল Master Password! আবার চেষ্টা করুন।';
+      }
+      errEl.style.display = 'block';
+    }
+  };
+
+  window.authorizePosting = function(permKey, title, desc, onAuthorized) {
+    if (isMasterLoggedIn() || (isEditMode && activeUserSession && activeUserSession.isMaster === true)) {
+      activeUserSession = { ok: true, isMaster: true, name: 'Master Admin', staffId: 'ADMIN', perms: null };
+      if (typeof onAuthorized === 'function') onAuthorized();
+      return;
+    }
+    window.requestPassword(title, desc, (authCheck) => {
+      const prevSess = activeUserSession;
+      activeUserSession = authCheck;
+      try {
+        if (typeof onAuthorized === 'function') onAuthorized();
+      } finally {
+        if (!isEditMode) activeUserSession = prevSess;
+      }
+    }, permKey);
+  };
+
+  ['saveEntryQuickModal', 'saveStaffEdit'].forEach(fn => {
+    const origFn = window[fn];
+    if (typeof origFn === 'function') {
+      window[fn] = function() {
+        if (!window.requireEdit()) return;
+        return origFn.apply(this, arguments);
+      };
+    }
+  });
+
+  window.clearMcspInputs = function() {
+    const runClear = () => {
+      const clearSub = !!(document.getElementById('mcsp-clear-sub') && document.getElementById('mcsp-clear-sub').checked);
+      const confirmMsg = clearSub
+        ? 'ফর্মুলা ঠিক রেখে মাসিক চাঁদা, Total Loan (L) এবং Total Comm (M)-এর সব ব্যালেন্স মুছে ফেলতে চান?'
+        : 'ফর্মুলা ঠিক রেখে Total Loan (L) এবং Total Comm (M)-এর সব ব্যালেন্স মুছে ফেলতে চান? (মাসিক চাঁদা অপরিবর্তিত থাকবে)';
+      if (!confirm(confirmMsg)) return;
+      state.mcsp.forEach(r => { r.totalLoan = ''; r.totalComm = ''; if (clearSub) r.monthlySub = 0; });
+      saveState();
+      renderAll();
+      showMcspStatus(clearSub
+        ? '✓ ফর্মুলা ঠিক রেখে মাসিক চাঁদা, Total Loan এবং Total Comm-এর ব্যালেন্স মুছে ফেলা হয়েছে।'
+        : '✓ ফর্মুলা ঠিক রেখে Total Loan এবং Total Comm-এর ব্যালেন্স মুছে ফেলা হয়েছে।', false);
+    };
+    if (isMasterLoggedIn() || (isEditMode && activeUserSession && activeUserSession.isMaster === true)) runClear();
+    else window.requestPassword('🔐 Master Password বাধ্যতামূলক', 'M.C.S.P ব্যালেন্স মুছতে শুধুমাত্র Master Password প্রয়োজন।', () => runClear(), 'masterOnly');
+  };
+
+  // নন-মাস্টার অবস্থায় Edit Mode থাকলে লক রাখা
+  if (isEditMode && (!activeUserSession || !activeUserSession.isMaster)) {
+    isEditMode = false;
+    activeUserSession = null;
+    if (typeof updateEditBtn === 'function') updateEditBtn();
+    if (typeof renderAll === 'function') renderAll();
+  }
+
+  // ===== ২. Data Entry-র নোট ও Office (0046) SMS ON/OFF বাটন =====
+  function updateDeAccessAndSmsBar() {
+    const deNote = document.querySelector('#sheet-dataEntry .readonly-lock-note');
+    if (deNote) {
+      const custom = getLoggedInCustomEntry();
+      const canPost = isMasterLoggedIn() || (custom && custom.perms && custom.perms.dataEntry === true);
+      deNote.innerHTML = canPost
+        ? '✅ আপনার আইডিতে <strong>Data Entry পোস্টিং</strong> অনুমতি চালু আছে — পাসওয়ার্ড ছাড়াই সরাসরি <strong>POST ENTRY</strong> করতে পারবেন। (Edit/Delete কেবল Master Password-এ)'
+        : '🔐 আপনার আইডিতে Data Entry পোস্টিং অনুমতি নেই — <strong>POST ENTRY</strong> করতে Master Password দিতে হবে।';
+    }
+
+    const postBtn = document.querySelector('#sheet-dataEntry button[onclick="postFundEntry()"]');
+    if (postBtn && postBtn.parentElement) {
+      let bar = document.getElementById('deOfficeSmsBar');
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'deOfficeSmsBar';
+        bar.className = 'de-office-sms-bar no-print';
+        postBtn.parentElement.parentElement.insertBefore(bar, postBtn.parentElement);
+      }
+      const isOn = !!(state.smsEnabled && state.office46SmsEnabled);
+      const phoneCount = (state.staffDir || []).filter(s => !isOffice46(s.id) && isStaffActive(s) && getStaffPhone(s.id)).length;
+      bar.innerHTML = `
+        <span>📢 অফিস (0046/046/46) পোস্টিংয়ে সবার কাছে SMS: <strong style="color:${isOn ? 'var(--accent)' : 'var(--danger)'}">${isOn ? 'চালু (ON)' : 'বন্ধ (OFF)'}</strong> • সেভ নম্বর: ${phoneCount}টি</span>
+        <button type="button" class="btn ${isOn ? 'btn-success' : 'btn-outline'} btn-sm" onclick="toggleOffice46SmsState()">${isOn ? '📲 ON (ক্লিক করে OFF করুন)' : '🔕 OFF (ক্লিক করে ON করুন)'}</button>
+      `;
+    }
+  }
+
+  window.toggleOffice46SmsState = function() {
+    const doToggle = () => {
+      const curOn = !!(state.smsEnabled && state.office46SmsEnabled);
+      if (curOn) {
+        state.office46SmsEnabled = false;
+      } else {
+        state.office46SmsEnabled = true;
+        state.smsEnabled = true;
+      }
+      saveState();
+      updateDeAccessAndSmsBar();
+      const t1 = document.getElementById('smsOffice46Toggle');
+      const t2 = document.getElementById('smsOffice46TplToggle');
+      const tg = document.getElementById('smsAutoEnableToggle');
+      if (t1) t1.checked = !!state.office46SmsEnabled;
+      if (t2) t2.checked = !!state.office46SmsEnabled;
+      if (tg) tg.checked = !!state.smsEnabled;
+    };
+    if (isMasterAllowed()) doToggle();
+    else window.requestPassword('🔐 Master Password দিন', 'Office SMS চালু/বন্ধ করতে Master Password দিন।', () => { appConfigOpenedByMaster = true; doToggle(); }, 'masterOnly');
+  };
+
+  // #staffSmsModal-এ Office (0046) SMS ON/OFF টগল যুক্ত করা
+  const smsModalSec = document.querySelector('#staffSmsModal .ac-section');
+  if (smsModalSec && !document.getElementById('smsOffice46Toggle')) {
+    const lbl = document.createElement('label');
+    lbl.className = 'ac-toggle-item';
+    lbl.style.cssText = 'flex:1 1 100%;margin:6px 0 0 0;';
+    lbl.innerHTML = `
+      <span>📢 অফিস আইডি (0046/046/46) পোস্টিংয়ে সবার কাছে SMS (ON/OFF)</span>
+      <input type="checkbox" id="smsOffice46Toggle">
+    `;
+    smsModalSec.appendChild(lbl);
+  }
+
+  if (typeof window.openStaffSmsModal === 'function') {
+    const origOpenSms = window.openStaffSmsModal;
+    window.openStaffSmsModal = function() {
+      const res = origOpenSms.apply(this, arguments);
+      const t = document.getElementById('smsOffice46Toggle');
+      if (t) t.checked = !!state.office46SmsEnabled;
+      return res;
+    };
+  }
+  if (typeof window.saveAllStaffPhones === 'function') {
+    const origSaveSms = window.saveAllStaffPhones;
+    window.saveAllStaffPhones = function() {
+      const t = document.getElementById('smsOffice46Toggle');
+      if (t) state.office46SmsEnabled = !!t.checked;
+      if (state.office46SmsEnabled) {
+        const g = document.getElementById('smsAutoEnableToggle');
+        if (g && g.checked) state.smsEnabled = true;
+      }
+      const res = origSaveSms.apply(this, arguments);
+      updateDeAccessAndSmsBar();
+      return res;
+    };
+  }
+
+  // ===== ৩. SMS টেমপ্লেট কাস্টমাইজেশন (Master Only) =====
+  window.buildCustomSms = function(kind, vars) {
+    const tpls = (state && state.smsTemplates) ? state.smsTemplates : {};
+    const rawTpl = (tpls[kind] && String(tpls[kind]).trim())
+      ? String(tpls[kind])
+      : (DEFAULT_SMS_TEMPLATES[kind] || '');
+    return rawTpl
+      .replace(/\{([a-zA-Z0-9_]+)\}/g, function(_, key) {
+        return (vars && vars[key] !== undefined && vars[key] !== null) ? String(vars[key]) : '';
+      })
+      .replace(/ {2,}/g, ' ')
+      .trim();
+  };
+
+  const cfgPanel = document.getElementById('appConfigPanel');
+  if (cfgPanel) {
+    let tplBtn = document.getElementById('smsTemplateConfigBtn');
+    if (!tplBtn) {
+      tplBtn = document.createElement('button');
+      tplBtn.type = 'button';
+      tplBtn.id = 'smsTemplateConfigBtn';
+      tplBtn.className = 'btn btn-light cfg-sms-tpl';
+      tplBtn.innerHTML = '✉️ SMS টেমপ্লেট কাস্টমাইজ (Master)';
+      const smsBtn = document.getElementById('staffSmsConfigBtn');
+      if (smsBtn && smsBtn.nextSibling) cfgPanel.insertBefore(tplBtn, smsBtn.nextSibling);
+      else cfgPanel.appendChild(tplBtn);
+    }
+    tplBtn.setAttribute('onclick', 'closeSheetDrawer(); openSmsTemplateModal();');
+    tplBtn.onclick = function() { closeSheetDrawer(); window.openSmsTemplateModal(); };
+  }
+
+  document.querySelectorAll('#smsTemplateModal').forEach(el => el.remove());
+  const wrap = document.createElement('div');
+  wrap.id = 'smsTemplateModal';
+  wrap.className = 'modal-backdrop';
+  wrap.onclick = function(e) { if (e.target === wrap) closeSmsTemplateModal(); };
+  wrap.innerHTML = `
+    <div class="modal modal-lg">
+      <h3>✉️ SMS টেমপ্লেট কাস্টমাইজেশন <span class="gemini-badge">MASTER ONLY</span></h3>
+      <p>পোস্টিংয়ের পর স্টাফদের কাছে যাওয়া SMS-এর লেখা পরিবর্তন করুন। <code>0046 / 046 / 46</code>-এ পোস্টিং দিলে সবার কাছে ফান্ডের মোট আয়, মোট খরচ ও মোট ব্যালেন্সসহ SMS যাবে।</p>
+
+      <div class="ac-section">
+        <div class="ac-section-title"><span>১. ব্যক্তিগত Data Entry S
   
 </body></html>
