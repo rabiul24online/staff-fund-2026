@@ -13556,5 +13556,467 @@ initAppLock();
       const stId = String(s.id || '').trim();
       if (isOffice46(stId) || (typeof isStaffActive === 'function' && !isStaffActive(s))) return;
       const phone = state.staffPhones ? normalizeBdPhoneLoca
+
+        <style>
+  /* ===== Master-Only SMS Template Customization ===== */
+  .app-config-panel .cfg-sms-tpl {
+    display: none !important;
+    background: linear-gradient(145deg, #2563eb, #1d4ed8) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.38), 0 3px 0 #1e3a8a !important;
+  }
+  .app-config-panel.master-unlocked .cfg-sms-tpl {
+    display: inline-flex !important;
+  }
+  .sms-tpl-textarea {
+    width: 100% !important;
+    min-height: 74px;
+    padding: 9px 10px;
+    border: 1.5px solid var(--border);
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 13px;
+    resize: vertical;
+    background: #ffffff;
+    color: #0f172a;
+    margin-bottom: 6px;
+  }
+  body.night-mode .sms-tpl-textarea {
+    background: #1e293b !important;
+    color: #ffffff !important;
+    border-color: #475569 !important;
+  }
+  .sms-tpl-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 7px;
+  }
+  .sms-tpl-chip {
+    background: var(--primary-light);
+    color: var(--primary-dark);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 3px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  body.night-mode .sms-tpl-chip {
+    background: #1e293b !important;
+    color: #e0f2fe !important;
+    border-color: #475569 !important;
+  }
+  .sms-tpl-preview {
+    font-size: 12px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    background: #f1f5f9;
+    border: 1px dashed var(--border);
+    color: var(--text);
+    word-break: break-word;
+  }
+  body.night-mode .sms-tpl-preview {
+    background: #0f172a !important;
+    color: #e2e8f0 !important;
+    border-color: #334155 !important;
+  }
+</style>
+
+<script>
+// ===== Combined Update: Master-Only Edit/Delete + 0046 All-Staff Fund Summary SMS + SMS Templates =====
+(function setupMasterEditAndSmsUpdates() {
+  const OLD_DE = 'DMCB Staff Fund: Tk {amount} ({cat} - {month}) posted to ID {id}. By: {by}';
+  const OLD_MCSP = 'DMCB Staff Fund ({month}): {details} (Total Tk {total}) posted to ID {id}. By: {by}';
+  const DEFAULT_SMS_TEMPLATES = {
+    dataEntry: 'DMCB Staff Fund: Tk {amount} ({cat} - {month}) posted to ID {id}. Balance: Tk {balance}. By: {by}',
+    mcsp: 'DMCB Staff Fund ({month}): {details} (Total Tk {total}) posted to ID {id}. Balance: Tk {balance}. By: {by}',
+    office46: 'DMCB Staff Fund (ID 0046): Tk {amount} ({cat} - {month}) posted. Total Income: Tk {totalIncome}, Total Expense: Tk {totalExpense}, Total Balance: Tk {balance}. By: {by}'
+  };
+
+  if (!state.smsTemplates || typeof state.smsTemplates !== 'object') {
+    state.smsTemplates = Object.assign({}, DEFAULT_SMS_TEMPLATES);
+  } else {
+    if (!state.smsTemplates.dataEntry || state.smsTemplates.dataEntry === OLD_DE) {
+      state.smsTemplates.dataEntry = DEFAULT_SMS_TEMPLATES.dataEntry;
+    }
+    if (!state.smsTemplates.mcsp || state.smsTemplates.mcsp === OLD_MCSP) {
+      state.smsTemplates.mcsp = DEFAULT_SMS_TEMPLATES.mcsp;
+    }
+    if (!state.smsTemplates.office46) {
+      state.smsTemplates.office46 = DEFAULT_SMS_TEMPLATES.office46;
+    }
+  }
+
+  function isMasterLoggedIn() {
+    if (window._masterSessionBypass === true) return true;
+    try {
+      if (typeof APP_SESSION_KEY !== 'undefined') {
+        const raw = sessionStorage.getItem(APP_SESSION_KEY);
+        if (raw) {
+          const u = JSON.parse(raw);
+          if (u && (u.isMaster === true || u.id === 'ADMIN')) return true;
+        }
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function isMasterAllowed() {
+    return !!(isMasterLoggedIn() || (typeof appConfigOpenedByMaster !== 'undefined' && appConfigOpenedByMaster));
+  }
+
+  function isOffice46(id) {
+    const raw = String(id ?? '').trim();
+    return raw !== '' && /^0*46$/.test(raw);
+  }
+
+  function padId4(id) {
+    const s = String(id ?? '').trim();
+    return (!s || s === 'ADMIN' || s === 'CUSTOM' || s === 'PASS') ? s : s.padStart(4, '0');
+  }
+
+  function normalizeBdPhoneLocal(raw) {
+    let d = String(raw || '').replace(/[^\d]/g, '');
+    if (!d) return '';
+    if (d.startsWith('01') && d.length === 11) d = '88' + d;
+    else if (d.startsWith('1') && d.length === 10) d = '880' + d;
+    return /^8801[3-9]\d{8}$/.test(d) ? d : '';
+  }
+
+  function getStaffPhone(sid) {
+    if (!state || !state.staffPhones) return '';
+    const raw = state.staffPhones[String(sid)] || state.staffPhones[padId4(sid)] || '';
+    return normalizeBdPhoneLocal(raw);
+  }
+
+  function getPosterName(pb) {
+    if (!pb) return 'Admin';
+    if (pb.passType === 'master') return (pb.loginName && pb.loginId !== 'ADMIN') ? pb.loginName : 'Master Admin';
+    return pb.passName || pb.loginName || 'Admin';
+  }
+
+  function getStaffNetBalance(sid) {
+    return (typeof getStaffTotals === 'function') ? (getStaffTotals(sid).net || 0) : 0;
+  }
+
+  // ===== ১. মাস্টার পাসওয়ার্ড ছাড়া কোনো Edit / Delete নয় (তবে Access থাকলে Posting করা যাবে) =====
+  window.canEditSheet = function() {
+    return !!(isEditMode && activeUserSession && activeUserSession.isMaster === true);
+  };
+
+  window.toggleEditModal = function() {
+    if (isEditMode) {
+      isEditMode = false;
+      activeUserSession = isMasterLoggedIn()
+        ? { ok: true, isMaster: true, name: 'Master Admin', staffId: 'ADMIN', perms: null }
+        : null;
+      updateEditBtn();
+      renderAll();
+      return;
+    }
+    if (isMasterLoggedIn()) {
+      activeUserSession = { ok: true, isMaster: true, name: 'Master Admin', staffId: 'ADMIN', perms: null };
+      isEditMode = true;
+      updateEditBtn();
+      renderAll();
+      return;
+    }
+    requestPassword(
+      '🔐 Master Password বাধ্যতামূলক',
+      'যেকোনো তথ্য এডিট বা ডিলিট করতে কেবল Master Password বাধ্যতামূলক।',
+      (check) => {
+        activeUserSession = check;
+        isEditMode = true;
+        updateEditBtn();
+        renderAll();
+      },
+      'masterOnly'
+    );
+  };
+
+  window.requireEdit = function() {
+    if (isEditMode && activeUserSession && activeUserSession.isMaster === true) return true;
+    window.toggleEditModal();
+    return false;
+  };
+
+  window.requireSheetEdit = function() {
+    return window.requireEdit();
+  };
+
+  window.checkEditPerm = function() {
+    return window.requireEdit();
+  };
+
+  const origVerify = window.verifyPasswordForPerm;
+  window.verifyPasswordForPerm = function(inputPwd, requiredPerm) {
+    const perm = (requiredPerm === 'editMode') ? 'masterOnly' : requiredPerm;
+    return origVerify.call(this, inputPwd, perm);
+  };
+
+  const origReqPwd = window.requestPassword;
+  window.requestPassword = function(title, desc, onSuccess, requiredPerm) {
+    const perm = (requiredPerm === 'editMode') ? 'masterOnly' : requiredPerm;
+    return origReqPwd.call(this, title, desc, onSuccess, perm);
+  };
+
+  window.confirmUnlock = function() {
+    const inputVal = document.getElementById('pwdInput').value;
+    const permToCheck = (pendingPwdPerm === 'editMode') ? 'masterOnly' : pendingPwdPerm;
+    const check = window.verifyPasswordForPerm(inputVal, permToCheck);
+    const errEl = document.getElementById('pwdErr');
+    if (check.ok) {
+      const action = pendingPwdAction;
+      const perm = permToCheck;
+      pendingPwdAction = null;
+      pendingPwdPerm = null;
+      document.getElementById('pwdModal').classList.remove('open');
+
+      if (check.isMaster) {
+        window._masterSessionBypass = true;
+        if (perm === 'appConfig') appConfigOpenedByMaster = true;
+      }
+
+      if (perm === 'masterOnly' || !action) {
+        activeUserSession = check;
+        isEditMode = true;
+        updateEditBtn();
+      }
+
+      if (typeof action === 'function') {
+        action(check);
+      } else {
+        renderAll();
+      }
+    } else {
+      if (check.reason === 'mismatch') {
+        errEl.textContent = `⛔ আপনি ID: ${padId4(check.loginId)} দিয়ে লগইন করেছেন! অন্য স্টাফের (${check.ownerName}) পাসওয়ার্ড ব্যবহার করা যাবে না — নিজের পাসওয়ার্ড বা Master Password দিন।`;
+      } else if (check.reason === 'denied') {
+        errEl.textContent = `⛔ "${check.name}" পাসওয়ার্ডের এই কাজটি করার অনুমতি নেই!`;
+      } else if (check.reason === 'master') {
+        errEl.textContent = '⛔ যেকোনো এডিট বা ডিলিট করতে কেবল Master Password বাধ্যতামূলক!';
+      } else {
+        errEl.textContent = 'ভুল পাসওয়ার্ড! আবার চেষ্টা করুন।';
+      }
+      errEl.style.display = 'block';
+    }
+  };
+
+  window.authorizePosting = function(permKey, title, desc, onAuthorized) {
+    if (isMasterLoggedIn() || (isEditMode && activeUserSession && activeUserSession.isMaster === true)) {
+      activeUserSession = { ok: true, isMaster: true, name: 'Master Admin', staffId: 'ADMIN', perms: null };
+      if (typeof onAuthorized === 'function') onAuthorized();
+      return;
+    }
+    requestPassword(title, desc, (authCheck) => {
+      const prevSess = activeUserSession;
+      activeUserSession = authCheck;
+      try {
+        if (typeof onAuthorized === 'function') onAuthorized();
+      } finally {
+        if (!isEditMode) activeUserSession = prevSess;
+      }
+    }, permKey);
+  };
+
+  // এডিট মোডাল সেভ ও Clear বাটনও মাস্টার পাসওয়ার্ডে সুরক্ষিত করা
+  ['saveEntryQuickModal', 'saveStaffEdit'].forEach(fn => {
+    const origFn = window[fn];
+    if (typeof origFn === 'function') {
+      window[fn] = function() {
+        if (!window.requireEdit()) return;
+        return origFn.apply(this, arguments);
+      };
+    }
+  });
+
+  window.clearMcspInputs = function() {
+    const runClear = () => {
+      const clearSub = !!(document.getElementById('mcsp-clear-sub') && document.getElementById('mcsp-clear-sub').checked);
+      const confirmMsg = clearSub
+        ? 'ফর্মুলা ঠিক রেখে মাসিক চাঁদা, Total Loan (L) এবং Total Comm (M)-এর সব ব্যালেন্স মুছে ফেলতে চান?'
+        : 'ফর্মুলা ঠিক রেখে Total Loan (L) এবং Total Comm (M)-এর সব ব্যালেন্স মুছে ফেলতে চান? (মাসিক চাঁদা অপরিবর্তিত থাকবে)';
+      if (!confirm(confirmMsg)) return;
+      state.mcsp.forEach(r => {
+        r.totalLoan = '';
+        r.totalComm = '';
+        if (clearSub) r.monthlySub = 0;
+      });
+      saveState();
+      renderAll();
+      showMcspStatus(clearSub
+        ? '✓ ফর্মুলা ঠিক রেখে মাসিক চাঁদা, Total Loan এবং Total Comm-এর ব্যালেন্স মুছে ফেলা হয়েছে।'
+        : '✓ ফর্মুলা ঠিক রেখে Total Loan এবং Total Comm-এর ব্যালেন্স মুছে ফেলা হয়েছে।', false);
+    };
+    if (isMasterLoggedIn() || (isEditMode && activeUserSession && activeUserSession.isMaster === true)) {
+      runClear();
+    } else {
+      requestPassword(
+        '🔐 Master Password বাধ্যতামূলক',
+        'M.C.S.P ব্যালেন্স মুছতে (Clear) শুধুমাত্র Master Password প্রয়োজন।',
+        () => runClear(),
+        'masterOnly'
+      );
+    }
+  };
+
+  if (isEditMode && (!activeUserSession || !activeUserSession.isMaster)) {
+    isEditMode = false;
+    activeUserSession = null;
+    if (typeof updateEditBtn === 'function') updateEditBtn();
+    if (typeof renderAll === 'function') renderAll();
+  }
+
+  // ===== ২. কাস্টম SMS টেমপ্লেট (Data Entry, M.C.S.P এবং Office 0046/046/46) =====
+  window.buildCustomSms = function(kind, vars) {
+    const tpls = (state && state.smsTemplates) ? state.smsTemplates : {};
+    const rawTpl = (tpls[kind] && String(tpls[kind]).trim())
+      ? String(tpls[kind])
+      : (DEFAULT_SMS_TEMPLATES[kind] || '');
+    return rawTpl
+      .replace(/\{([a-zA-Z0-9_]+)\}/g, function(_, key) {
+        return (vars && vars[key] !== undefined && vars[key] !== null) ? String(vars[key]) : '';
+      })
+      .replace(/ {2,}/g, ' ')
+      .trim();
+  };
+
+  const cfgPanel = document.getElementById('appConfigPanel');
+  if (cfgPanel) {
+    let tplBtn = document.getElementById('smsTemplateConfigBtn');
+    if (!tplBtn) {
+      tplBtn = document.createElement('button');
+      tplBtn.type = 'button';
+      tplBtn.id = 'smsTemplateConfigBtn';
+      tplBtn.className = 'btn btn-light cfg-sms-tpl';
+      tplBtn.innerHTML = '✉️ SMS টেমপ্লেট কাস্টমাইজ (Master)';
+      const smsBtn = document.getElementById('staffSmsConfigBtn');
+      if (smsBtn && smsBtn.nextSibling) cfgPanel.insertBefore(tplBtn, smsBtn.nextSibling);
+      else cfgPanel.appendChild(tplBtn);
+    }
+    tplBtn.setAttribute('onclick', 'closeSheetDrawer(); openSmsTemplateModal();');
+    tplBtn.onclick = function() { closeSheetDrawer(); window.openSmsTemplateModal(); };
+  }
+
+  document.querySelectorAll('#smsTemplateModal').forEach(el => el.remove());
+  const wrap = document.createElement('div');
+  wrap.id = 'smsTemplateModal';
+  wrap.className = 'modal-backdrop';
+  wrap.onclick = function(e) { if (e.target === wrap) closeSmsTemplateModal(); };
+  wrap.innerHTML = `
+    <div class="modal modal-lg">
+      <h3>✉️ SMS টেমপ্লেট কাস্টমাইজেশন <span class="gemini-badge">MASTER ONLY</span></h3>
+      <p>পোস্টিংয়ের পর স্টাফদের কাছে যাওয়া SMS-এর লেখা পরিবর্তন করুন। <code>0046 / 046 / 46</code>-এ পোস্টিং দিলে সবার কাছে ফান্ডের মোট হিসাব, খরচ ও ব্যালেন্সসহ SMS যাবে।</p>
+
+      <div class="ac-section">
+        <div class="ac-section-title"><span>১. ব্যক্তিগত Data Entry SMS টেমপ্লেট</span></div>
+        <div class="sms-tpl-chips">
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplDeInput','{name}')">{name}</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplDeInput','{id}')">{id}</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplDeInput','{amount}')">{amount}</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplDeInput','{balance}')">{balance} (ব্যালেন্স)</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplDeInput','{cat}')">{cat}</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplDeInput','{month}')">{month}</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplDeInput','{desc}')">{desc}</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplDeInput','{by}')">{by}</button>
+        </div>
+        <textarea id="tplDeInput" class="sms-tpl-textarea" oninput="updateSmsTplPreview()"></textarea>
+        <div class="sms-tpl-preview"><strong>প্রিভিউ:</strong> <span id="tplDePreview"></span></div>
+      </div>
+
+      <div class="ac-section">
+        <div class="ac-section-title"><span>২. Office (0046 / 046 / 46) সবার জন্য SMS টেমপ্লেট</span></div>
+        <div class="sms-tpl-chips">
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplOffInput','{amount}')">{amount} (পোস্ট টাকা)</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplOffInput','{cat}')">{cat} (খাত)</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplOffInput','{month}')">{month} (মাস)</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplOffInput','{desc}')">{desc} (বিবরণ)</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplOffInput','{totalIncome}')">{totalIncome} (মোট হিসাব/আয়)</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplOffInput','{totalExpense}')">{totalExpense} (মোট খরচ)</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplOffInput','{balance}')">{balance} (মোট ব্যালেন্স)</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplOffInput','{name}')">{name} (প্রাপক)</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplOffInput','{by}')">{by}</button>
+        </div>
+        <textarea id="tplOffInput" class="sms-tpl-textarea" oninput="updateSmsTplPreview()"></textarea>
+        <div class="sms-tpl-preview"><strong>প্রিভিউ:</strong> <span id="tplOffPreview"></span></div>
+      </div>
+
+      <div class="ac-section">
+        <div class="ac-section-title"><span>৩. M.C.S.P পোস্টিং SMS টেমপ্লেট</span></div>
+        <div class="sms-tpl-chips">
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplMcspInput','{name}')">{name}</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplMcspInput','{id}')">{id}</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplMcspInput','{month}')">{month}</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplMcspInput','{details}')">{details}</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplMcspInput','{total}')">{total}</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplMcspInput','{balance}')">{balance} (ব্যালেন্স)</button>
+          <button type="button" class="sms-tpl-chip" onclick="insertSmsTag('tplMcspInput','{by}')">{by}</button>
+        </div>
+        <textarea id="tplMcspInput" class="sms-tpl-textarea" oninput="updateSmsTplPreview()"></textarea>
+        <div class="sms-tpl-preview"><strong>প্রিভিউ:</strong> <span id="tplMcspPreview"></span></div>
+      </div>
+
+      <div id="tplModalMsg" class="status-banner" style="margin-top:0;margin-bottom:10px;"></div>
+
+      <div class="modal-actions" style="justify-content:space-between;flex-wrap:wrap;">
+        <button type="button" class="btn btn-warning btn-sm" onclick="resetSmsTemplates()">↺ ডিফল্ট টেমপ্লেট ফিরান</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-outline" onclick="closeSmsTemplateModal()">বন্ধ করুন</button>
+          <button type="button" class="btn btn-success" onclick="saveSmsTemplates()">💾 সেভ করুন</button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(wrap);
+
+  window.insertSmsTag = function(inputId, tag) {
+    const el = document.getElementById(inputId);
+    if (!el) return;
+    const start = el.selectionStart ?? el.value.length;
+    const end = el.selectionEnd ?? el.value.length;
+    el.value = el.value.slice(0, start) + tag + el.value.slice(end);
+    el.focus();
+    el.setSelectionRange(start + tag.length, start + tag.length);
+    updateSmsTplPreview();
+  };
+
+  window.updateSmsTplPreview = function() {
+    const deVal = document.getElementById('tplDeInput')?.value || '';
+    const offVal = document.getElementById('tplOffInput')?.value || '';
+    const mcspVal = document.getElementById('tplMcspInput')?.value || '';
+    const deVars = {
+      name: 'Md. Rabiul Islam', id: '5678', amount: '1,000', balance: '5,000',
+      cat: 'মাসিক চাঁদা', month: 'December 2026', date: '2026-12-01',
+      type: 'Monthly Income', desc: 'মাসিক চাঁদা', by: 'Master Admin'
+    };
+    const offVars = {
+      name: 'Md. Rabiul Islam', id: '0046', amount: '3,000',
+      totalIncome: '1,62,253', totalExpense: '77,933', balance: '84,320',
+      cat: 'অন্যান্য', month: 'December 2026', date: '2026-12-01',
+      type: 'Expenditure', desc: 'অফিস খরচ', by: 'Master Admin'
+    };
+    const mcspVars = {
+      name: 'Md. Rabiul Islam', id: '5678', month: 'December 2026',
+      details: 'মাসিক চাঁদা:1,000, ইনসেন্টিভ:500', total: '1,500', balance: '5,500', by: 'Master Admin'
+    };
+    const rep = (txt, vars) => txt.replace(/\{([a-zA-Z0-9_]+)\}/g, (_, k) => vars[k] ?? '');
+    const dePrev = document.getElementById('tplDePreview');
+    const offPrev = document.getElementById('tplOffPreview');
+    const mcspPrev = document.getElementById('tplMcspPreview');
+    if (dePrev) dePrev.textContent = rep(deVal, deVars);
+    if (offPrev) offPrev.textContent = rep(offVal, offVars);
+    if (mcspPrev) mcspPrev.textContent = rep(mcspVal, mcspVars);
+  };
+
+  window.openSmsTemplateModal = function() {
+    const showIt = () => {
+      const tpls = (state && state.smsTemplates) ? state.smsTemplates : {};
+      document.getElementById('tplDeInput').value = tpls.dataEntry || DEFAULT_SMS_TEMPLATES.dataEntry;
+      document.getElementById('tplOffInput').value = tpls.office46 || DEFAULT_SMS_TEMPLATES.office46;
+      document.getElementById('tplMcspInput').value = tpls.mcsp || DEFAULT_SMS_TEMPLATES.mcsp;
+      const msgEl = document.getElementById('tplModalMsg');
+      if (msgEl) msgEl.className = 'status-
+
   
 </body></html>
