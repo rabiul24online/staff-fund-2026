@@ -13947,6 +13947,363 @@ initAppLock();
 })();
 </script>
 
- 
+ <style>
+  /* ===== স্টাফ মোবাইল/SMS ও কাস্টম SMS টেমপ্লেট বাটনের কালার ফিক্স ===== */
+  #appConfigPanel #staffPhotoConfigBtn.btn {
+    display: none !important;
+    background: linear-gradient(145deg, #0ea5e9, #2563eb) !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    border: none !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.38), 0 3px 0 #1e3a8a !important;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.3) !important;
+  }
+  #appConfigPanel #staffSmsConfigBtn.btn {
+    display: none !important;
+    background: linear-gradient(145deg, #059669, #047857) !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    border: none !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.38), 0 3px 0 #064e3b !important;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.3) !important;
+  }
+  #appConfigPanel #smsTemplateConfigBtn.btn {
+    display: none !important;
+    background: linear-gradient(145deg, #2563eb, #1d4ed8) !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    border: none !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.38), 0 3px 0 #1e3a8a !important;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.3) !important;
+  }
+  #appConfigPanel.master-unlocked #staffPhotoConfigBtn.btn,
+  #appConfigPanel.master-unlocked #staffSmsConfigBtn.btn,
+  #appConfigPanel.master-unlocked #smsTemplateConfigBtn.btn {
+    display: inline-flex !important;
+  }
+</style>
+
+<script>
+(function fixMcspLoanFineAndSmsButtonColors() {
+  const DEFAULT_TPLS = {
+    dataEntry: 'DMCB Staff Fund: Tk {amount} ({cat} - {month}) posted to ID {id}. Balance: Tk {balance}. By: {by}',
+    mcsp: 'DMCB Staff Fund ({month}): {details} (Total Tk {total}) Current Balance: Tk {balance}, posted By: {by}',
+    office46: 'DMCB Staff Fund (ID 0046): Tk {amount} ({cat} - {month}) posted. Total Income: Tk {totalIncome}, Total Expense: Tk {totalExpense}, Total Balance: Tk {balance}. By: {by}'
+  };
+
+  function padId4(id) {
+    const s = String(id ?? '').trim();
+    return (!s || s === 'ADMIN' || s === 'CUSTOM' || s === 'PASS') ? s : s.padStart(4, '0');
+  }
+  function isOffice46(id) {
+    const raw = String(id ?? '').trim();
+    return raw !== '' && /^0*46$/.test(raw);
+  }
+  function normalizeBdPhone(raw) {
+    let d = String(raw || '').replace(/[^\d]/g, '');
+    if (!d) return '';
+    if (d.startsWith('01') && d.length === 11) d = '88' + d;
+    else if (d.startsWith('1') && d.length === 10) d = '880' + d;
+    return /^8801[3-9]\d{8}$/.test(d) ? d : '';
+  }
+  function getStaffPhone(sid) {
+    if (!state || !state.staffPhones) return '';
+    return normalizeBdPhone(state.staffPhones[String(sid)] || state.staffPhones[padId4(sid)] || '');
+  }
+  function getPosterShortName(pb) {
+    if (!pb) return 'Admin';
+    if (pb.passType === 'master') return (pb.loginName && pb.loginId !== 'ADMIN') ? pb.loginName : 'Master Admin';
+    return pb.passName || pb.loginName || 'Admin';
+  }
+  function getStaffNetBalance(sid) {
+    return (typeof getStaffTotals === 'function') ? (getStaffTotals(sid).net || 0) : 0;
+  }
+  function getSmsGatewayUrl() {
+    const urls = (typeof getActiveDriveUrls === 'function') ? getActiveDriveUrls() : [];
+    return urls.length ? urls[0].url : '';
+  }
+
+  // ১. App Configure বাটনগুলোর সাদা কালার দূর করে স্থায়ী 3D কালার সেট করা
+  function styleMasterSmsButtons() {
+    const cfgPanel = document.getElementById('appConfigPanel');
+    if (!cfgPanel) return;
+
+    const photoBtn = document.getElementById('staffPhotoConfigBtn');
+    const smsBtn = document.getElementById('staffSmsConfigBtn');
+    const tplBtn = document.getElementById('smsTemplateConfigBtn');
+
+    if (photoBtn) {
+      photoBtn.classList.remove('btn-light');
+      photoBtn.style.setProperty('background', 'linear-gradient(145deg, #0ea5e9, #2563eb)', 'important');
+      photoBtn.style.setProperty('color', '#ffffff', 'important');
+      photoBtn.style.setProperty('-webkit-text-fill-color', '#ffffff', 'important');
+    }
+    if (smsBtn) {
+      smsBtn.classList.remove('btn-light');
+      smsBtn.style.setProperty('background', 'linear-gradient(145deg, #059669, #047857)', 'important');
+      smsBtn.style.setProperty('color', '#ffffff', 'important');
+      smsBtn.style.setProperty('-webkit-text-fill-color', '#ffffff', 'important');
+      smsBtn.setAttribute('onclick', 'closeSheetDrawer(); openStaffSmsModal();');
+      smsBtn.onclick = function() { closeSheetDrawer(); window.openStaffSmsModal(); };
+    }
+    if (tplBtn) {
+      tplBtn.classList.remove('btn-light');
+      tplBtn.style.setProperty('background', 'linear-gradient(145deg, #2563eb, #1d4ed8)', 'important');
+      tplBtn.style.setProperty('color', '#ffffff', 'important');
+      tplBtn.style.setProperty('-webkit-text-fill-color', '#ffffff', 'important');
+      tplBtn.setAttribute('onclick', 'closeSheetDrawer(); openSmsTemplateModal();');
+      tplBtn.onclick = function() { closeSheetDrawer(); window.openSmsTemplateModal(); };
+    }
+  }
+  styleMasterSmsButtons();
+
+  // ২. M.C.S.P টেমপ্লেটে {sub}, {comm}, {loanFine} চিপস যোগ ও প্রিভিউ আপডেট
+  function addLoanFineChipsToMcspTemplate() {
+    const mcspInput = document.getElementById('tplMcspInput');
+    if (!mcspInput) return;
+    const section = mcspInput.closest('.ac-section');
+    const chipsBox = section ? section.querySelector('.sms-tpl-chips') : null;
+    if (!chipsBox || chipsBox.querySelector('[data-tag="loanFine"]')) return;
+
+    const addChip = (tag, label) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sms-tpl-chip';
+      b.dataset.tag = tag.replace(/[{}]/g, '');
+      b.textContent = label;
+      b.onclick = function() { window.insertSmsTag('tplMcspInput', tag); };
+      return b;
+    };
+
+    const detailsChip = Array.from(chipsBox.querySelectorAll('.sms-tpl-chip')).find(x => x.textContent.includes('{details}'));
+    if (detailsChip && detailsChip.nextSibling) {
+      const ref = detailsChip.nextSibling;
+      chipsBox.insertBefore(addChip('{sub}', '{sub} (মাসিক চাঁদা)'), ref);
+      chipsBox.insertBefore(addChip('{comm}', '{comm} (ইনসেন্টিভ)'), ref);
+      chipsBox.insertBefore(addChip('{loanFine}', '{loanFine} (লোন জরিমানা)'), ref);
+    } else {
+      chipsBox.appendChild(addChip('{sub}', '{sub} (মাসিক চাঁদা)'));
+      chipsBox.appendChild(addChip('{comm}', '{comm} (ইনসেন্টিভ)'));
+      chipsBox.appendChild(addChip('{loanFine}', '{loanFine} (লোন জরিমানা)'));
+    }
+  }
+  addLoanFineChipsToMcspTemplate();
+
+  // ৩. প্রিভিউতে লোন জরিমানা-সহ দেখানো
+  window.updateSmsTplPreview = function() {
+    const deVal = document.getElementById('tplDeInput')?.value || '';
+    const offVal = document.getElementById('tplOffInput')?.value || '';
+    const mcspVal = document.getElementById('tplMcspInput')?.value || '';
+    const deVars = {
+      name: 'Md. Rabiul Islam', id: '5678', amount: '1,000', balance: '5,000',
+      cat: 'মাসিক চাঁদা', month: 'December 2026', desc: 'মাসিক চাঁদা', by: 'Master Admin'
+    };
+    const offVars = {
+      name: 'Md. Rabiul Islam', id: '0046', amount: '3,000',
+      totalIncome: '1,62,253', totalExpense: '77,933', balance: '84,320',
+      cat: 'অন্যান্য', month: 'December 2026', desc: 'অফিস খরচ', by: 'Master Admin'
+    };
+    const mcspVars = {
+      name: 'Md. Rabiul Islam', id: '5678', month: 'December 2026',
+      details: 'মাসিক চাঁদা:1,000, ইনসেন্টিভ:500, লোন জরিমানা:1,000',
+      sub: '1,000', comm: '500', loanFine: '1,000',
+      total: '2,500', balance: '6,500', by: 'Master Admin'
+    };
+    const rep = (txt, vars) => txt.replace(/\{([a-zA-Z0-9_]+)\}/g, (_, k) => vars[k] ?? '');
+    if (document.getElementById('tplDePreview')) document.getElementById('tplDePreview').textContent = rep(deVal, deVars);
+    if (document.getElementById('tplOffPreview')) document.getElementById('tplOffPreview').textContent = rep(offVal, offVars);
+    if (document.getElementById('tplMcspPreview')) document.getElementById('tplMcspPreview').textContent = rep(mcspVal, mcspVars);
+  };
+
+  const origOpenTpl = window.openSmsTemplateModal;
+  window.openSmsTemplateModal = function() {
+    addLoanFineChipsToMcspTemplate();
+    if (typeof origOpenTpl === 'function') origOpenTpl.apply(this, arguments);
+    setTimeout(() => { window.updateSmsTplPreview(); }, 50);
+  };
+
+  async function dispatchCleanSms(items, statusBannerId) {
+    if (!items.length) return;
+    const url = getSmsGatewayUrl();
+    if (!url) return;
+    try {
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ editPass: EDIT_PASS, action: 'sendSms', items }),
+        redirect: 'follow'
+      });
+      const res = JSON.parse(await resp.text() || '{}');
+      const code = res && res.apiResponse ? Number(res.apiResponse.response_code) : 0;
+      const stEl = statusBannerId ? document.getElementById(statusBannerId) : null;
+      if (res.status === 'ok' && (!code || code === 202)) {
+        if (stEl && stEl.classList.contains('show')) stEl.textContent += ` | 📲 ${items.length} জনকে SMS পাঠানো হয়েছে!`;
+      } else {
+        const errTxt = (res.apiResponse && res.apiResponse.error_message) || res.message || ('Code ' + code);
+        if (stEl && stEl.classList.contains('show')) stEl.textContent += ` | ⚠️ SMS ত্রুটি: ${errTxt}`;
+      }
+    } catch (e) {}
+  }
+
+  window.buildCustomSms = function(kind, vars) {
+    const tpls = (state && state.smsTemplates) ? state.smsTemplates : {};
+    const rawTpl = (tpls[kind] && String(tpls[kind]).trim()) ? String(tpls[kind]) : (DEFAULT_TPLS[kind] || '');
+    return rawTpl.replace(/\{([a-zA-Z0-9_]+)\}/g, (_, k) => (vars && vars[k] !== undefined && vars[k] !== null) ? String(vars[k]) : '').replace(/ {2,}/g, ' ').trim();
+  };
+
+  // ৪. M.C.S.P পোস্টিংয়ে লোন জরিমানা, ইনসেন্টিভ ও চাঁদাসহ একক নির্ভুল SMS পাঠানো
+  if (typeof window._executePostMcspAll === 'function') {
+    const prevMcsp = window._executePostMcspAll;
+    window._executePostMcspAll = function() {
+      const prevLen = state.postLog.length;
+      const wasSms = !!state.smsEnabled;
+      // পুরনো ডুপ্লিকেট র‍্যাপারগুলোর SMS সাময়িকভাবে বন্ধ রেখে আমাদের পরিষ্কার র‍্যাপার দিয়ে ১ বার পাঠানো
+      state.smsEnabled = false;
+      window._smsHookCtx = null;
+      let res;
+      try {
+        res = prevMcsp.apply(this, arguments);
+      } finally {
+        state.smsEnabled = wasSms;
+        window._smsHookCtx = null;
+      }
+
+      const added = state.postLog.length - prevLen;
+      if (wasSms && added > 0) {
+        const grouped = {};
+        // postLog-এ নতুন এন্ট্রি সামনে unshift হয়, তাই উল্টো দিক থেকে পড়লে স্বাভাবিক অর্ডার (চাঁদা -> ইনসেন্টিভ -> লোন জরিমানা) পাওয়া যাবে
+        for (let i = added - 1; i >= 0; i--) {
+          const item = state.postLog[i];
+          const sid = String(item.staffId || '');
+          if (!grouped[sid]) {
+            const stInfo = typeof getStaffInfo === 'function' ? getStaffInfo(sid) : null;
+            grouped[sid] = {
+              name: stInfo ? stInfo.name : (item.staffName || ''),
+              month: item.month || '',
+              parts: [],
+              sub: 0,
+              comm: 0,
+              loanFine: 0,
+              total: 0,
+              by: getPosterShortName(item.postedBy)
+            };
+          }
+          const amt = Number(item.amount) || 0;
+          grouped[sid].parts.push(`${item.cat}:${fmt(amt)}`);
+          grouped[sid].total += amt;
+          if (item.cat === 'মাসিক চাঁদা') grouped[sid].sub += amt;
+          else if (item.cat === 'লোন জরিমানা') grouped[sid].loanFine += amt;
+          else grouped[sid].comm += amt;
+        }
+
+        const smsBatch = [];
+        Object.keys(grouped).forEach(sid => {
+          const phone = getStaffPhone(sid);
+          if (!phone) return;
+          const g = grouped[sid];
+          smsBatch.push({
+            to: phone,
+            message: window.buildCustomSms('mcsp', {
+              name: g.name,
+              id: padId4(sid),
+              month: g.month,
+              details: g.parts.join(', '),
+              sub: fmt(g.sub),
+              comm: fmt(g.comm),
+              loanFine: fmt(g.loanFine),
+              total: fmt(g.total),
+              balance: fmt(getStaffNetBalance(sid)),
+              by: g.by
+            })
+          });
+        });
+        if (smsBatch.length) dispatchCleanSms(smsBatch, 'mcsp-status');
+      }
+      return res;
+    };
+  }
+
+  // ৫. Data Entry পোস্টিংয়েও (0046 সহ) একক নির্ভুল SMS পাঠানো
+  if (typeof window._executePostFundEntry === 'function') {
+    const prevDe = window._executePostFundEntry;
+    window._executePostFundEntry = function() {
+      const prevLen = state.postLog.length;
+      const wasSms = !!state.smsEnabled;
+      state.smsEnabled = false;
+      window._smsHookCtx = null;
+      let res;
+      try {
+        res = prevDe.apply(this, arguments);
+      } finally {
+        state.smsEnabled = wasSms;
+        window._smsHookCtx = null;
+      }
+
+      if (wasSms && state.postLog.length > prevLen) {
+        const entry = state.postLog[0];
+        const sid = String(entry.staffId || '').trim();
+        const by = getPosterShortName(entry.postedBy);
+
+        if (isOffice46(sid)) {
+          const m = (typeof computeMetrics === 'function') ? computeMetrics() : { totalInc: 0, totalExp: 0, netBalance: 0 };
+          const seen = new Set();
+          const batch = [];
+          (state.staffDir || []).forEach(s => {
+            if (isOffice46(s.id) || !isStaffActive(s)) return;
+            const phone = getStaffPhone(s.id);
+            if (!phone || seen.has(phone)) return;
+            seen.add(phone);
+            batch.push({
+              to: phone,
+              message: window.buildCustomSms('office46', {
+                name: s.name || '',
+                id: '0046',
+                amount: fmt(entry.amount),
+                cat: entry.cat || '',
+                month: entry.month || '',
+                date: entry.date || '',
+                desc: entry.desc || '',
+                totalIncome: fmt(m.totalInc || 0),
+                totalExpense: fmt(m.totalExp || 0),
+                balance: fmt(m.netBalance || 0),
+                by: by
+              })
+            });
+          });
+          if (batch.length) dispatchCleanSms(batch, 'de-status');
+        } else {
+          const phone = getStaffPhone(sid);
+          if (phone) {
+            const msg = window.buildCustomSms('dataEntry', {
+              name: entry.staffName || '',
+              id: padId4(sid),
+              amount: fmt(entry.amount),
+              balance: fmt(getStaffNetBalance(sid)),
+              cat: entry.cat || '',
+              month: entry.month || '',
+              date: entry.date || '',
+              desc: entry.desc || '',
+              by: by
+            });
+            dispatchCleanSms([{ to: phone, message: msg }], 'de-status');
+          }
+        }
+      }
+      return res;
+    };
+  }
+
+  const prevRenderAll = window.renderAll;
+  if (typeof prevRenderAll === 'function') {
+    window.renderAll = function() {
+      const r = prevRenderAll.apply(this, arguments);
+      styleMasterSmsButtons();
+      return r;
+    };
+  }
+
+  styleMasterSmsButtons();
+})();
+</script>
         
 </body></html>
