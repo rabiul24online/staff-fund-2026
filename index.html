@@ -3170,7 +3170,7 @@ body.night-mode .sms-tpl-preview {
           <button class="btn btn-success" onclick="postFundEntry()">▶ POST ENTRY</button>
           <button class="btn btn-danger" onclick="clearDeForm()">↺ CLEAR FORM</button>
         </div>
-        <div id="de-status" class="status-banner show ok">সফলভাবে পোস্ট হয়েছে! SL #6 (Expenditure — ৳413.00) | ⚠️ SMS ত্রুটি: Exception: You do not have permission to call UrlFetchApp.fetch. Required permissions: https://www.googleapis.com/auth/script.external_request. For more information, see https://developers.google.com/apps-script/guides/support/troubleshooting#authorization-is</div>
+        <div id="de-status" class="status-banner"></div>
       </div>
 
       <div class="card">
@@ -12225,7 +12225,19 @@ initAppLock();
         </div>
       </div>
     </div><div id="loginSuccessPopup"></div><div id="liveSyncToast" class="live-sync-toast">⚡ নতুন হিসাব লাইভ আপডেট হয়েছে!</div><button type="button" id="masterAllEditFab" class="master-all-edit-fab no-print">✏️ সব লেখা এডিট: OFF</button><div id="masterTextEditModal" class="modal-backdrop" style="z-index: 4800;">
-      <div class="modal">
+  <div class="modal">
+    <h3>✏️ লেখা পরিবর্তন করুন (Master)</h3>
+    <p id="mteLabel" style="margin-bottom:8px;font-weight:700;color:var(--primary-dark);"></p>
+    <textarea id="mteInput" rows="3" style="width:100%;padding:9px 10px;border:1.5px solid var(--border);border-radius:7px;font-size:13.5px;font-family:inherit;margin-bottom:12px;"></textarea>
+    <div class="modal-actions" style="justify-content:space-between;flex-wrap:wrap;">
+      <button type="button" class="btn btn-warning btn-sm" onclick="resetMasterSingleText()">↺ মূল লেখা ফিরান</button>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-outline" onclick="closeMasterTextModal()">বাতিল</button>
+        <button type="button" class="btn btn-success" onclick="saveMasterSingleText()">💾 সেভ করুন</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 
     <style>
@@ -14378,378 +14390,8 @@ initAppLock();
 </script>
 
 <script>
-(function setupDynamicMcspSmsWithLoanFine() {
-  var mcspSummaryMap = null;
-  var mcspPostMeta = null;
-  var inMcspSmsExec = false;
-  var mcspWindowUntil = 0;
-  var capturedSmsFetch = null;
-  var fallbackTimer = null;
-
-  function fmtIn(num) {
-    var n = Math.round((Number(num) + Number.EPSILON) * 100) / 100;
-    return n.toLocaleString('en-IN', {
-      minimumFractionDigits: (Math.abs(n % 1) > 0.001 ? 2 : 0),
-      maximumFractionDigits: 2
-    });
-  }
-
-  function getPosterName() {
-    try {
-      if (typeof APP_SESSION_KEY !== 'undefined') {
-        var raw = sessionStorage.getItem(APP_SESSION_KEY);
-        if (raw) {
-          var u = JSON.parse(raw);
-          if (u && u.name) return String(u.name);
-        }
-      }
-    } catch (e) {}
-    if (typeof activeUserSession !== 'undefined' && activeUserSession && activeUserSession.name) {
-      return String(activeUserSession.name);
-    }
-    return 'Master Admin';
-  }
-
-  function findStaffPhone(sid) {
-    var idStr = String(sid).trim();
-    var idPad = idStr.padStart(4, '0');
-    if (typeof state !== 'undefined' && state) {
-      var maps = [state.staffPhones, state.smsPhones, state.phones, state.mobiles, state.staffMobiles];
-      for (var i = 0; i < maps.length; i++) {
-        var m = maps[i];
-        if (m && typeof m === 'object') {
-          if (m[idStr]) return String(m[idStr]).trim();
-          if (m[idPad]) return String(m[idPad]).trim();
-        }
-      }
-      var st = (state.staffDir || []).find(function(x) { return String(x.id) === idStr; });
-      if (st && (st.phone || st.mobile)) return String(st.phone || st.mobile).trim();
-    }
-    return '';
-  }
-
-  function getMcspTemplate() {
-    var inp = document.getElementById('tplMcspInput');
-    if (inp && inp.value && inp.value.trim()) return inp.value.trim();
-    if (typeof state !== 'undefined' && state) {
-      var cands = [state.smsTemplates, state.smsTpl, state.templates, state.customTemplates];
-      for (var i = 0; i < cands.length; i++) {
-        if (cands[i] && typeof cands[i].mcsp === 'string' && cands[i].mcsp.trim()) {
-          return cands[i].mcsp.trim();
-        }
-      }
-      if (typeof state.mcspSmsTemplate === 'string' && state.mcspSmsTemplate.trim()) {
-        return state.mcspSmsTemplate.trim();
-      }
-    }
-    try {
-      for (var j = 0; j < localStorage.length; j++) {
-        var k = localStorage.key(j);
-        if (k && /sms|tpl|template/i.test(k)) {
-          var raw = localStorage.getItem(k);
-          if (raw && raw.indexOf('{details}') >= 0) {
-            try {
-              var p = JSON.parse(raw);
-              if (p && typeof p.mcsp === 'string' && p.mcsp.trim()) return p.mcsp.trim();
-            } catch (e) {}
-          }
-        }
-      }
-    } catch (e) {}
-    return 'DMCB Staff Fund ({month}): {details} (Total Tk {total}) Current Balance {balance}, posted By: {by}';
-  }
-
-  function buildDynamicDetails(sub, comm, loan, commCat) {
-    var parts = [];
-    if (sub > 0) parts.push('মাসিক চাঁদা:' + fmtIn(sub));
-    if (comm > 0) parts.push(commCat + ':' + fmtIn(comm));
-    if (loan > 0) parts.push('লোন জরিমানা:' + fmtIn(loan));
-    return parts.join(', ');
-  }
-
-  function snapshotMcspBeforePost(args) {
-    mcspSummaryMap = {};
-    capturedSmsFetch = null;
-    var commCatEl = document.getElementById('mcsp-comm-cat');
-    var commCat = (args && args.commCat) || (commCatEl && commCatEl.value) || 'ইনসেন্টিভ';
-    var dateEl = document.getElementById('mcsp-post-date');
-    var dtStr = (args && args.date) || (dateEl && dateEl.value) || new Date().toISOString().split('T')[0];
-    var monthStr = (args && args.month) || '';
-    if (!monthStr && typeof MONTHS !== 'undefined') {
-      var d = new Date(dtStr + 'T00:00:00');
-      if (!isNaN(d.getTime()) && MONTHS[d.getMonth()]) {
-        monthStr = MONTHS[d.getMonth()] + ' ' + d.getFullYear();
-      }
-    }
-    mcspPostMeta = { month: monthStr, commCat: commCat, by: getPosterName() };
-
-    if (typeof state === 'undefined' || !state || !Array.isArray(state.mcsp)) return;
-    state.mcsp.forEach(function(r) {
-      var stInfo = (typeof getStaffInfo === 'function') ? getStaffInfo(r.id) : null;
-      if (stInfo && typeof isStaffActive === 'function' && !isStaffActive(stInfo)) return;
-
-      var sub = Number(r.monthlySub) || 0;
-      var totComm = r.totalComm === '' ? 0 : (Number(r.totalComm) || 0);
-      var comm = r.hasCommFormula ? (typeof round2 === 'function' ? round2(totComm * 0.10) : Math.round(totComm * 10) / 100) : 0;
-      var loanRaw = (r.hasLoanFormula && typeof calcLoanFormula === 'function') ? calcLoanFormula(r.totalLoan) : '';
-      var loan = (typeof loanRaw === 'number' && loanRaw > 0) ? loanRaw : 0;
-      var total = Math.round(((sub + comm + loan) + Number.EPSILON) * 100) / 100;
-
-      if (total <= 0) return;
-
-      var sid = String(r.id).trim();
-      mcspSummaryMap[sid] = {
-        id: sid,
-        pin: sid.padStart(4, '0'),
-        name: stInfo ? stInfo.name : r.name,
-        phone: findStaffPhone(sid),
-        sub: sub,
-        comm: comm,
-        loan: loan,
-        total: total,
-        details: buildDynamicDetails(sub, comm, loan, commCat),
-        sent: false
-      };
-    });
-  }
-
-  function renderMcspSmsForItem(item, origMsg) {
-    var tpl = getMcspTemplate();
-    var byName = mcspPostMeta.by;
-    if (typeof origMsg === 'string') {
-      var byMatch = origMsg.match(/posted\s*By\s*:\s*(.+)$/i);
-      if (byMatch && byMatch[1]) byName = byMatch[1].trim();
-    }
-    var bal = 0;
-    if (typeof getStaffTotals === 'function') {
-      bal = getStaffTotals(item.id).net;
-    }
-    return tpl
-      .replace(/\{name\}/g, item.name)
-      .replace(/\{id\}/g, item.pin)
-      .replace(/\{month\}/g, mcspPostMeta.month || '')
-      .replace(/\{details\}/g, item.details)
-      .replace(/\{total\}/g, fmtIn(item.total))
-      .replace(/\{balance\}/g, fmtIn(bal))
-      .replace(/\{by\}/g, byName);
-  }
-
-  function matchStaffFromSmsObj(obj) {
-    if (!mcspSummaryMap || !obj || typeof obj !== 'object') return null;
-    var candId = obj.staffId || obj.id || obj.empId;
-    if (candId !== undefined && candId !== null && String(candId).trim() !== '') {
-      var s1 = String(candId).trim();
-      if (mcspSummaryMap[s1]) return mcspSummaryMap[s1];
-      var s2 = String(parseInt(s1, 10));
-      if (mcspSummaryMap[s2]) return mcspSummaryMap[s2];
-    }
-    var ph = String(obj.phone || obj.to || obj.mobile || obj.number || '').replace(/\D/g, '');
-    var keys = Object.keys(mcspSummaryMap);
-    if (ph) {
-      for (var i = 0; i < keys.length; i++) {
-        var iph = String(mcspSummaryMap[keys[i]].phone || '').replace(/\D/g, '');
-        if (iph && (iph === ph || iph.slice(-10) === ph.slice(-10))) {
-          return mcspSummaryMap[keys[i]];
-        }
-      }
-    }
-    var msgText = String(obj.message || obj.msg || obj.text || obj.sms || obj.body || '');
-    if (msgText) {
-      for (var j = 0; j < keys.length; j++) {
-        var it = mcspSummaryMap[keys[j]];
-        if (it.name && msgText.indexOf(it.name) >= 0) return it;
-        if (msgText.indexOf(it.pin) >= 0) return it;
-      }
-    }
-    return null;
-  }
-
-  function updateSmsObjMessage(obj) {
-    var textKeys = ['message', 'msg', 'text', 'sms', 'body'];
-    var activeKey = null;
-    for (var k = 0; k < textKeys.length; k++) {
-      if (typeof obj[textKeys[k]] === 'string') { activeKey = textKeys[k]; break; }
-    }
-    if (!activeKey) return { keep: true, changed: false };
-    var item = matchStaffFromSmsObj(obj);
-    if (!item) return { keep: true, changed: false };
-    if (item.total <= 0 || !item.details) return { keep: false, changed: true };
-    item.sent = true;
-    var newMsg = renderMcspSmsForItem(item, obj[activeKey]);
-    if (newMsg !== obj[activeKey]) {
-      obj[activeKey] = newMsg;
-      return { keep: true, changed: true };
-    }
-    return { keep: true, changed: false };
-  }
-
-  // ১. MCSP পোস্টিং হুক করা
-  var origExecMcsp = window._executePostMcspAll;
-  if (typeof origExecMcsp === 'function') {
-    window._executePostMcspAll = function(args) {
-      snapshotMcspBeforePost(args);
-      inMcspSmsExec = true;
-      mcspWindowUntil = Date.now() + 15000;
-      clearTimeout(fallbackTimer);
-      try {
-        return origExecMcsp.apply(this, arguments);
-      } finally {
-        inMcspSmsExec = false;
-        mcspWindowUntil = Date.now() + 8000;
-        // শুধু লোন জরিমানা আছে এমন স্টাফকে একক SMS মোডে মিস করলে পাঠানোর ব্যাকআপ
-        fallbackTimer = setTimeout(function() {
-          if (!capturedSmsFetch || capturedSmsFetch.isBulk || !mcspSummaryMap) return;
-          var origFetch = capturedSmsFetch.origFetch;
-          Object.keys(mcspSummaryMap).forEach(function(sid) {
-            var item = mcspSummaryMap[sid];
-            if (item && item.total > 0 && !item.sent && item.phone) {
-              item.sent = true;
-              var cloned = JSON.parse(JSON.stringify(capturedSmsFetch.samplePayload));
-              if (cloned.phone !== undefined) cloned.phone = item.phone;
-              if (cloned.to !== undefined) cloned.to = item.phone;
-              if (cloned.mobile !== undefined) cloned.mobile = item.phone;
-              if (cloned.id !== undefined) cloned.id = item.id;
-              if (cloned.staffId !== undefined) cloned.staffId = item.id;
-              if (cloned.name !== undefined) cloned.name = item.name;
-              var tk = capturedSmsFetch.textKey;
-              cloned[tk] = renderMcspSmsForItem(item, '');
-              var nextInit = Object.assign({}, capturedSmsFetch.init, { body: JSON.stringify(cloned) });
-              try { origFetch(capturedSmsFetch.resource, nextInit); } catch (e) {}
-            }
-          });
-        }, 700);
-      }
-    };
-  }
-
-  if (typeof window._executePostFundEntry === 'function') {
-    var origDe = window._executePostFundEntry;
-    window._executePostFundEntry = function() {
-      inMcspSmsExec = false;
-      mcspWindowUntil = 0;
-      mcspSummaryMap = null;
-      return origDe.apply(this, arguments);
-    };
-  }
-
-  // ২. fetch ইন্টারসেপ্ট করে MCSP SMS-এ লোন জরিমানা যুক্ত করা ও ০ (শূন্য) খাত বাদ দেওয়া
-  if (typeof window.fetch === 'function') {
-    var origFetch = window.fetch.bind(window);
-    window.fetch = function(resource, init) {
-      try {
-        var isMcspCtx = inMcspSmsExec || Date.now() < mcspWindowUntil;
-        if (isMcspCtx && mcspSummaryMap && init && typeof init.body === 'string' && /^[\{\[]/.test(init.body.trim())) {
-          var payload = JSON.parse(init.body);
-          // Cloud Drive Sync ডাটা বাদে শুধু SMS রিকোয়েস্ট ধরা
-          if (payload && !(payload.editPass && payload.data && payload.data.staffDir)) {
-            var arrKeys = ['items', 'messages', 'smsList', 'list', 'recipients', 'data'];
-            var bulkArr = Array.isArray(payload) ? payload : null;
-            var bulkKey = null;
-            if (!bulkArr) {
-              for (var a = 0; a < arrKeys.length; a++) {
-                if (Array.isArray(payload[arrKeys[a]])) {
-                  bulkArr = payload[arrKeys[a]];
-                  bulkKey = arrKeys[a];
-                  break;
-                }
-              }
-            }
-
-            if (bulkArr) {
-              capturedSmsFetch = { isBulk: true };
-              var sampleEntry = bulkArr.length ? JSON.parse(JSON.stringify(bulkArr[0])) : null;
-              var kept = [];
-              for (var i = 0; i < bulkArr.length; i++) {
-                var ur = updateSmsObjMessage(bulkArr[i]);
-                if (ur.keep) kept.push(bulkArr[i]);
-              }
-              // শুধু লোন জরিমানা আছে এমন স্টাফ বাকি থাকলে বাল্ক লিস্টে যোগ করা
-              if (sampleEntry) {
-                Object.keys(mcspSummaryMap).forEach(function(sid) {
-                  var it = mcspSummaryMap[sid];
-                  if (it && it.total > 0 && !it.sent && it.phone) {
-                    it.sent = true;
-                    var extra = JSON.parse(JSON.stringify(sampleEntry));
-                    if (extra.phone !== undefined) extra.phone = it.phone;
-                    if (extra.to !== undefined) extra.to = it.phone;
-                    if (extra.mobile !== undefined) extra.mobile = it.phone;
-                    if (extra.id !== undefined) extra.id = it.id;
-                    if (extra.staffId !== undefined) extra.staffId = it.id;
-                    if (extra.name !== undefined) extra.name = it.name;
-                    ['message', 'msg', 'text', 'sms', 'body'].forEach(function(tk) {
-                      if (typeof extra[tk] === 'string') extra[tk] = renderMcspSmsForItem(it, '');
-                    });
-                    kept.push(extra);
-                  }
-                });
-              }
-              if (!kept.length) {
-                return Promise.resolve(new Response(JSON.stringify({ status: 'ok', skipped: true }), {
-                  status: 200, headers: { 'Content-Type': 'application/json' }
-                }));
-              }
-              if (Array.isArray(payload)) payload = kept;
-              else payload[bulkKey] = kept;
-              return origFetch(resource, Object.assign({}, init, { body: JSON.stringify(payload) }));
-            }
-
-            // একক SMS রিকোয়েস্ট
-            var textKeyFound = ['message', 'msg', 'text', 'sms', 'body'].find(function(k) {
-              return typeof payload[k] === 'string';
-            });
-            if (textKeyFound) {
-              if (!capturedSmsFetch) {
-                capturedSmsFetch = {
-                  isBulk: false,
-                  resource: resource,
-                  init: init,
-                  samplePayload: JSON.parse(JSON.stringify(payload)),
-                  textKey: textKeyFound,
-                  origFetch: origFetch
-                };
-              }
-              var sr = updateSmsObjMessage(payload);
-              if (!sr.keep) {
-                return Promise.resolve(new Response(JSON.stringify({ status: 'ok', skipped: true }), {
-                  status: 200, headers: { 'Content-Type': 'application/json' }
-                }));
-              }
-              if (sr.changed) {
-                return origFetch(resource, Object.assign({}, init, { body: JSON.stringify(payload) }));
-              }
-            }
-          }
-        }
-      } catch (err) {}
-      return origFetch.apply(this, arguments);
-    };
-  }
-
-  // ৩. SMS টেমপ্লেট প্রিভিউতেও লোন জরিমানা সহ উদাহরণ দেখানো
-  if (typeof window.updateSmsTplPreview === 'function') {
-    var origPrev = window.updateSmsTplPreview;
-    window.updateSmsTplPreview = function() {
-      origPrev.apply(this, arguments);
-      var prevEl = document.getElementById('tplMcspPreview');
-      var inp = document.getElementById('tplMcspInput');
-      if (prevEl && inp && inp.value) {
-        var sampleDetails = 'মাসিক চাঁদা:1,000, ইনসেন্টিভ:500, লোন জরিমানা:1,000';
-        prevEl.textContent = inp.value
-          .replace(/\{name\}/g, 'Md. Rabiul Islam')
-          .replace(/\{id\}/g, '5678')
-          .replace(/\{month\}/g, 'December 2026')
-          .replace(/\{details\}/g, sampleDetails)
-          .replace(/\{total\}/g, '2,500')
-          .replace(/\{balance\}/g, '6,500')
-          .replace(/\{by\}/g, getPosterName());
-      }
-    };
-  }
-})();
-    </script>
-
-<script>
-(function clearStaleStatusBanners() {
+(function fixMcspLoanFineAndBanners() {
+  // ১. পুরনো জমে থাকা সব স্ট্যাটাস ব্যানার পরিষ্কার রাখা
   function clearBanners() {
     ['de-status', 'mcsp-status', 'cloudModalMsg', 'cpStatus', 'spStatus', 'smsModalMsg', 'tplModalMsg'].forEach(function(id) {
       var el = document.getElementById(id);
@@ -14761,6 +14403,10 @@ initAppLock();
   }
 
   clearBanners();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', clearBanners);
+  }
+  window.addEventListener('load', clearBanners);
 
   if (typeof window.downloadConfiguredHtml === 'function') {
     var origDl = window.downloadConfiguredHtml;
@@ -14769,6 +14415,51 @@ initAppLock();
       return origDl.apply(this, arguments);
     };
   }
+
+  // ২. M.C.S.P SMS টেমপ্লেট প্রিভিউতে {details}, {sub}, {comm}, {loanFine} সবগুলোই সঠিকভাবে দেখানো
+  window.updateSmsTplPreview = function() {
+    var deEl = document.getElementById('tplDeInput');
+    var offEl = document.getElementById('tplOffInput');
+    var mcspEl = document.getElementById('tplMcspInput');
+    var deVal = deEl ? deEl.value : '';
+    var offVal = offEl ? offEl.value : '';
+    var mcspVal = mcspEl ? mcspEl.value : '';
+
+    var byName = 'Master Admin';
+    try {
+      if (typeof APP_SESSION_KEY !== 'undefined') {
+        var raw = sessionStorage.getItem(APP_SESSION_KEY);
+        if (raw) {
+          var u = JSON.parse(raw);
+          if (u && u.name) byName = String(u.name);
+        }
+      }
+    } catch (e) {}
+
+    var deVars = {
+      name: 'Md. Rabiul Islam', id: '5678', amount: '1,000', balance: '5,000',
+      cat: 'মাসিক চাঁদা', month: 'December 2026', desc: 'মাসিক চাঁদা', by: byName
+    };
+    var offVars = {
+      name: 'Md. Rabiul Islam', id: '0046', amount: '3,000',
+      totalIncome: '1,62,253', totalExpense: '77,933', balance: '84,320',
+      cat: 'অন্যান্য', month: 'December 2026', desc: 'অফিস খরচ', by: byName
+    };
+    var mcspVars = {
+      name: 'Md. Rabiul Islam', id: '5678', month: 'December 2026',
+      details: 'মাসিক চাঁদা:1,000, ইনসেন্টিভ:500, লোন জরিমানা:1,000',
+      sub: '1,000', comm: '500', loanFine: '1,000',
+      total: '2,500', balance: '6,500', by: byName
+    };
+    var rep = function(txt, vars) {
+      return String(txt || '').replace(/\{([a-zA-Z0-9_]+)\}/g, function(_, k) {
+        return vars[k] !== undefined ? vars[k] : '';
+      });
+    };
+    if (document.getElementById('tplDePreview')) document.getElementById('tplDePreview').textContent = rep(deVal, deVars);
+    if (document.getElementById('tplOffPreview')) document.getElementById('tplOffPreview').textContent = rep(offVal, offVars);
+    if (document.getElementById('tplMcspPreview')) document.getElementById('tplMcspPreview').textContent = rep(mcspVal, mcspVars);
+  };
 })();
 </script>
         
