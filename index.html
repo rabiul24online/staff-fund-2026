@@ -2658,6 +2658,77 @@
   }
   #mteInput { background: #ffffff !important; color: #0f172a !important; }
   body.night-mode #mteInput { background: #1e293b !important; color: #ffffff !important; border-color: #475569 !important; }
+
+  /* ===== SMS Buttons & Template Modal Fix ===== */
+.app-config-panel .cfg-sms-setup {
+  display: none !important;
+  background: linear-gradient(145deg, #0ea5e9, #0284c7) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.38), 0 3px 0 #075985 !important;
+}
+.app-config-panel .cfg-sms-tpl {
+  display: none !important;
+  background: linear-gradient(145deg, #8b5cf6, #6d28d9) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.38), 0 3px 0 #4c1d95 !important;
+}
+.app-config-panel.master-unlocked .cfg-sms-setup,
+.app-config-panel.master-unlocked .cfg-sms-tpl {
+  display: inline-flex !important;
+}
+
+.sms-tpl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.sms-tpl-chip {
+  background: var(--primary-light);
+  color: var(--primary-dark);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+}
+body.night-mode .sms-tpl-chip {
+  background: #1e293b;
+  color: #e0f2fe;
+  border-color: #475569;
+}
+.sms-tpl-textarea {
+  width: 100% !important;
+  min-height: 78px !important;
+  padding: 9px 10px !important;
+  border: 1.5px solid var(--border) !important;
+  border-radius: 7px !important;
+  font-size: 13px !important;
+  font-family: inherit !important;
+  resize: vertical;
+  background: #ffffff !important;
+  color: #0f172a !important;
+  margin-bottom: 8px;
+}
+body.night-mode .sms-tpl-textarea {
+  background: #1e293b !important;
+  color: #ffffff !important;
+  border-color: #475569 !important;
+}
+.sms-tpl-preview {
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 1px dashed var(--border);
+  color: var(--text);
+}
+body.night-mode .sms-tpl-preview {
+  background: #1e293b;
+  color: #e2e8f0;
+  border-color: #475569;
+}
 </style>
 <style id="gemini-live-style"></style>
 </head>
