@@ -14708,7 +14708,7 @@ initAppLock();
     var info = (!isSpecial && typeof getStaffInfo === 'function') ? getStaffInfo(sid) : null;
 
     var displayName = info ? info.name : (u.name || 'Staff');
-    var displayId = !isSpecial ? sid.padStart(4, '0') : (sid === 'ADMIN' ? 'ADMIN (Master)' : 'Authorized User');
+    var displayId = !isSpecial ? sid.padStart(4, '0') : (sid === 'ADMIN' ? 'ADMIN (RABIUL)' : 'Authorized User');
     var displayDesig = info ? info.desig : (sid === 'ADMIN' ? 'Staff Fund Admin' : 'Authorized Staff');
     var displayPhone = !isSpecial
       ? (findPhoneForId(sid) || 'যোগ করা হয়নি')
@@ -14728,7 +14728,7 @@ initAppLock();
     document.getElementById('upmName').textContent = displayName;
     document.getElementById('upmId').textContent = displayId;
     document.getElementById('upmDesig').textContent = displayDesig;
-    document.getElementById('upmBranch').textContent = 'ভৈরব বাজার ব্রাঞ্চ';
+    document.getElementById('upmBranch').textContent = 'DMCB, Bhairab Bazar Branch';
     document.getElementById('upmPhone').textContent = displayPhone;
 
     var stmtBtn = document.getElementById('upmStmtBtn');
