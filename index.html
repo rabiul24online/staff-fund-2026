@@ -14747,5 +14747,29 @@ initAppLock();
   }
 })();
     </script>
+
+<script>
+(function clearStaleStatusBanners() {
+  function clearBanners() {
+    ['de-status', 'mcsp-status', 'cloudModalMsg', 'cpStatus', 'spStatus', 'smsModalMsg', 'tplModalMsg'].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) {
+        el.className = 'status-banner';
+        el.textContent = '';
+      }
+    });
+  }
+
+  clearBanners();
+
+  if (typeof window.downloadConfiguredHtml === 'function') {
+    var origDl = window.downloadConfiguredHtml;
+    window.downloadConfiguredHtml = function() {
+      clearBanners();
+      return origDl.apply(this, arguments);
+    };
+  }
+})();
+</script>
         
 </body></html>
