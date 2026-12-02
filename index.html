@@ -14789,5 +14789,279 @@ initAppLock();
   bindNavPillClick();
 })();
 </script>
-  
+  <!-- ===== M.C.S.P Select/Exclude Checkboxes (Master Only - Paste before </body>) ===== -->
+<style>
+  .mcsp-chk-col {
+    width: 36px;
+    min-width: 36px;
+    text-align: center !important;
+    padding: 6px 4px !important;
+  }
+  .mcsp-chk-input {
+    width: 18px !important;
+    height: 18px !important;
+    min-height: 18px !important;
+    margin: 0 auto !important;
+    cursor: pointer;
+    accent-color: #10b981;
+    vertical-align: middle;
+    display: inline-block !important;
+  }
+  #mcsp-table tbody tr.mcsp-row-unchecked {
+    opacity: 0.48;
+    background: #fef2f2 !important;
+  }
+  body.night-mode #mcsp-table tbody tr.mcsp-row-unchecked {
+    background: rgba(127, 29, 29, 0.32) !important;
+  }
+  .mcsp-sel-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 700;
+    background: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #6ee7b7;
+  }
+  body.night-mode .mcsp-sel-badge {
+    background: #064e3b !important;
+    color: #a7f3d0 !important;
+    border-color: #10b981 !important;
+  }
+  /* শুধু Master Password দিয়ে ঢুকলেই দেখাবে, অন্য পাসওয়ার্ড/আইডিতে সম্পূর্ণ লুকানো থাকবে */
+  body:not(.master-session) .mcsp-chk-col,
+  body:not(.master-session) .mcsp-sel-badge {
+    display: none !important;
+  }
+  @media print {
+    .mcsp-chk-col,
+    .mcsp-sel-badge {
+      display: none !important;
+    }
+  }
+</style>
+
+<script>
+(function setupMcspMasterCheckboxes() {
+  window._mcspSelectedMap = window._mcspSelectedMap || {};
+
+  function isMasterActive() {
+    if (document.body.classList.contains('master-session')) return true;
+    if (typeof window.getActiveRoleState === 'function' && window.getActiveRoleState().isMaster) return true;
+    return !!(typeof isEditMode !== 'undefined' && isEditMode && typeof activeUserSession !== 'undefined' && activeUserSession && activeUserSession.isMaster === true);
+  }
+
+  function isSidChecked(sid) {
+    var key = String(sid || '').trim();
+    if (!key) return true;
+    if (Object.prototype.hasOwnProperty.call(window._mcspSelectedMap, key)) {
+      return !!window._mcspSelectedMap[key];
+    }
+    return true;
+  }
+
+  function updateMcspSelectAllUi() {
+    var allChks = Array.from(document.querySelectorAll('#mcsp-table tbody .mcsp-row-chk'));
+    var total = allChks.length;
+    var checkedCount = 0;
+
+    allChks.forEach(function(chk) {
+      var tr = chk.closest('tr');
+      if (chk.checked) {
+        checkedCount++;
+        if (tr) tr.classList.remove('mcsp-row-unchecked');
+      } else {
+        if (tr) tr.classList.add('mcsp-row-unchecked');
+      }
+    });
+
+    var selectAll = document.getElementById('mcspSelectAllChk');
+    if (selectAll) {
+      selectAll.checked = (total > 0 && checkedCount === total);
+      selectAll.indeterminate = (checkedCount > 0 && checkedCount < total);
+    }
+
+    var badge = document.getElementById('mcspSelectedCountBadge');
+    if (badge) {
+      badge.textContent = '☑️ সিলেক্টেড: ' + checkedCount + ' / ' + total + ' জন';
+    }
+  }
+
+  function ensureSelectedBadgeInBar() {
+    var postBar = document.querySelector('#sheet-mcsp .mcsp-post-bar');
+    if (!postBar) return;
+    var btnGroup = postBar.lastElementChild;
+    if (!btnGroup) return;
+    if (!document.getElementById('mcspSelectedCountBadge')) {
+      var badge = document.createElement('span');
+      badge.id = 'mcspSelectedCountBadge';
+      badge.className = 'mcsp-sel-badge no-print';
+      btnGroup.insertBefore(badge, btnGroup.firstChild);
+    }
+  }
+
+  window.toggleMcspSelectAll = function(checked) {
+    if (!isMasterActive()) return;
+    document.querySelectorAll('#mcsp-table tbody .mcsp-row-chk').forEach(function(chk) {
+      var sid = String(chk.dataset.sid || '').trim();
+      chk.checked = !!checked;
+      if (sid) window._mcspSelectedMap[sid] = !!checked;
+    });
+    updateMcspSelectAllUi();
+  };
+
+  window.onMcspRowChkChange = function(sid, checked) {
+    if (!isMasterActive()) return;
+    var key = String(sid || '').trim();
+    if (key) window._mcspSelectedMap[key] = !!checked;
+    updateMcspSelectAllUi();
+  };
+
+  window.enhanceMcspCheckboxes = function() {
+    var table = document.getElementById('mcsp-table');
+    if (!table) return;
+
+    // ১. হেডারের প্রথম লাল দাগের জায়গায় Select All টিক বক্স
+    var headTr = table.querySelector('thead tr');
+    if (headTr && !headTr.querySelector('.mcsp-chk-col')) {
+      var th = document.createElement('th');
+      th.className = 'center mcsp-chk-col no-print';
+      th.title = 'সবাইকে সিলেক্ট / আনসিলেক্ট করুন';
+      th.innerHTML = '<input type="checkbox" id="mcspSelectAllChk" class="mcsp-chk-input" value="" checked onchange="toggleMcspSelectAll(this.checked)">';
+      headTr.insertBefore(th, headTr.firstChild);
+    }
+
+    // ২. নিচের লাল দাগের জায়গায় সবার নামের পাশে আলাদা টিক বক্স
+    table.querySelectorAll('tbody tr').forEach(function(tr) {
+      if (tr.querySelector('.mcsp-chk-col')) return;
+      if (tr.cells.length < 2) return;
+      var idCell = tr.cells[1];
+      var sid = idCell ? String(idCell.textContent || '').trim() : '';
+      var checked = isSidChecked(sid);
+      window._mcspSelectedMap[sid] = checked;
+
+      var td = document.createElement('td');
+      td.className = 'center mcsp-chk-col no-print';
+      var chk = document.createElement('input');
+      chk.type = 'checkbox';
+      chk.className = 'mcsp-chk-input mcsp-row-chk';
+      chk.value = '';
+      chk.dataset.sid = sid;
+      chk.checked = checked;
+      chk.onchange = function() { window.onMcspRowChkChange(sid, chk.checked); };
+      td.appendChild(chk);
+      tr.insertBefore(td, tr.firstChild);
+    });
+
+    // ৩. ফুটার কলাম অ্যালাইনমেন্ট
+    var footTr = table.querySelector('tfoot tr');
+    if (footTr && !footTr.querySelector('.mcsp-chk-col')) {
+      var ftd = document.createElement('td');
+      ftd.className = 'center mcsp-chk-col';
+      footTr.insertBefore(ftd, footTr.firstChild);
+    }
+
+    ensureSelectedBadgeInBar();
+    updateMcspSelectAllUi();
+  };
+
+  if (typeof window.attachAllStaffAvatars === 'function') {
+    var origAttachAv = window.attachAllStaffAvatars;
+    window.attachAllStaffAvatars = function() {
+      document.querySelectorAll('#mcsp-table tbody td.mcsp-chk-col').forEach(function(td) { td.remove(); });
+      var res = origAttachAv.apply(this, arguments);
+      window.enhanceMcspCheckboxes();
+      return res;
+    };
+  }
+
+  ['renderMcsp', 'renderAll', 'unlockAppWithId', 'logoutAppLock', 'confirmUnlock'].forEach(function(fnName) {
+    var orig = window[fnName];
+    if (typeof orig === 'function') {
+      window[fnName] = function() {
+        var res = orig.apply(this, arguments);
+        window.enhanceMcspCheckboxes();
+        return res;
+      };
+    }
+  });
+
+  // ৪. শুধু টিক দেওয়া স্টাফদের নামেই পোস্টিং ও SMS যাবে
+  if (typeof window._executePostMcspAll === 'function') {
+    var origExecMcsp = window._executePostMcspAll;
+    window._executePostMcspAll = function() {
+      if (!isMasterActive()) {
+        return origExecMcsp.apply(this, arguments);
+      }
+
+      var uncheckedBackup = {};
+      var checkedCount = 0;
+
+      if (state && Array.isArray(state.mcsp)) {
+        state.mcsp.forEach(function(r) {
+          var stInfo = (typeof getStaffInfo === 'function') ? getStaffInfo(r.id) : null;
+          if (stInfo && typeof isStaffActive === 'function' && !isStaffActive(stInfo)) return;
+          var sid = String(r.id).trim();
+          if (isSidChecked(sid)) {
+            checkedCount++;
+          } else {
+            uncheckedBackup[sid] = {
+              monthlySub: r.monthlySub,
+              totalLoan: r.totalLoan,
+              totalComm: r.totalComm
+            };
+            r.monthlySub = 0;
+            r.totalLoan = '';
+            r.totalComm = '';
+          }
+        });
+      }
+
+      if (checkedCount === 0) {
+        Object.keys(uncheckedBackup).forEach(function(sid) {
+          var r = state.mcsp.find(function(x) { return String(x.id).trim() === sid; });
+          if (r) {
+            r.monthlySub = uncheckedBackup[sid].monthlySub;
+            r.totalLoan = uncheckedBackup[sid].totalLoan;
+            r.totalComm = uncheckedBackup[sid].totalComm;
+          }
+        });
+        if (typeof showMcspStatus === 'function') {
+          showMcspStatus('⚠️ পোস্টিং দেওয়ার জন্য অন্তত একজন স্টাফের নামের পাশের টিক বক্স সিলেক্ট করুন।', true);
+        } else {
+          alert('⚠️ পোস্টিং দেওয়ার জন্য অন্তত একজন স্টাফের নামের পাশের টিক বক্স সিলেক্ট করুন।');
+        }
+        return;
+      }
+
+      var beforeLogLen = (state && Array.isArray(state.postLog)) ? state.postLog.length : 0;
+      try {
+        return origExecMcsp.apply(this, arguments);
+      } finally {
+        var restoredAny = false;
+        Object.keys(uncheckedBackup).forEach(function(sid) {
+          var r = state.mcsp.find(function(x) { return String(x.id).trim() === sid; });
+          if (r) {
+            r.monthlySub = uncheckedBackup[sid].monthlySub;
+            r.totalLoan = uncheckedBackup[sid].totalLoan;
+            r.totalComm = uncheckedBackup[sid].totalComm;
+            restoredAny = true;
+          }
+        });
+        var didPost = (state && Array.isArray(state.postLog) && state.postLog.length !== beforeLogLen);
+        if (restoredAny && didPost) {
+          if (typeof saveState === 'function') saveState();
+          if (typeof renderAll === 'function') renderAll();
+        }
+        window.enhanceMcspCheckboxes();
+      }
+    };
+  }
+
+  window.enhanceMcspCheckboxes();
+})();
+</script>
 </body></html>
