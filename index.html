@@ -15064,4 +15064,156 @@ initAppLock();
   window.enhanceMcspCheckboxes();
 })();
 </script>
+  <!-- ===== Replace "মাসিক চাঁদা" -> "Monthly Contribution" Everywhere (Paste before </body>) ===== -->
+<script>
+(function setupMasikChandaToMonthlyContribution() {
+  var RE_MC = /মাসিক\s*চাঁদা/g;
+  var REPLACEMENT = 'Monthly Contribution';
+  var isApplying = false;
+
+  function toMonthlyContribution(str) {
+    return String(str).replace(RE_MC, REPLACEMENT);
+  }
+
+  function replaceInTree(root) {
+    if (!root || isApplying) return;
+    isApplying = true;
+    try {
+      // ১. সব দৃশ্যমান টেক্সট নোড পরিবর্তন
+      var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+      var node;
+      while ((node = walker.nextNode())) {
+        var p = node.parentNode;
+        if (!p) continue;
+        var tag = p.nodeName;
+        if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA') continue;
+        if (RE_MC.test(node.nodeValue)) {
+          RE_MC.lastIndex = 0;
+          node.nodeValue = node.nodeValue.replace(RE_MC, REPLACEMENT);
+        }
+      }
+
+      // ২. অ্যাট্রিবিউট, ডাটা-অরিজ ও অপশন ভ্যালু আপডেট
+      if (root.querySelectorAll) {
+        root.querySelectorAll('[data-mte-orig], [placeholder], [title], #de-cat option').forEach(function(el) {
+          if (el.dataset && el.dataset.mteOrig && RE_MC.test(el.dataset.mteOrig)) {
+            RE_MC.lastIndex = 0;
+            el.dataset.mteOrig = toMonthlyContribution(el.dataset.mteOrig);
+          }
+          if (el.placeholder && RE_MC.test(el.placeholder)) {
+            RE_MC.lastIndex = 0;
+            el.placeholder = toMonthlyContribution(el.placeholder);
+          }
+          if (el.title && RE_MC.test(el.title)) {
+            RE_MC.lastIndex = 0;
+            el.title = toMonthlyContribution(el.title);
+          }
+          if (el.tagName === 'OPTION' && el.value && RE_MC.test(el.value)) {
+            RE_MC.lastIndex = 0;
+            el.value = toMonthlyContribution(el.value);
+          }
+        });
+      }
+    } finally {
+      isApplying = false;
+    }
+  }
+
+  // ৩. DEFAULT_TEXTS এবং state-এর কাস্টম টেক্সট আপডেট
+  if (typeof DEFAULT_TEXTS === 'object' && DEFAULT_TEXTS) {
+    Object.keys(DEFAULT_TEXTS).forEach(function(k) {
+      if (typeof DEFAULT_TEXTS[k] === 'string' && RE_MC.test(DEFAULT_TEXTS[k])) {
+        RE_MC.lastIndex = 0;
+        DEFAULT_TEXTS[k] = toMonthlyContribution(DEFAULT_TEXTS[k]);
+      }
+    });
+  }
+  if (typeof state === 'object' && state) {
+    ['customTexts', 'allTextOverrides'].forEach(function(prop) {
+      if (state[prop] && typeof state[prop] === 'object') {
+        Object.keys(state[prop]).forEach(function(k) {
+          if (typeof state[prop][k] === 'string' && RE_MC.test(state[prop][k])) {
+            RE_MC.lastIndex = 0;
+            state[prop][k] = toMonthlyContribution(state[prop][k]);
+          }
+        });
+      }
+    });
+  }
+
+  // ৪. alert ও confirm মেসেজেও পরিবর্তন
+  if (typeof window.alert === 'function') {
+    var origAlert = window.alert;
+    window.alert = function(msg) {
+      return origAlert.call(this, typeof msg === 'string' ? toMonthlyContribution(msg) : msg);
+    };
+  }
+  if (typeof window.confirm === 'function') {
+    var origConfirm = window.confirm;
+    window.confirm = function(msg) {
+      return origConfirm.call(this, typeof msg === 'string' ? toMonthlyContribution(msg) : msg);
+    };
+  }
+
+  // ৫. SMS পাঠানোর সময় SMS-এর ভেতরের "মাসিক চাঁদা" লেখাও Monthly Contribution করা
+  if (typeof window.fetch === 'function') {
+    var origFetch = window.fetch.bind(window);
+    window.fetch = function(resource, init) {
+      try {
+        if (init && typeof init.body === 'string' && init.body.indexOf('sendSms') >= 0 && RE_MC.test(init.body)) {
+          RE_MC.lastIndex = 0;
+          var payload = JSON.parse(init.body);
+          if (payload && payload.action === 'sendSms' && Array.isArray(payload.items)) {
+            payload.items.forEach(function(it) {
+              if (it && typeof it.message === 'string') {
+                it.message = toMonthlyContribution(it.message);
+              }
+            });
+            return origFetch(resource, Object.assign({}, init, { body: JSON.stringify(payload) }));
+          }
+        }
+      } catch (e) {}
+      return origFetch.apply(this, arguments);
+    };
+  }
+
+  // ৬. রেন্ডার হওয়া মাত্র এবং যেকোনো নতুন DOM পরিবর্তনে অটোমেটিক অ্যাপ্লাই
+  [
+    'renderAll', 'renderDashboard', 'renderDataEntry', 'renderFundLedger',
+    'renderStaffDir', 'renderStaffStatement', 'renderMonthlySub', 'renderMcsp',
+    'onDeTypeChange', 'openMonthQuickModal', 'openSmsTemplateModal', 'updateSmsTplPreview',
+    'showMcspStatus', 'showDeStatus', 'applyCustomTexts', 'applyAllMasterTextOverrides'
+  ].forEach(function(fnName) {
+    var orig = window[fnName];
+    if (typeof orig === 'function') {
+      window[fnName] = function() {
+        var res = orig.apply(this, arguments);
+        replaceInTree(document.body);
+        return res;
+      };
+    }
+  });
+
+  if (typeof MutationObserver === 'function' && document.body) {
+    var obs = new MutationObserver(function(mutations) {
+      if (isApplying) return;
+      for (var i = 0; i < mutations.length; i++) {
+        var m = mutations[i];
+        if (m.type === 'childList' && m.addedNodes && m.addedNodes.length) {
+          m.addedNodes.forEach(function(n) {
+            if (n.nodeType === 1 || n.nodeType === 3) replaceInTree(n.nodeType === 3 ? n.parentNode : n);
+          });
+        } else if (m.type === 'characterData' && m.target && m.target.parentNode) {
+          replaceInTree(m.target.parentNode);
+        }
+      }
+    });
+    obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+
+  replaceInTree(document.body);
+})();
+</script>
+
+  
 </body></html>
