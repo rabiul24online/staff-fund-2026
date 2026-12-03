@@ -15215,7 +15215,44 @@ initAppLock();
 })();
 </script>
 
+<!-- ===== Digital Notice Bar ===== -->
+<div id="digitalNoticeBar" class="dnb-theme-success">
+<span class="dnb-pill">📢 লাইভ নোটিশ</span>
+<span id="dnbMarqueeText">স্টাফ ফান্ড হিসাব পর্যবেক্ষণ চলছে।</span>
+</div>
+<style>
+#digitalNoticeBar {
+position: fixed;
+bottom: 0;
+left: 0;
+width: 100%;
+padding: 10px;
+background: linear-gradient(90deg, #064e3b, #047857);
+color: #ffffff;
+display: flex;
+align-items: center;
+font-size: 14px;
+z-index: 9999;
+box-shadow: 0 -2px 10px rgba(0,0,0,0.2);
+}
+.dnb-pill {
+background: rgba(255,255,255,0.2);
+padding: 2px 8px;
+border-radius: 12px;
+margin-right: 10px;
+font-weight: bold;
+}
+</style>
+<script>
+window.renderDigitalNoticeBar = function(staffObj) {
+const textEl = document.getElementById('dnbMarqueeText');
+if (staffObj && staffObj.name) {
+textEl.textContent = staffObj.name + " (ID: " + staffObj.id + ") - কন্ট্রিবিউশন স্ট্যাটাস আপডেট হয়েছে।";
+}
+};
+</script>
 
+  
 
   
 </body></html>
