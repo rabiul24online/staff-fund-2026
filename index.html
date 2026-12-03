@@ -15214,18 +15214,39 @@ initAppLock();
   replaceInTree(document.body);
 })();
 </script>
-<!-- ===== Staff Profile Popup Card (Paste before </body>) ===== -->
+
+  
+  <!-- ===== Fixed Staff Profile Popup Card (Paste before </body>) ===== -->
 <style>
   #navLoggedUser {
     cursor: pointer !important;
     transition: transform 0.15s ease, box-shadow 0.15s ease;
+    pointer-events: auto !important;
   }
   #navLoggedUser:hover {
     transform: translateY(-1px);
     box-shadow: 0 3px 10px rgba(15, 76, 92, 0.18);
   }
   #userProfileModal {
-    z-index: 4900;
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    z-index: 99999 !important;
+    background: rgba(15, 23, 42, 0.65) !important;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    display: none !important;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    box-sizing: border-box;
+  }
+  #userProfileModal.open {
+    display: flex !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
   }
   .upm-card {
     background: var(--card, #ffffff);
@@ -15239,6 +15260,7 @@ initAppLock();
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
     border: 2px solid var(--primary, #0f4c5c);
     animation: upmSlideIn 0.22s ease;
+    box-sizing: border-box;
   }
   @keyframes upmSlideIn {
     from { opacity: 0; transform: scale(0.92) translateY(10px); }
@@ -15337,9 +15359,16 @@ initAppLock();
     flex-direction: column;
     gap: 9px;
   }
-  .upm-stmt-btn {
-    width: 100%;
+  .upm-stmt-btn, .upm-logout-btn {
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
     justify-content: center;
+    gap: 8px;
+    width: 100%;
+  }
+  .upm-stmt-btn {
     padding: 11px 16px !important;
     font-size: 14px !important;
     font-weight: 700 !important;
@@ -15349,8 +15378,6 @@ initAppLock();
     box-shadow: 0 4px 12px rgba(15, 76, 92, 0.28);
   }
   .upm-logout-btn {
-    width: 100%;
-    justify-content: center;
     padding: 10px 16px !important;
     font-size: 13.5px !important;
     font-weight: 700 !important;
@@ -15375,22 +15402,16 @@ initAppLock();
     color: #f8fafc !important;
     border-color: #475569 !important;
   }
-  body.night-mode .upm-name {
-    color: #f8fafc !important;
-  }
+  body.night-mode .upm-name { color: #f8fafc !important; }
   body.night-mode .upm-details {
     background: #1e293b !important;
     border-color: #334155 !important;
   }
-  body.night-mode .upm-lbl {
-    color: #cbd5e1 !important;
-  }
-  body.night-mode .upm-val {
-    color: #ffffff !important;
-  }
+  body.night-mode .upm-lbl { color: #cbd5e1 !important; }
+  body.night-mode .upm-val { color: #ffffff !important; }
 </style>
 
-<div id="userProfileModal" class="modal-backdrop no-print" onclick="if(event.target===this) closeUserProfileModal()">
+<div id="userProfileModal" class="no-print" onclick="if(event.target===this) closeUserProfileModal()">
   <div class="upm-card">
     <button type="button" class="upm-close" onclick="closeUserProfileModal()" aria-label="Close">✕</button>
     <div class="upm-avatar-wrap" id="upmAvatarWrap"></div>
@@ -15425,6 +15446,15 @@ initAppLock();
 
 <script>
 (function setupNavUserProfileCard() {
+  var lastRenderedUser = null;
+
+  function safeEsc(str) {
+    if (typeof esc === 'function') return esc(str);
+    return String(str || '').replace(/[&<>"']/g, function(m) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+    });
+  }
+
   function fmtBdMobileDisplay(raw) {
     var d = String(raw || '').replace(/[^\d]/g, '');
     if (!d) return '';
@@ -15433,22 +15463,59 @@ initAppLock();
     return d;
   }
 
-  function getSavedLoginUser() {
+  function readUserFromStorage(storage) {
     try {
       if (typeof APP_SESSION_KEY !== 'undefined') {
-        var raw = sessionStorage.getItem(APP_SESSION_KEY);
-        if (raw) return JSON.parse(raw);
+        var direct = storage.getItem(APP_SESSION_KEY);
+        if (direct) return JSON.parse(direct);
+      }
+      for (var i = 0; i < storage.length; i++) {
+        var k = storage.key(i);
+        var val = storage.getItem(k);
+        if (!val || val.charAt(0) !== '{') continue;
+        var parsed = JSON.parse(val);
+        if (parsed && (parsed.id || parsed.role || parsed.loggedIn || parsed.name)) {
+          if (parsed.id !== undefined || /auth|session|login|user/i.test(k)) {
+            return parsed;
+          }
+        }
       }
     } catch (e) {}
     return null;
   }
 
+  function getSavedLoginUser() {
+    if (lastRenderedUser) return lastRenderedUser;
+
+    var u = readUserFromStorage(sessionStorage) || readUserFromStorage(localStorage);
+    if (u) return u;
+
+    // স্টোরেজে না পেলে ব্যাজ (DOM) থেকেই ইউজারের নাম/আইডি পড়ে নেবে
+    var pill = document.getElementById('navLoggedUser');
+    if (pill) {
+      var txt = (pill.innerText || pill.textContent || '').trim();
+      var lines = txt.split(/\n+/).map(function(s){ return s.trim(); }).filter(Boolean);
+      var nameGuess = lines[0] || 'Master Admin';
+      var isAdmin = /admin/i.test(txt);
+      var idMatch = txt.match(/\b\d{3,6}\b/);
+      return {
+        id: isAdmin ? 'ADMIN' : (idMatch ? idMatch[0] : 'CUSTOM'),
+        name: nameGuess
+      };
+    }
+    return { id: 'ADMIN', name: 'Master Admin' };
+  }
+
   function findPhoneForId(sid) {
-    if (!state || !state.staffPhones || !sid) return '';
-    var s1 = String(sid).trim();
-    var s2 = s1.padStart(4, '0');
-    var raw = state.staffPhones[s1] || state.staffPhones[s2] || '';
-    return fmtBdMobileDisplay(raw);
+    try {
+      if (typeof state === 'undefined' || !state || !state.staffPhones || !sid) return '';
+      var s1 = String(sid).trim();
+      var s2 = s1.padStart(4, '0');
+      var raw = state.staffPhones[s1] || state.staffPhones[s2] || '';
+      return fmtBdMobileDisplay(raw);
+    } catch (e) {
+      return '';
+    }
   }
 
   window.openUserProfileModal = function() {
@@ -15459,21 +15526,26 @@ initAppLock();
     var isSpecial = (!sid || sid === 'ADMIN' || sid === 'CUSTOM');
     var info = (!isSpecial && typeof getStaffInfo === 'function') ? getStaffInfo(sid) : null;
 
-    var displayName = info ? info.name : (u.name || 'Staff');
+    var displayName = (info && info.name) ? info.name : (u.name || 'Staff');
     var displayId = !isSpecial ? sid.padStart(4, '0') : (sid === 'ADMIN' ? 'ADMIN (Master)' : 'Authorized User');
-    var displayDesig = info ? info.desig : (sid === 'ADMIN' ? 'Staff Fund Admin' : 'Authorized Staff');
+    var displayDesig = (info && info.desig) ? info.desig : (sid === 'ADMIN' ? 'Staff Fund Admin' : 'Authorized Staff');
     var displayPhone = !isSpecial
       ? (findPhoneForId(sid) || 'যোগ করা হয়নি')
       : (findPhoneForId('ADMIN') || findPhoneForId('5678') || '01785957704');
 
     var photoUrl = (typeof window.getStaffPhotoUrl === 'function') ? window.getStaffPhotoUrl(sid || 'ADMIN') : '';
+    if (!photoUrl) {
+      var badgeImg = document.querySelector('#navLoggedUser img');
+      if (badgeImg && badgeImg.src) photoUrl = badgeImg.src;
+    }
+
     var avatarWrap = document.getElementById('upmAvatarWrap');
     if (avatarWrap) {
       if (photoUrl) {
-        avatarWrap.innerHTML = '<img class="upm-avatar" src="' + photoUrl + '" alt="">';
+        avatarWrap.innerHTML = '<img class="upm-avatar" src="' + safeEsc(photoUrl) + '" alt="">';
       } else {
         var initial = String(displayName || 'S').trim().charAt(0).toUpperCase();
-        avatarWrap.innerHTML = '<div class="upm-avatar-fallback">' + esc(initial) + '</div>';
+        avatarWrap.innerHTML = '<div class="upm-avatar-fallback">' + safeEsc(initial) + '</div>';
       }
     }
 
@@ -15508,38 +15580,31 @@ initAppLock();
     window.closeUserProfileModal();
     if (typeof window.logoutAppLock === 'function') {
       window.logoutAppLock();
+    } else if (typeof logoutAppLock === 'function') {
+      logoutAppLock();
+    } else {
+      sessionStorage.clear();
+      location.reload();
     }
   };
-
-  function bindNavPillClick() {
-    var pill = document.getElementById('navLoggedUser');
-    if (pill) {
-      pill.onclick = function(e) {
-        if (e) { e.preventDefault(); e.stopPropagation(); }
-        window.openUserProfileModal();
-      };
-    }
-  }
 
   if (typeof window.renderLoggedInBadge === 'function') {
     var origRenderBadge = window.renderLoggedInBadge;
     window.renderLoggedInBadge = function(userObj) {
-      var res = origRenderBadge.apply(this, arguments);
-      bindNavPillClick();
-      return res;
+      if (userObj) lastRenderedUser = userObj;
+      return origRenderBadge.apply(this, arguments);
     };
   }
 
   document.addEventListener('click', function(e) {
-    if (e.target && e.target.closest && e.target.closest('#navLoggedUser')) {
+    var target = e.target && e.target.closest ? e.target.closest('#navLoggedUser') : null;
+    if (target) {
       e.preventDefault();
       e.stopPropagation();
       window.openUserProfileModal();
     }
   }, true);
-
-  bindNavPillClick();
 })();
-</script>
+        </script>
   
 </body></html>
