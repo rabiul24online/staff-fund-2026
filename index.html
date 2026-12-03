@@ -15252,7 +15252,33 @@ textEl.textContent = staffObj.name + " (ID: " + staffObj.id + ") - কন্ট�
 };
 </script>
 
-  
+  \<script\>
+
+window.checkStaffContribution = function(staffld) {
+
+const staffData = state.staffData\ [staffld\];
+
+const textEl = document.getElementB yld('dnbMarqueeText');
+
+if (staffData) {
+
+const hasPaid = staffData.hasPaid; textEl.textContent = staffData.name +
+
+" (ID: " + staffld + ") - " +
+
+(hasPaid ? " স্টাফ কন্ট্রিবিউশন জমা
+
+হয়েছে।": "উশন বকেয়া আছে।");
+
+} else {
+
+textEl.textContent = "স্টাফ আইডি
+
+পাওয়া যায়নি।";
+
+};
+
+\</script>
 
   
 </body></html>
