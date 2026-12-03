@@ -2818,6 +2818,20 @@ body.night-mode .sms-tpl-preview {
         <button class="btn btn-light cfg-c5" onclick="triggerImportBackup()">📂 Restore JSON</button>
         <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
         <button class="btn btn-light cfg-c6" onclick="exportCurrentCSV()">⬇ Export CSV</button>
+<div style="margin-top: 10px; padding: 10px; background: #f0f0f0; border-radius: 8px;">
+<input type="text" id="dnbMasterInput" placeholder="নতুন নোটিশ লিখুন..." style="width: 100%; padding: 8px; margin-bottom: 5px; box-sizing: border-box;">
+<button onclick="updateNotice()" style="width: 100%; padding: 8px; background: #064e3b; color: white; border: none; border-radius: 4px; font-weight: bold;">আপডেট নোটিশ</button>
+</div>
+<script>
+function updateNotice() {
+const newText = document.getElementById('dnbMasterInput').value;
+const noticeEl = document.getElementById('dnbMarqueeText');
+if (noticeEl && newText) {
+noticeEl.textContent = newText;
+}
+}
+</script>
+        
         <button class="btn btn-light btn-reset-cfg cfg-c7" onclick="closeSheetDrawer(); resetOriginalData();">↺ Reset 2026</button>
       </div>
     </div>
