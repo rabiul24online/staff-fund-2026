@@ -15215,5 +15215,442 @@ initAppLock();
 })();
 </script>
 
+  <!-- ===== Notice Board (Master Only Update) + Staff Posting Checker (Paste before </body>) ===== -->
+<style id="nb-style">
+  /* ---------- Scrolling Notice Board (নেভ-বারের ঠিক নিচে) ---------- */
+  #noticeBoardStrip { display: none; align-items: stretch; margin: 6px 10px; border-radius: 10px; overflow: hidden;
+    background: linear-gradient(90deg, #7f1d1d, #b91c1c 55%, #d97706); border: 1px solid rgba(255,255,255,.28);
+    box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  #noticeBoardStrip.show { display: flex; }
+  #noticeBoardStrip .nb-label { flex: 0 0 auto; padding: 7px 10px; font-weight: 800; font-size: 12.5px; color: #fff;
+    background: rgba(0,0,0,.3); white-space: nowrap; position: relative; z-index: 2; }
+  #noticeBoardStrip .nb-view { position: relative; flex: 1 1 auto; min-width: 0; overflow: hidden; }
+  #noticeBoardStrip .nb-track { display: inline-block; white-space: nowrap; padding: 7px 0; color: #fff; font-weight: 700;
+    font-size: 13.5px; will-change: transform; transform: translateX(100vw);
+    animation: nbMove var(--nb-dur, 20s) linear infinite; }
+  @keyframes nbMove { from { transform: translateX(var(--nb-from, 100vw)); } to { transform: translateX(var(--nb-to, -100%)); } }
+  @media print { #noticeBoardStrip { display: none !important; } }
+
+  /* ---------- App Configure বাটন ---------- */
+  .app-config-panel .cfg-notice-edit { display: none !important; }
+  .app-config-panel.master-unlocked .cfg-notice-edit { display: inline-flex !important; }
+
+  /* ---------- নোটিশ এডিট মডাল ---------- */
+  #noticeBoardModal textarea { width: 100%; padding: 9px 10px; border: 1px solid var(--border, #cbd5e1); border-radius: 6px;
+    font-size: 14px; font-family: inherit; margin-bottom: 10px; resize: vertical; box-sizing: border-box; }
+  #noticeBoardModal input, #noticeBoardModal select, #postCheckModal select { width: 100%; padding: 9px 10px; border: 1px solid var(--border, #cbd5e1);
+    border-radius: 6px; font-size: 14px; margin-bottom: 10px; box-sizing: border-box; }
+  .nbx-badge { font-size: 10px; background: #fef3c7; color: #92400e; padding: 2px 6px; border-radius: 6px; vertical-align: middle; }
+  .nbx-msg { display: none; font-size: 12.5px; padding: 7px 10px; border-radius: 6px; margin-bottom: 8px; }
+  .nbx-msg.ok { display: block; background: #dcfce7; color: #166534; }
+  .nbx-msg.err { display: block; background: #fee2e2; color: #991b1b; }
+  #noticeBoardModal label, #postCheckModal label { display: block; font-size: 12px; font-weight: 700; margin: 2px 0 4px; color: var(--muted, #64748b); }
+
+  /* ---------- স্টাফ পোস্টিং চেক রেজাল্ট ---------- */
+  .nbx-card { border: 1px solid var(--border, #e2e8f0); border-radius: 10px; padding: 10px 12px; margin-top: 8px; background: #fff; color: #0f172a; }
+  .nbx-head { font-weight: 800; font-size: 14px; }
+  .nbx-sub { font-size: 12px; color: #64748b; margin-top: 2px; }
+  .nbx-sum { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+  .nbx-pill { padding: 4px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 800; }
+  .nbx-pill.ok { background: #dcfce7; color: #166534; }
+  .nbx-pill.no { background: #fee2e2; color: #991b1b; }
+  .nbx-sec { font-weight: 800; font-size: 13px; margin: 10px 0 4px; }
+  .nbx-row { display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 8px; margin-bottom: 4px; font-size: 13px; }
+  .nbx-row.ok { background: #f0fdf4; border: 1px solid #bbf7d0; color: #14532d; }
+  .nbx-row.no { background: #fef2f2; border: 1px solid #fecaca; color: #7f1d1d; }
+  .nbx-row.ex { background: #fffbeb; border: 1px solid #fde68a; color: #78350f; }
+  .nbx-row b { white-space: nowrap; }
+  body.night-mode .nbx-card { background: #1e293b; color: #e2e8f0; border-color: #334155; }
+  body.night-mode .nbx-sub { color: #94a3b8; }
+  body.night-mode .nbx-row.ok { background: #052e16; border-color: #166534; color: #bbf7d0; }
+  body.night-mode .nbx-row.no { background: #450a0a; border-color: #991b1b; color: #fecaca; }
+  body.night-mode .nbx-row.ex { background: #451a03; border-color: #92400e; color: #fde68a; }
+</style>
+
+<div id="noticeBoardModal" class="modal-backdrop">
+  <div class="modal modal-lg">
+    <h3>📢 নোটিশ বোর্ড আপডেট <span class="nbx-badge">MASTER ONLY</span></h3>
+    <p>স্টাফ আইডি বসালে বা সিলেক্ট করলে তার মাসের পোস্টিং, কত টাকা দিয়েছে/দেয়নি, কোন কোন খাতে হয়েছে/হয়নি ও মোট তথ্য নিজে থেকে সব ডিভাইসের নোটিশ বোর্ডে স্ক্রল করবে। দুটোই ফাঁকা রেখে সেভ করলে বোর্ড লুকিয়ে যাবে।</p>
+    <label for="nbIds">স্টাফ আইডি (শুধু আইডি বসালেই ওই স্টাফের সব তথ্য সবার ফোনে স্ক্রল করবে)</label>
+    <input type="text" id="nbIds" inputmode="numeric" placeholder="যেমন 5678 — একাধিক হলে কমা দিয়ে লিখুন: 5678, 0046" autocomplete="off">
+    <select id="nbStaffPick"></select>
+    <label>কোন মাসের তথ্য দেখাবে (এক বা একাধিক মাস টিক দিন — কিছু টিক না দিলে অটো গত মাস)</label>
+    <div id="nbMonths" style="margin-bottom:10px;"></div>
+    <div id="nbPreview"></div>
+    <label for="nbText">নোটিশের লেখা (ঐচ্ছিক — চাইলে কাস্টম লেখাও দিতে পারেন)</label>
+    <textarea id="nbText" rows="4" maxlength="800" placeholder="যেমন: আগামী ১০ তারিখের মধ্যে মাসিক কন্ট্রিবিউশন জমা দিন।"></textarea>
+    <label for="nbSpeed">স্ক্রল স্পিড</label>
+    <select id="nbSpeed">
+      <option value="40">ধীর</option>
+      <option value="70" selected>মাঝারি</option>
+      <option value="110">দ্রুত</option>
+    </select>
+    <div id="nbMsg" class="nbx-msg"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-outline" id="nbCloseBtn">বন্ধ করুন</button>
+      <button type="button" class="btn btn-danger" id="nbClearBtn">🗑 মুছে ফেলুন</button>
+      <button type="button" class="btn btn-success" id="nbSaveBtn">💾 সেভ করুন</button>
+    </div>
+  </div>
+</div>
+
+<div id="postCheckModal" class="modal-backdrop">
+  <div class="modal modal-lg">
+    <h3>🔍 স্টাফ পোস্টিং চেক</h3>
+    <p>স্টাফ আইডি লিখুন বা সিলেক্ট করুন — গত মাসে কোন কোন খাতে পোস্টিং হয়েছে ও হয়নি তা নিজে থেকেই দেখাবে।</p>
+    <label for="pcId">স্টাফ আইডি</label>
+    <input type="text" id="pcId" inputmode="numeric" placeholder="স্টাফ আইডি লিখুন (যেমন 5678 বা 0046)" autocomplete="off">
+    <label for="pcStaff">অথবা তালিকা থেকে সিলেক্ট করুন</label>
+    <select id="pcStaff"></select>
+    <label for="pcMonth">মাস (ডিফল্ট: গত মাস)</label>
+    <select id="pcMonth"></select>
+    <div id="pcResult"></div>
+    <div class="modal-actions" style="margin-top:12px;">
+      <button type="button" class="btn btn-outline" id="pcCloseBtn">বন্ধ করুন</button>
+    </div>
+  </div>
+</div>
+
+<script id="nb-script">
+(function () {
+  if (window.__nbInit) return;
+  window.__nbInit = true;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var E = function (s) {
+    if (typeof esc === 'function') return esc(s);
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
+  var money = function (n) {
+    n = Number(n) || 0;
+    return '৳ ' + (typeof fmtDec === 'function' ? fmtDec(n) : n.toFixed(2));
+  };
+  var p2 = function (n) { return String(n).padStart(2, '0'); };
+  var norm = function (v) { return String(v == null ? '' : v).trim().replace(/^0+(?=\d)/, ''); };
+
+  function isMaster() {
+    var p = $('appConfigPanel');
+    if (p && p.classList.contains('master-unlocked')) return true;
+    try { return typeof appConfigOpenedByMaster !== 'undefined' && appConfigOpenedByMaster === true; } catch (e) { return false; }
+  }
+  function getNB() {
+    try { return (state && state.noticeBoard) || {}; } catch (e) { return {}; }
+  }
+
+  /* ================= 1) নোটিশ বোর্ড (স্ক্রলিং) ================= */
+  var lastSig = null;
+
+  function ensureStrip() {
+    var s = $('noticeBoardStrip');
+    if (s) return s;
+    s = document.createElement('div');
+    s.id = 'noticeBoardStrip';
+    s.className = 'no-print';
+    s.innerHTML = '<div class="nb-label">📢 নোটিশ</div><div class="nb-view"><span class="nb-track"></span></div>';
+    var nav = document.querySelector('.sheet-nav-bar');
+    if (nav && nav.parentNode) nav.parentNode.insertBefore(s, nav.nextSibling);
+    else document.body.insertBefore(s, document.body.firstChild);
+    return s;
+  }
+
+  function layout() {
+    var s = $('noticeBoardStrip');
+    if (!s || !s.classList.contains('show')) return;
+    var view = s.querySelector('.nb-view'), tr = s.querySelector('.nb-track');
+    var cw = view.clientWidth, tw = tr.scrollWidth;
+    if (!cw || !tw) return;
+    var speed = Number(s.getAttribute('data-speed')) || 70;
+    tr.style.setProperty('--nb-from', cw + 'px');
+    tr.style.setProperty('--nb-to', (-tw) + 'px');
+    tr.style.setProperty('--nb-dur', Math.max(8, (cw + tw) / speed) + 's');
+    tr.style.animation = 'none';
+    void tr.offsetWidth;
+    tr.style.animation = '';
+  }
+
+  // স্টাফ আইডি অনুযায়ী বোর্ডে স্ক্রল হওয়া তথ্য (প্রতিবার লাইভ ডাটা থেকে হিসাব হয়)
+  function personalText(sid, keys) {
+    var info = findStaff(sid);
+    if (!info) return '';
+    if (!keys) keys = [];
+    if (!Array.isArray(keys)) keys = [keys];
+    if (!keys.length) keys = [lastMonthKey()];
+    var short = function (n) { return String(n).replace(/\s*\(.*\)\s*/, ''); };
+    var parts = keys.map(function (key) {
+      var r = compute(info.id, key);
+      var sub = r.posted.filter(function (x) { return x.isSub; })[0];
+      var posted = r.posted.map(function (x) { return short(x.name) + ' ' + money(x.amt); }).join(', ') || 'কোনো খাতে নেই';
+      var missing = r.missing.map(function (x) { return short(x.name); }).join(', ') || 'নেই';
+      return monthKeyToFull(key) + ': মাসের পোস্টিং ' + (r.posted.length ? 'হয়েছে' : 'হয়নি') + ' | ' +
+        'কন্ট্রিবিউশন ' + (sub ? '✅ দিয়েছেন ' + money(sub.amt) : '❌ এখনো দেননি') + ' | ' +
+        '✅ পোস্টিং হয়েছে: ' + posted + ' | ❌ পোস্টিং হয়নি: ' + missing;
+    });
+    var tot = { subTotal: 0, oiTotal: 0, expTotal: 0 };
+    try { tot = getStaffTotals(info.id); } catch (e) {}
+    var s2 = '👤 ' + info.name + ' (ID ' + pin4(info.id) + ') — ' + parts.join('  ▪  ') + ' | ' +
+      '📊 মোট জমা ' + money((tot.subTotal || 0) + (tot.oiTotal || 0)) +
+      ' (কন্ট্রিবিউশন ' + money(tot.subTotal) + ', অন্যান্য আয় ' + money(tot.oiTotal) + ')';
+    if (tot.expTotal) s2 += ' | মোট ব্যয় ' + money(tot.expTotal);
+    return s2;
+  }
+
+  function renderNotice(force) {
+    var nb = getNB();
+    var notice = String(nb.text || '').trim();
+    var speed = Number(nb.speed) || 70;
+    var personal = '';
+    try {
+      personal = (Array.isArray(nb.staffIds) ? nb.staffIds : []).map(function (id) { return personalText(id, nb.months); })
+        .filter(Boolean).join('   ●   ');
+    } catch (e) {}
+    var text = [personal, notice].filter(Boolean).join('   ●   ');
+    var sig = text + '|' + speed;
+    if (!force && sig === lastSig) return;
+    lastSig = sig;
+    var s = ensureStrip();
+    if (!text) { s.classList.remove('show'); return; }
+    s.querySelector('.nb-track').textContent = text.replace(/\s*\n+\s*/g, '   ●   ');
+    s.setAttribute('data-speed', speed);
+    s.classList.add('show');
+    requestAnimationFrame(layout);
+  }
+
+  var rzT = null;
+  window.addEventListener('resize', function () { clearTimeout(rzT); rzT = setTimeout(layout, 200); });
+
+  function nbMsg(msg, isErr) {
+    var el = $('nbMsg'); if (!el) return;
+    el.textContent = msg;
+    el.className = 'nbx-msg ' + (isErr ? 'err' : 'ok');
+  }
+
+  window.openNoticeModal = function () {
+    if (!isMaster()) { alert('⛔ শুধু Master Password দিয়ে নোটিশ বোর্ড আপডেট করা যাবে।'); return; }
+    var nb = getNB();
+    $('nbText').value = nb.text || '';
+    $('nbIds').value = (Array.isArray(nb.staffIds) ? nb.staffIds : []).map(pin4).join(', ');
+    buildMonthBoxes(Array.isArray(nb.months) ? nb.months : []);
+    $('nbStaffPick').innerHTML = '<option value="">— তালিকা থেকে স্টাফ সিলেক্ট করুন —</option>' + (state.staffDir || []).map(function (st) {
+      return '<option value="' + E(st.id) + '">' + E(pin4(st.id)) + ' — ' + E(st.name) + '</option>';
+    }).join('');
+    nbPreview();
+    $('nbSpeed').value = String(nb.speed || 70);
+    var m = $('nbMsg'); if (m) m.className = 'nbx-msg';
+    $('noticeBoardModal').classList.add('open');
+  };
+  window.closeNoticeModal = function () { $('noticeBoardModal').classList.remove('open'); };
+
+  function thisMonthKey() { var d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1); }
+  function selectedMonths() {
+    return Array.prototype.map.call(document.querySelectorAll('#nbMonths .nbm:checked'), function (c) { return c.value; }).sort();
+  }
+  function buildMonthBoxes(sel) {
+    var last = lastMonthKey(), cur = thisMonthKey();
+    $('nbMonths').innerHTML = monthList().map(function (k) {
+      var tag = k === last ? ' (গত মাস)' : (k === cur ? ' (এই মাস)' : '');
+      return '<label style="display:inline-flex;align-items:center;gap:4px;margin:3px 10px 3px 0;font-size:12.5px;font-weight:600;">' +
+        '<input type="checkbox" class="nbm" value="' + k + '" style="width:auto;margin:0;"' + (sel.indexOf(k) >= 0 ? ' checked' : '') + '> ' +
+        E(monthKeyToFull(k)) + tag + '</label>';
+    }).join('');
+  }
+
+  function parseIds() {
+    var raw = $('nbIds').value.split(/[\s,،;]+/).filter(Boolean);
+    var ids = [], bad = [];
+    raw.forEach(function (x) {
+      var info = findStaff(x);
+      if (info) { if (ids.indexOf(String(info.id)) < 0) ids.push(String(info.id)); }
+      else bad.push(x);
+    });
+    return { ids: ids, bad: bad };
+  }
+  function nbPreview() {
+    var box = $('nbPreview'); if (!box) return;
+    var r = parseIds();
+    var h = r.ids.map(function (id) { return '<div class="nbx-card" style="font-size:12.5px;margin-bottom:8px;">' + E(personalText(id, selectedMonths())) + '</div>'; }).join('');
+    if (r.bad.length) h += '<div class="nbx-msg err">❌ এই আইডি পাওয়া যায়নি: ' + E(r.bad.join(', ')) + '</div>';
+    box.innerHTML = h;
+  }
+
+  function saveNotice(clear) {
+    if (!isMaster()) return nbMsg('⛔ শুধু Master Password দিয়ে নোটিশ আপডেট করা যাবে।', true);
+    var text = clear ? '' : $('nbText').value.trim();
+    var speed = Number($('nbSpeed').value) || 70;
+    var parsed = clear ? { ids: [], bad: [] } : parseIds();
+    if (parsed.bad.length) return nbMsg('❌ এই স্টাফ আইডি পাওয়া যায়নি: ' + parsed.bad.join(', '), true);
+    state.noticeBoard = { text: text, staffIds: parsed.ids, months: clear ? [] : selectedMonths(), speed: speed, updatedAt: Date.now() };
+    if (clear) { $('nbText').value = ''; $('nbIds').value = ''; buildMonthBoxes([]); nbPreview(); }
+    try { saveState(); } catch (e) {}
+    renderNotice(true);
+    nbMsg((text || parsed.ids.length) ? '✓ নোটিশ বোর্ড আপডেট হয়েছে! সব ডিভাইসে স্ক্রল করবে।' : '✓ নোটিশ মুছে ফেলা হয়েছে।', false);
+  }
+
+  /* ================= 2) স্টাফ পোস্টিং চেক ================= */
+  function lastMonthKey() {
+    var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1);
+    return d.getFullYear() + '-' + p2(d.getMonth() + 1);
+  }
+  function monthList() {
+    var set = {};
+    try { (getAllMonthKeys() || []).forEach(function (k) { set[k] = 1; }); } catch (e) {}
+    var yrs = [String(typeof DEFAULT_YEAR !== 'undefined' ? DEFAULT_YEAR : '2026'), String(new Date().getFullYear())];
+    yrs.forEach(function (y) { for (var i = 1; i <= 12; i++) set[y + '-' + p2(i)] = 1; });
+    set[lastMonthKey()] = 1;
+    return Object.keys(set).sort();
+  }
+  function findStaff(v) {
+    var n = norm(v); if (!n) return null;
+    return (state.staffDir || []).find(function (s) { return norm(s.id) === n; }) || null;
+  }
+  function pin4(id) {
+    try { if (typeof formatStaffPin === 'function') return formatStaffPin(id); } catch (e) {}
+    return String(id).padStart(4, '0');
+  }
+  function r2(n) { return Math.round((Number(n) + Number.EPSILON) * 100) / 100; }
+
+  function compute(sid, key) {
+    var n = norm(sid), posted = [], missing = [], extra = [];
+    var row = (state.monthlySub || []).find(function (r) { return norm(r.id) === n; });
+    var sub = row && row.monthMap ? (Number(row.monthMap[key]) || 0) : 0;
+    (sub > 0 ? posted : missing).push({ name: 'মাসিক কন্ট্রিবিউশন', amt: sub, cnt: 0, isSub: true });
+
+    var cats = (typeof INCOME_CATS !== 'undefined' ? INCOME_CATS : []).slice();
+    (state.otherIncome || []).forEach(function (r) {
+      var c = String(r.category || '').trim();
+      if (c && cats.indexOf(c) < 0) cats.push(c);
+    });
+    cats.forEach(function (c) {
+      var rows = (state.otherIncome || []).filter(function (r) {
+        return norm(r.id) === n && String(r.category || '').trim() === c && parseMonthKey(r.month, r.date) === key;
+      });
+      var amt = r2(rows.reduce(function (a, r) { return a + (Number(r.amount) || 0); }, 0));
+      (rows.length ? posted : missing).push({ name: c, amt: amt, cnt: rows.length });
+    });
+
+    var heads = {};
+    (state.expenses || []).forEach(function (r) {
+      if (norm(r.id) === n && parseMonthKey(r.month, r.date) === key) {
+        var h = String(r.head || 'অন্যান্য').trim();
+        heads[h] = heads[h] || { name: h, amt: 0, cnt: 0 };
+        heads[h].amt = r2(heads[h].amt + (Number(r.amount) || 0));
+        heads[h].cnt++;
+      }
+    });
+    Object.keys(heads).forEach(function (h) { extra.push(heads[h]); });
+    return { posted: posted, missing: missing, extra: extra };
+  }
+
+  function renderCheck() {
+    var box = $('pcResult'); if (!box) return;
+    var id = $('pcId').value.trim();
+    var key = $('pcMonth').value;
+    if (!id) { box.innerHTML = ''; return; }
+    var info = findStaff(id);
+    if (!info) { box.innerHTML = '<div class="nbx-card">❌ এই আইডির কোনো স্টাফ পাওয়া যায়নি।</div>'; return; }
+    var res = compute(info.id, key);
+    var stTxt = '';
+    try { var st = getStaffStatus(info); if (st && st !== 'Active') stTxt = ' • ' + E(st); } catch (e) {}
+    var h = '<div class="nbx-card">' +
+      '<div class="nbx-head">' + E(info.name) + '</div>' +
+      '<div class="nbx-sub">ID: ' + E(pin4(info.id)) + ' • ' + E(info.desig || '-') + stTxt + ' • ' + E(monthKeyToFull(key)) + '</div>' +
+      '<div class="nbx-sum"><span class="nbx-pill ok">✅ হয়েছে: ' + res.posted.length + ' খাত</span>' +
+      '<span class="nbx-pill no">❌ হয়নি: ' + res.missing.length + ' খাত</span></div>';
+    h += '<div class="nbx-sec">✅ পোস্টিং হয়েছে</div>';
+    h += res.posted.length ? res.posted.map(function (x) {
+      return '<div class="nbx-row ok"><span>' + E(x.name) + (x.cnt > 1 ? ' (' + x.cnt + 'টি)' : '') + '</span><b>' + money(x.amt) + '</b></div>';
+    }).join('') : '<div class="nbx-sub">কোনো খাতেই পোস্টিং হয়নি।</div>';
+    h += '<div class="nbx-sec">❌ পোস্টিং হয়নি</div>';
+    h += res.missing.length ? res.missing.map(function (x) {
+      return '<div class="nbx-row no"><span>' + E(x.name) + '</span><b>পোস্টিং নেই</b></div>';
+    }).join('') : '<div class="nbx-sub">সব খাতে পোস্টিং হয়েছে 🎉</div>';
+    if (res.extra.length) {
+      h += '<div class="nbx-sec">🧾 এই মাসে স্টাফের নামে ব্যয়</div>' + res.extra.map(function (x) {
+        return '<div class="nbx-row ex"><span>' + E(x.name) + (x.cnt > 1 ? ' (' + x.cnt + 'টি)' : '') + '</span><b>' + money(x.amt) + '</b></div>';
+      }).join('');
+    }
+    box.innerHTML = h + '</div>';
+  }
+
+  window.openPostCheckModal = function () {
+    var sel = $('pcStaff');
+    sel.innerHTML = '<option value="">— স্টাফ সিলেক্ট করুন —</option>' + (state.staffDir || []).map(function (s) {
+      var tag = ''; try { var st = getStaffStatus(s); if (st && st !== 'Active') tag = ' [' + st + ']'; } catch (e) {}
+      return '<option value="' + E(s.id) + '">' + E(pin4(s.id)) + ' — ' + E(s.name) + E(tag) + '</option>';
+    }).join('');
+    var last = lastMonthKey();
+    $('pcMonth').innerHTML = monthList().map(function (k) {
+      return '<option value="' + k + '"' + (k === last ? ' selected' : '') + '>' + E(monthKeyToFull(k)) + (k === last ? ' (গত মাস)' : '') + '</option>';
+    }).join('');
+    $('pcId').value = '';
+    $('pcResult').innerHTML = '';
+    $('postCheckModal').classList.add('open');
+    setTimeout(function () { try { $('pcId').focus(); } catch (e) {} }, 150);
+  };
+  window.closePostCheckModal = function () { $('postCheckModal').classList.remove('open'); };
+
+  /* ================= বাটন বসানো + ইভেন্ট ================= */
+  function addButtons() {
+    var panel = $('appConfigPanel');
+    if (!panel || $('noticeEditBtn')) return;
+    var anchor = panel.querySelector('.cfg-c4');
+
+    var b1 = document.createElement('button');
+    b1.type = 'button'; b1.id = 'noticeEditBtn'; b1.className = 'btn btn-light cfg-notice-edit';
+    b1.textContent = '📢 নোটিশ বোর্ড আপডেট (Master)';
+    b1.style.cssText = 'background:linear-gradient(145deg,#ef4444,#b91c1c) !important;color:#fff !important;-webkit-text-fill-color:#fff !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 3px 0 #7f1d1d !important;';
+    b1.addEventListener('click', function () { try { closeSheetDrawer(); } catch (e) {} window.openNoticeModal(); });
+
+    var b2 = document.createElement('button');
+    b2.type = 'button'; b2.id = 'postCheckBtn'; b2.className = 'btn btn-light cfg-post-check';
+    b2.textContent = '🔍 স্টাফ পোস্টিং চেক';
+    b2.style.cssText = 'background:linear-gradient(145deg,#14b8a6,#0f766e) !important;color:#fff !important;-webkit-text-fill-color:#fff !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 3px 0 #134e4a !important;';
+    b2.addEventListener('click', function () { try { closeSheetDrawer(); } catch (e) {} window.openPostCheckModal(); });
+
+    if (anchor) { panel.insertBefore(b1, anchor); panel.insertBefore(b2, anchor); }
+    else { panel.appendChild(b1); panel.appendChild(b2); }
+  }
+
+  $('nbSaveBtn').addEventListener('click', function () { saveNotice(false); });
+  $('nbClearBtn').addEventListener('click', function () { saveNotice(true); });
+  $('nbCloseBtn').addEventListener('click', window.closeNoticeModal);
+  $('nbIds').addEventListener('input', nbPreview);
+  $('nbMonths').addEventListener('change', nbPreview);
+  $('nbStaffPick').addEventListener('change', function () {
+    if (!this.value) return;
+    var cur = parseIds().ids, id = String(this.value);
+    if (cur.indexOf(id) < 0) cur.push(id);
+    $('nbIds').value = cur.map(pin4).join(', ');
+    this.value = '';
+    nbPreview();
+  });
+  $('pcCloseBtn').addEventListener('click', window.closePostCheckModal);
+  $('pcId').addEventListener('input', function () {
+    var info = findStaff(this.value);
+    $('pcStaff').value = info ? String(info.id) : '';
+    renderCheck();
+  });
+  $('pcStaff').addEventListener('change', function () {
+    $('pcId').value = this.value ? pin4(this.value) : '';
+    renderCheck();
+  });
+  $('pcMonth').addEventListener('change', renderCheck);
+
+  addButtons();
+  renderNotice(true);
+
+  // ক্লাউড সিঙ্ক / ডাটা রিফ্রেশের পর নোটিশ নিজে থেকে আপডেট হবে
+  if (typeof window.renderAll === 'function') {
+    var _ra = window.renderAll;
+    window.renderAll = function () {
+      var r = _ra.apply(this, arguments);
+      try { renderNotice(false); } catch (e) {}
+      return r;
+    };
+  }
+  setInterval(function () { try { renderNotice(false); } catch (e) {} }, 2500);
+})();
+</script>
 
 </body></html>
