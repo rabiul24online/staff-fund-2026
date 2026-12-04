@@ -2824,10 +2824,16 @@ body.night-mode .sms-tpl-preview {
 </div>
 <script>
 function updateNotice() {
-const newText = document.getElementById('dnbMasterInput').value;
-const noticeEl = document.getElementById('dnbMarqueeText');
-if (noticeEl && newText) {
-noticeEl.textContent = newText;
+  const staffId = document.getElementById('dnbMasterInput').value.trim();
+  const noticeEl = document.getElementById('dnbMarqueeText');
+  const staff = state.staffData[staffId];
+
+  if (staff && noticeEl) {
+    const status = staff.hasPaid ? "স্টাফ কন্ট্রিবিউশন জমা হয়েছে" : "উশন বকেয়া আছে";
+    noticeEl.textContent = `${staff.name} (ID: ${staffId}) - ${status}`;
+  } else if (noticeEl) {
+    noticeEl.textContent = "স্টাফ আইডি পাওয়া যায়নি";
+  }
 }
 }
 </script>
