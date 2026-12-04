@@ -2827,13 +2827,12 @@ function updateNotice() {
 const staffld = document.getElemen tByld('dnbMasterInput').value.trim();
 const noticeEl = document.getEleme ntByld('dnbMarqueeText');
 const staff = state.staffData[staffld];
-if (staff &amp;&amp; noticeEI) { const status = staff.hasPaid ? "স্টাফ কন্ট্রিবিউশন জমা হয়েছে" : "উশন বকেয়া আছে";
+if (staff && noticeEI) { const status = staff.hasPaid? "স্টাফ কন্ট্রিবিউশন জমা হয়েছে" : "উশন বকেয়া আছে";
 noticeEl.textContent = `$ {staff.name} (ID: ${staffld}) - ${status}
-} else if (noticeEl) {
-noticeEl.textContent = "স্টাফ আইডি
-পাওয়া যায়নি";
+} else if (noticeEl) { noticeEl.textContent = "স্টাফ আইডি পাওয়া যায়নি":
+ }
 }
-}
+  
 </script>
         
         <button class="btn btn-light btn-reset-cfg cfg-c7" onclick="closeSheetDrawer(); resetOriginalData();">↺ Reset 2026</button>
