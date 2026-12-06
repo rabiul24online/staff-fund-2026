@@ -10251,6 +10251,572 @@ body.night-mode .nbx-row.ex{background: #451a03; border-color: #92400e; color: #
 })();
 </script>
 
-  
+  <!-- ===== Auto Day/Night Mode + Header Button Fix + Animated KPI & Contribution Status (Paste before </body>) ===== -->
+<style id="dmcb-custom-upgrade-style">
+  /* পেমেন্ট অপশন, কুইক অ্যাকশন ও নিচের ফ্লোটিং বার হাইড */
+  #bkashPayModal, #topBkashPayBtn, #mcspBkashPayBtn, #proQuickActions, #proBottomNav {
+    display: none !important;
+  }
+  .main { padding-bottom: 40px !important; }
+  .master-all-edit-fab { bottom: 18px !important; }
+  .live-sync-toast { bottom: 20px !important; }
+  #proTopBtn { bottom: 18px !important; }
+
+  /* অ্যানিমেশন কি-ফ্রেম */
+  @keyframes proCardFadeUp {
+    0%   { opacity: 0; transform: translateY(16px) scale(0.97); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes proSheenSweep {
+    0%   { transform: translateX(-140%) skewX(-20deg); }
+    100% { transform: translateX(260%) skewX(-20deg); }
+  }
+  @keyframes proBarShimmer {
+    0%   { transform: translateX(-100%); }
+    100% { transform: translateX(220%); }
+  }
+  @keyframes proBadgePulse {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35); }
+    50%      { transform: scale(1.04); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+  }
+  @keyframes proItemSlideIn {
+    0%   { opacity: 0; transform: translateY(10px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+
+  /* অ্যানিমেটেড KPI কার্ড */
+  .kpi-card {
+    position: relative;
+    overflow: hidden;
+    animation: proCardFadeUp 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .kpi-card:nth-child(1) { animation-delay: 0.04s; }
+  .kpi-card:nth-child(2) { animation-delay: 0.11s; }
+  .kpi-card:nth-child(3) { animation-delay: 0.18s; }
+  .kpi-card:nth-child(4) { animation-delay: 0.25s; }
+  .kpi-card:nth-child(5) { animation-delay: 0.32s; }
+  .kpi-card::after {
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0; left: 0;
+    width: 45%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    pointer-events: none;
+    animation: proSheenSweep 3.8s ease-in-out infinite;
+  }
+
+  /* কন্ট্রিবিউশন আদায় স্ট্যাটাস কার্ড */
+  .pro-coll-banner {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #ffffff 0%, var(--primary-light, #e6f2f5) 100%);
+    border: 1px solid var(--border, #cbd5e1);
+    border-left: 5px solid var(--accent, #1b8a6b);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    animation: proCardFadeUp 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .pro-coll-banner:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(15, 76, 92, 0.13);
+  }
+  .pro-coll-banner::after {
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0; left: 0;
+    width: 35%;
+    background: linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.11), transparent);
+    pointer-events: none;
+    animation: proSheenSweep 4.5s ease-in-out infinite;
+  }
+  .pro-coll-info { flex: 1 1 260px; min-width: 0; }
+  .pro-coll-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--primary-dark, #09323d);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .pro-coll-sub {
+    font-size: 12px;
+    color: var(--muted, #475569);
+    margin-top: 3px;
+    font-weight: 600;
+  }
+  .pro-coll-bar-wrap {
+    margin-top: 8px;
+    height: 9px;
+    width: 100%;
+    max-width: 440px;
+    background: rgba(15, 23, 42, 0.1);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .pro-coll-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #10b981, #0ea5e9);
+    position: relative;
+    overflow: hidden;
+    transition: width 1.05s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .pro-coll-bar-fill::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 45%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+    animation: proBarShimmer 1.9s ease-in-out infinite;
+  }
+  .pro-coll-pct-badge { animation: proBadgePulse 2.4s ease-in-out infinite; }
+
+  /* বকেয়া ও আদায় তালিকা পপ-আপ */
+  .pro-chart-toggle {
+    display: inline-flex;
+    background: var(--bg, #f1f5f9);
+    border: 1px solid var(--border, #cbd5e1);
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .pro-chart-toggle button {
+    border: none;
+    background: transparent;
+    color: var(--muted, #475569);
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .pro-chart-toggle button.active {
+    background: var(--primary, #0f4c5c);
+    color: #ffffff !important;
+  }
+  .pro-pill-row { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
+  .pro-stat-pill {
+    padding: 5px 10px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 800;
+    animation: proItemSlideIn 0.35s ease both;
+  }
+  .pro-stat-pill.paid { background: #dcfce7; color: #166534; }
+  .pro-stat-pill.unpaid { background: #fee2e2; color: #991b1b; }
+  .pro-stat-pill.total { background: #dbeafe; color: #1e40af; }
+
+  .pro-staff-card {
+    border: 1px solid var(--border, #cbd5e1);
+    border-radius: 11px;
+    background: var(--card, #ffffff);
+    margin-bottom: 8px;
+    overflow: hidden;
+    transition: border-color 0.15s ease;
+    animation: proItemSlideIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .pro-staff-card:hover { border-color: var(--primary, #0f4c5c); }
+  .pro-staff-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+  }
+  .pro-staff-detail {
+    display: none;
+    padding: 10px 12px;
+    border-top: 1px dashed var(--border, #cbd5e1);
+    background: var(--row-alt, #f8fafc);
+    font-size: 12px;
+    line-height: 1.55;
+  }
+  .pro-staff-card.expanded .pro-staff-detail { display: block; }
+  .pro-due-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 3px 0;
+    border-bottom: 1px dotted rgba(100, 116, 139, 0.25);
+  }
+  .pro-due-row:last-child { border-bottom: none; }
+
+  body.night-mode .pro-coll-banner { background: linear-gradient(135deg, #111827, #1e293b) !important; border-color: #334155 !important; border-left-color: #10b981 !important; }
+  body.night-mode .pro-coll-title { color: #f8fafc !important; }
+  body.night-mode .pro-coll-sub { color: #cbd5e1 !important; }
+  body.night-mode .pro-coll-bar-wrap { background: rgba(255, 255, 255, 0.12); }
+  body.night-mode .pro-staff-card { background: #1e293b !important; border-color: #334155 !important; color: #f8fafc !important; }
+  body.night-mode .pro-staff-detail { background: #0f172a !important; border-top-color: #334155 !important; color: #e2e8f0 !important; }
+  body.app-locked #proUnpaidModal { display: none !important; }
+  @media print {
+    #proUnpaidModal, .kpi-card::after, .pro-coll-banner::after, .pro-coll-bar-fill::after { display: none !important; }
+    .kpi-card, .pro-coll-banner, .pro-staff-card, .pro-stat-pill { animation: none !important; }
+  }
+</style>
+
+<script id="dmcb-custom-upgrade-script">
+(function initDmcbCustomUpgrade() {
+  // ===== ১. হেডার Day/Night বাটন ফিক্স + অটো Day/Night মোড (সকাল ৬টা–সন্ধ্যা ৬টা Day, সন্ধ্যা ৬টা–সকাল ৬টা Night) =====
+  const MANUAL_OVERRIDE_KEY = 'staff_fund_auto_mode_override';
+
+  function getTimeBasedPeriod() {
+    const h = new Date().getHours();
+    return (h >= 18 || h < 6) ? 'night' : 'day';
+  }
+
+  function syncTopDayNightIcon() {
+    const topBtn = document.getElementById('topDayNightBtn');
+    const night = document.body.classList.contains('night-mode');
+    if (topBtn) {
+      topBtn.textContent = night ? '🌙' : '☀️';
+      topBtn.title = night ? 'Night Mode চালু (ক্লিক করলে Day Mode হবে)' : 'Day Mode চালু (ক্লিক করলে Night Mode হবে)';
+    }
+  }
+
+  function bindHeaderDayNightBtn() {
+    let topBtn = document.getElementById('topDayNightBtn');
+    if (!topBtn) {
+      const actions = document.querySelector('.topbar-actions');
+      const refreshBtn = document.getElementById('topRefreshBtn');
+      if (actions) {
+        topBtn = document.createElement('button');
+        topBtn.type = 'button';
+        topBtn.id = 'topDayNightBtn';
+        topBtn.className = 'btn btn-light top-mode-btn';
+        if (refreshBtn) actions.insertBefore(topBtn, refreshBtn);
+        else actions.prepend(topBtn);
+      }
+    }
+    if (topBtn) {
+      topBtn.onclick = function() {
+        if (typeof toggleDayNightMode === 'function') {
+          toggleDayNightMode();
+        }
+      };
+    }
+    syncTopDayNightIcon();
+  }
+
+  // ম্যানুয়ালি বাটন ক্লিক করলে শুধু ঐ বেলা (দিন/রাত) পর্যন্ত ম্যানুয়াল মোড মনে রাখবে
+  if (typeof window.toggleDayNightMode === 'function' && !window.__autoModeWrapped) {
+    window.__autoModeWrapped = true;
+    const _origToggle = window.toggleDayNightMode;
+    window.toggleDayNightMode = function() {
+      _origToggle.apply(this, arguments);
+      syncTopDayNightIcon();
+      try {
+        sessionStorage.setItem(MANUAL_OVERRIDE_KEY, JSON.stringify({
+          period: getTimeBasedPeriod(),
+          night: document.body.classList.contains('night-mode')
+        }));
+      } catch (e) {}
+    };
+  }
+
+  function applyAutoDayNightByClock() {
+    const curPeriod = getTimeBasedPeriod();
+    let shouldNight = (curPeriod === 'night');
+    try {
+      const raw = sessionStorage.getItem(MANUAL_OVERRIDE_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (saved && saved.period === curPeriod) {
+          shouldNight = !!saved.night;
+        } else {
+          sessionStorage.removeItem(MANUAL_OVERRIDE_KEY);
+        }
+      }
+    } catch (e) {}
+
+    if (typeof applyDayNightMode === 'function') {
+      if (document.body.classList.contains('night-mode') !== shouldNight) {
+        applyDayNightMode(shouldNight);
+      }
+    }
+    syncTopDayNightIcon();
+  }
+
+  bindHeaderDayNightBtn();
+  applyAutoDayNightByClock();
+  setInterval(applyAutoDayNightByClock, 60000);
+
+  // ===== ২. অপ্রয়োজনীয় পেমেন্ট বাটন, কুইক অ্যাকশন ও নিচের বার রিমুভ =====
+  ['topBkashPayBtn', 'mcspBkashPayBtn', 'bkashPayModal', 'proQuickActions', 'proBottomNav'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.remove();
+  });
+
+  // ===== ৩. কন্ট্রিবিউশন আদায় স্ট্যাটাস কার্ড + মোট পরিশোধ ও খাতওয়ারি বকেয়া তালিকা =====
+  let unpaidTab = 'unpaid';
+
+  function getStaffPhotoSafe(id) {
+    if (typeof window.getStaffPhotoUrl === 'function') {
+      const u = window.getStaffPhotoUrl(id);
+      if (u) return u;
+    }
+    return (state && state.staffPhotos && state.staffPhotos[String(id ?? '').trim()]) || '';
+  }
+
+  function getLatestActiveMonthKey() {
+    const m = typeof computeMetrics === 'function' ? computeMetrics() : null;
+    if (m && Array.isArray(m.monthlyRows)) {
+      for (let i = m.monthlyRows.length - 1; i >= 0; i--) {
+        if ((m.monthlyRows[i].sub || 0) > 0) return m.monthlyRows[i].key;
+      }
+    }
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+
+  function getStaffMonthDetails(s, monthKey) {
+    const sid = String(s.id);
+    const subRow = (state.monthlySub || []).find(r => String(r.id) === sid);
+    const paidSub = (subRow && subRow.monthMap) ? (Number(subRow.monthMap[monthKey]) || 0) : 0;
+
+    const mc = (state.mcsp || []).find(r => String(r.id) === sid);
+    const expectedSub = mc ? (Number(mc.monthlySub) || 0) : 1000;
+    const totComm = (mc && mc.totalComm !== '' && mc.totalComm != null) ? (Number(mc.totalComm) || 0) : 0;
+    const expectedComm = (mc && mc.hasCommFormula) ? round2(totComm * 0.10) : 0;
+    const loanVal = (mc && mc.hasLoanFormula && typeof calcLoanFormula === 'function') ? calcLoanFormula(mc.totalLoan) : '';
+    const expectedFine = (typeof loanVal === 'number') ? loanVal : 0;
+
+    const oiMonth = (state.otherIncome || []).filter(r => String(r.id) === sid && parseMonthKey(r.month, r.date) === monthKey);
+    const paidComm = round2(oiMonth.filter(r => r.category === 'ইনসেন্টিভ' || r.category === 'কমিশন').reduce((a, r) => a + (Number(r.amount) || 0), 0));
+    const paidFine = round2(oiMonth.filter(r => r.category === 'লোন জরিমানা').reduce((a, r) => a + (Number(r.amount) || 0), 0));
+    const paidOtherTotal = round2(oiMonth.reduce((a, r) => a + (Number(r.amount) || 0), 0));
+    const paidMiscOther = Math.max(0, round2(paidOtherTotal - paidComm - paidFine));
+    const totalPaid = round2(paidSub + paidOtherTotal);
+
+    const dueSub = Math.max(0, round2(expectedSub - paidSub));
+    const dueComm = Math.max(0, round2(expectedComm - paidComm));
+    const dueFine = Math.max(0, round2(expectedFine - paidFine));
+    const totalDue = round2(dueSub + dueComm + dueFine);
+
+    const dueHeads = [];
+    if (dueSub > 0) dueHeads.push('মাসিক কন্ট্রিবিউশন: ৳' + fmt(dueSub));
+    if (dueComm > 0) dueHeads.push('কমিশন/ইনসেন্টিভ: ৳' + fmt(dueComm));
+    if (dueFine > 0) dueHeads.push('লোন জরিমানা: ৳' + fmt(dueFine));
+
+    return {
+      staff: s, totalPaid, paidMiscOther,
+      expectedSub, paidSub, dueSub,
+      expectedComm, paidComm, dueComm,
+      expectedFine, paidFine, dueFine,
+      totalDue, dueHeads
+    };
+  }
+
+  function getMonthPaymentStatus(monthKey) {
+    const activeStaff = (state.staffDir || []).filter(s => String(s.id) !== '46' && isStaffActive(s));
+    const paid = [];
+    const unpaid = [];
+    let totalCollected = 0;
+    activeStaff.forEach(s => {
+      const det = getStaffMonthDetails(s, monthKey);
+      totalCollected = round2(totalCollected + det.totalPaid);
+      if (det.paidSub > 0) paid.push(det);
+      else unpaid.push(det);
+    });
+    return { activeStaff, paid, unpaid, totalCollected };
+  }
+
+  function renderCollectionBanner() {
+    const kpis = document.getElementById('dash-kpis');
+    if (!kpis) return;
+    let el = document.getElementById('proCollectionBanner');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'proCollectionBanner';
+      el.className = 'pro-coll-banner';
+      kpis.insertAdjacentElement('afterend', el);
+    }
+    const mk = getLatestActiveMonthKey();
+    const st = getMonthPaymentStatus(mk);
+    const total = st.activeStaff.length;
+    const paidCnt = st.paid.length;
+    const unpaidCnt = st.unpaid.length;
+    const pct = total > 0 ? Math.round((paidCnt / total) * 100) : 0;
+
+    el.innerHTML = `
+      <div class="pro-coll-info">
+        <div class="pro-coll-title">
+          <span>📅 ${esc(monthKeyToFull(mk))} — কন্ট্রিবিউশন আদায় স্ট্যাটাস</span>
+          <span class="badge pro-coll-pct-badge ${unpaidCnt === 0 ? 'badge-best' : 'badge-good'}" id="proCollPctText">0% সম্পন্ন</span>
+        </div>
+        <div class="pro-coll-sub">
+          ✅ পরিশোধিত: <strong>${paidCnt} জন</strong> (মোট ৳ ${fmt(st.totalCollected)}) &nbsp;•&nbsp;
+          ⏳ বাকি আছে: <strong style="color:${unpaidCnt > 0 ? 'var(--danger)' : 'var(--accent)'};">${unpaidCnt} জন</strong> (মোট সক্রিয় স্টাফ ${total} জন)
+        </div>
+        <div class="pro-coll-bar-wrap"><div class="pro-coll-bar-fill" id="proCollBarFill" style="width:0%"></div></div>
+      </div>
+      <div class="no-print">
+        <button type="button" class="btn btn-success btn-sm" onclick="openProUnpaidModal('${mk}')">📋 বকেয়া ও আদায় তালিকা</button>
+      </div>
+    `;
+
+    requestAnimationFrame(() => {
+      const fillEl = document.getElementById('proCollBarFill');
+      if (fillEl) fillEl.style.width = pct + '%';
+      const pctEl = document.getElementById('proCollPctText');
+      if (pctEl) {
+        const startT = performance.now();
+        function step(now) {
+          const prog = Math.min(1, (now - startT) / 850);
+          pctEl.textContent = Math.round(pct * (1 - Math.pow(1 - prog, 3))) + '% সম্পন্ন';
+          if (prog < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      }
+    });
+  }
+
+  function ensureUnpaidModal() {
+    if (document.getElementById('proUnpaidModal')) return;
+    const um = document.createElement('div');
+    um.id = 'proUnpaidModal';
+    um.className = 'modal-backdrop no-print';
+    um.onclick = e => { if (e.target === um) closeProUnpaidModal(); };
+    um.innerHTML = `
+      <div class="modal modal-lg">
+        <h3>📋 মাসিক কন্ট্রিবিউশন আদায় ও বকেয়া তালিকা</h3>
+        <div class="filter-bar" style="margin-bottom:10px;">
+          <label style="font-weight:700;font-size:12.5px;">মাস নির্বাচন:</label>
+          <select id="proUnpaidMonthSel" onchange="renderProUnpaidList()"></select>
+          <div class="pro-chart-toggle">
+            <button type="button" id="proUTabUnpaid" class="active" onclick="setProUnpaidTab('unpaid')">⏳ বাকি</button>
+            <button type="button" id="proUTabPaid" onclick="setProUnpaidTab('paid')">✅ পরিশোধিত</button>
+            <button type="button" id="proUTabAll" onclick="setProUnpaidTab('all')">👥 সবাই</button>
+          </div>
+        </div>
+        <div id="proUnpaidSummary" class="pro-pill-row"></div>
+        <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">💡 যেকোনো স্টাফের নামের উপর ক্লিক করলে খাতওয়ারি পরিশোধ ও বকেয়া দেখা যাবে।</div>
+        <div id="proUnpaidList" style="max-height:50vh;overflow-y:auto;padding-right:2px;"></div>
+        <div class="modal-actions" style="margin-top:10px;">
+          <button type="button" class="btn btn-success" onclick="closeProUnpaidModal()">সম্পন্ন (Done)</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(um);
+  }
+
+  window.openProUnpaidModal = function(preMonthKey) {
+    ensureUnpaidModal();
+    const sel = document.getElementById('proUnpaidMonthSel');
+    if (sel) {
+      sel.innerHTML = getAllMonthKeys().map(k => `<option value="${k}">${monthKeyToFull(k)}</option>`).join('');
+      sel.value = preMonthKey || getLatestActiveMonthKey();
+    }
+    unpaidTab = 'unpaid';
+    renderProUnpaidList();
+    document.getElementById('proUnpaidModal').classList.add('open');
+  };
+  window.closeProUnpaidModal = function() {
+    const m = document.getElementById('proUnpaidModal');
+    if (m) m.classList.remove('open');
+  };
+  window.setProUnpaidTab = function(tab) {
+    unpaidTab = tab;
+    renderProUnpaidList();
+  };
+  window.renderProUnpaidList = function() {
+    const sel = document.getElementById('proUnpaidMonthSel');
+    const sumEl = document.getElementById('proUnpaidSummary');
+    const listEl = document.getElementById('proUnpaidList');
+    if (!sel || !listEl) return;
+    const mk = sel.value || getLatestActiveMonthKey();
+    const st = getMonthPaymentStatus(mk);
+
+    ['unpaid', 'paid', 'all'].forEach((k, i) => {
+      const b = document.getElementById(['proUTabUnpaid', 'proUTabPaid', 'proUTabAll'][i]);
+      if (b) b.classList.toggle('active', unpaidTab === k);
+    });
+
+    if (sumEl) {
+      sumEl.innerHTML = `
+        <span class="pro-stat-pill paid">✅ পরিশোধিত: ${st.paid.length} জন</span>
+        <span class="pro-stat-pill unpaid">⏳ বাকি: ${st.unpaid.length} জন</span>
+        <span class="pro-stat-pill total">💰 মোট আদায়: ৳ ${fmt(st.totalCollected)}</span>
+      `;
+    }
+
+    const rows = unpaidTab === 'unpaid' ? st.unpaid : (unpaidTab === 'paid' ? st.paid : st.unpaid.concat(st.paid));
+    if (!rows.length) {
+      listEl.innerHTML = `<div style="text-align:center;color:var(--accent);font-weight:700;padding:22px;">
+        ${unpaidTab === 'unpaid' ? '🎉 অভিনন্দন! এই মাসে সকল সক্রিয় স্টাফের কন্ট্রিবিউশন পরিশোধ সম্পন্ন হয়েছে।' : 'এই মাসে এখনও কোনো পরিশোধিত এন্ট্রি নেই।'}
+      </div>`;
+      return;
+    }
+
+    listEl.innerHTML = rows.map((item, idx) => {
+      const s = item.staff;
+      const photo = getStaffPhotoSafe(s.id);
+      const av = photo
+        ? `<img class="sp-thumb" style="width:40px;height:40px;" src="${photo}" alt="${esc(s.name)}">`
+        : `<div class="sp-placeholder" style="width:40px;height:40px;font-size:13px;">${esc(String(s.name || 'S').charAt(0).toUpperCase())}</div>`;
+      const rightBadge = item.paidSub > 0
+        ? `<span class="badge badge-best">✅ মোট ৳ ${fmt(item.totalPaid)}</span>`
+        : `<span class="badge badge-fine">⏳ বাকি ৳ ${fmt(item.totalDue || item.expectedSub)}</span>`;
+      const dueSummaryText = item.dueHeads.length
+        ? `<div style="color:var(--danger);font-weight:700;margin-bottom:6px;">⏳ বকেয়া খাত: ${item.dueHeads.join(' • ')}</div>`
+        : `<div style="color:var(--accent);font-weight:700;margin-bottom:6px;">✅ এই মাসে কোনো বকেয়া নেই।</div>`;
+      const delay = Math.min(idx * 35, 350);
+
+      return `
+        <div class="pro-staff-card" style="animation-delay:${delay}ms;">
+          <div class="pro-staff-head" onclick="this.parentElement.classList.toggle('expanded')">
+            <div class="sp-left">
+              ${av}
+              <div class="sp-info">
+                <div class="sp-name">${esc(s.name)}</div>
+                <div class="sp-meta">ID: <strong>${esc(s.id)}</strong> • ${esc(s.desig)}</div>
+              </div>
+            </div>
+            <div style="text-align:right;flex-shrink:0;">
+              ${rightBadge}
+              <div style="font-size:10.5px;color:var(--muted);margin-top:2px;">বিস্তারিত ▾</div>
+            </div>
+          </div>
+          <div class="pro-staff-detail">
+            ${dueSummaryText}
+            <div class="pro-due-row"><span>মাসিক কন্ট্রিবিউশন:</span><strong>পরিশোধ: ৳${fmt(item.paidSub)} | বাকি: ৳${fmt(item.dueSub)}</strong></div>
+            ${(item.expectedComm > 0 || item.paidComm > 0) ? `<div class="pro-due-row"><span>কমিশন / ইনসেন্টিভ (১০%):</span><strong>পরিশোধ: ৳${fmt(item.paidComm)} | বাকি: ৳${fmt(item.dueComm)}</strong></div>` : ''}
+            ${(item.expectedFine > 0 || item.paidFine > 0) ? `<div class="pro-due-row"><span>লোন জরিমানা:</span><strong>পরিশোধ: ৳${fmt(item.paidFine)} | বাকি: ৳${fmt(item.dueFine)}</strong></div>` : ''}
+            ${item.paidMiscOther > 0 ? `<div class="pro-due-row"><span>অন্যান্য আয় (ইনক্রিমেন্ট/লিভ ইত্যাদি):</span><strong>পরিশোধ: ৳${fmt(item.paidMiscOther)}</strong></div>` : ''}
+            <div class="pro-due-row" style="font-weight:800;margin-top:4px;"><span>সর্বমোট পরিশোধ (Total Paid):</span><span style="color:var(--accent);">৳ ${fmt(item.totalPaid)}</span></div>
+            <div class="pro-due-row" style="font-weight:800;"><span>সর্বমোট বাকি (Total Due):</span><span style="color:${item.totalDue > 0 ? 'var(--danger)' : 'var(--accent)'};">৳ ${fmt(item.totalDue)}</span></div>
+            <div style="margin-top:8px;text-align:right;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="closeProUnpaidModal(); openInStatement('${esc(s.id)}');">📄 পূর্ণ স্টেটমেন্ট দেখুন</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  };
+
+  if (typeof window.renderAll === 'function' && !window.__dmcbCollWrapped) {
+    window.__dmcbCollWrapped = true;
+    const _origRenderAll = window.renderAll;
+    window.renderAll = function() {
+      const res = _origRenderAll.apply(this, arguments);
+      try { renderCollectionBanner(); } catch (e) {}
+      return res;
+    };
+  }
+
+  ensureUnpaidModal();
+  renderCollectionBanner();
+})();
+</script>
 
 </body></html>
