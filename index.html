@@ -10818,8 +10818,7 @@ body.night-mode .nbx-row.ex{background: #451a03; border-color: #92400e; color: #
   renderCollectionBanner();
 })();
 </script>
-
-  <!-- ===== Automatic Fund Update Notice (With Due Staff Photo, Name & Amount • Paste before </body>) ===== -->
+<!-- ===== Fix Notice & PostCheck Buttons + Automatic Fund & Due Notice (With Photo • Paste before </body>) ===== -->
 <style id="nb-auto-toggle-style">
   .nb-auto-box {
     display: flex;
@@ -10865,8 +10864,6 @@ body.night-mode .nbx-row.ex{background: #451a03; border-color: #92400e; color: #
     opacity: 0.48;
     pointer-events: none;
   }
-
-  /* নোটিশ বারে ছবিসহ বকেয়া স্টাফ চিপ */
   #noticeBoardStrip .nb-track {
     display: inline-flex;
     align-items: center;
@@ -10907,16 +10904,43 @@ body.night-mode .nbx-row.ex{background: #451a03; border-color: #92400e; color: #
     justify-content: center;
     flex-shrink: 0;
   }
-  .nb-due-amt {
-    color: #fef08a;
-    font-weight: 800;
-  }
+  .nb-due-amt { color: #fef08a; font-weight: 800; }
 </style>
 
 <script id="nb-auto-toggle-script">
 (function initAutoFundNotice() {
   if (window.__nbAutoFundInit) return;
   window.__nbAutoFundInit = true;
+
+  // ১. নোটিশ বোর্ড আপডেট ও স্টাফ পোস্টিং চেক বাটনের ক্লিক ফিক্স
+  function bindConfigNoticeButtons() {
+    const nbBtn = document.getElementById('noticeEditBtn');
+    if (nbBtn) {
+      nbBtn.onclick = function () {
+        try { closeSheetDrawer(); } catch (e) {}
+        if (typeof window.openNoticeModal === 'function') {
+          window.openNoticeModal();
+        } else {
+          const m = document.getElementById('noticeBoardModal');
+          if (m) m.classList.add('open');
+        }
+        syncModalAutoUi();
+      };
+    }
+    const pcBtn = document.getElementById('postCheckBtn');
+    if (pcBtn) {
+      pcBtn.onclick = function () {
+        try { closeSheetDrawer(); } catch (e) {}
+        if (typeof window.openPostCheckModal === 'function') {
+          window.openPostCheckModal();
+        } else {
+          const m = document.getElementById('postCheckModal');
+          if (m) m.classList.add('open');
+        }
+      };
+    }
+  }
+  bindConfigNoticeButtons();
 
   let lastAutoSig = '';
 
@@ -10988,7 +11012,6 @@ body.night-mode .nbx-row.ex{background: #451a03; border-color: #92400e; color: #
     return { totalActive: activeStaff.length, dueList };
   }
 
-  // ফান্ডের লাইভ আপডেট + ছবিসহ বকেয়া স্টাফদের HTML তৈরি
   function buildAutoNoticeHtml() {
     if (typeof computeMetrics !== 'function') return { html: '', sig: '' };
     const m = computeMetrics();
@@ -11126,12 +11149,14 @@ body.night-mode .nbx-row.ex{background: #451a03; border-color: #92400e; color: #
     const _origRenderAll = window.renderAll;
     window.renderAll = function () {
       const r = _origRenderAll.apply(this, arguments);
+      bindConfigNoticeButtons();
       if (isAutoOn()) applyAutoNoticeStrip(false);
       return r;
     };
   }
 
   setInterval(function () {
+    bindConfigNoticeButtons();
     if (isAutoOn()) applyAutoNoticeStrip(false);
   }, 1500);
 
@@ -11140,6 +11165,234 @@ body.night-mode .nbx-row.ex{background: #451a03; border-color: #92400e; color: #
   if (isAutoOn()) applyAutoNoticeStrip(true);
 })();
 </script>
+  
+  <!-- ===== Biometric / Fingerprint Login Module (Paste before </body>) ===== -->
+<style id="bio-login-style">
+  .bio-login-wrap {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed #cbd5e1;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .bio-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 11px 14px !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    border-radius: 11px !important;
+    border: 1.5px solid #0f4c5c !important;
+    background: linear-gradient(135deg, #f0fdfa 0%, #e0f2fe 100%) !important;
+    color: #09323d !important;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .bio-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(15, 76, 92, 0.2);
+  }
+  .bio-btn.ready {
+    background: linear-gradient(135deg, #059669 0%, #0d9488 100%) !important;
+    color: #ffffff !important;
+    border-color: transparent !important;
+    box-shadow: 0 4px 14px rgba(5, 150, 105, 0.35);
+  }
+  .bio-sub-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #475569;
+    padding: 0 2px;
+  }
+  .bio-reset-link {
+    background: none;
+    border: none;
+    color: #dc2626;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: underline;
+    font-family: inherit;
+    padding: 0;
+  }
+</style>
+
+<script id="bio-login-script">
+(function initFingerprintLogin() {
+  if (window.__bioLoginInit) return;
+  window.__bioLoginInit = true;
+
+  const BIO_KEY = 'staff_fund_2026_bio_v1';
+
+  function bufToB64(buf) {
+    const bytes = new Uint8Array(buf);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  function b64ToBuf(b64) {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes.buffer;
+  }
+  function randomChallenge() {
+    const arr = new Uint8Array(32);
+    crypto.getRandomValues(arr);
+    return arr;
+  }
+  function getSavedBio() {
+    try {
+      const raw = localStorage.getItem(BIO_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+  function showBioErr(msg) {
+    const el = document.getElementById('appLoginErr');
+    if (el) {
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+  }
+  function isBioSupported() {
+    return !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
+  }
+
+  function renderBioUI() {
+    const card = document.querySelector('#appLockOverlay .login-card');
+    if (!card) return;
+    let wrap = document.getElementById('bioLoginWrap');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'bioLoginWrap';
+      wrap.className = 'bio-login-wrap';
+      card.appendChild(wrap);
+    }
+
+    const saved = getSavedBio();
+    if (saved && saved.credId && saved.pin) {
+      wrap.innerHTML = `
+        <button type="button" class="bio-btn ready" id="bioAuthBtn">👆 ফিঙ্গারপ্রিন্ট দিয়ে লগইন করুন</button>
+        <div class="bio-sub-row">
+          <span>✅ সেভ করা আইডি: <b>${esc(saved.pin)}</b></span>
+          <button type="button" class="bio-reset-link" id="bioResetBtn">পরিবর্তন / মুছুন</button>
+        </div>
+      `;
+      document.getElementById('bioAuthBtn').onclick = loginWithFingerprint;
+      document.getElementById('bioResetBtn').onclick = function () {
+        if (!confirm('এই ফোনের সেভ করা ফিঙ্গারপ্রিন্ট মুছে ফেলতে চান?')) return;
+        try { localStorage.removeItem(BIO_KEY); } catch (e) {}
+        renderBioUI();
+      };
+    } else {
+      wrap.innerHTML = `
+        <button type="button" class="bio-btn" id="bioSetupBtn">👆 ফিঙ্গারপ্রিন্ট সেট করুন (ID / পাসওয়ার্ড দিয়ে)</button>
+      `;
+      document.getElementById('bioSetupBtn').onclick = registerFingerprint;
+    }
+  }
+
+  async function registerFingerprint() {
+    if (!isBioSupported()) {
+      return showBioErr('ফিঙ্গারপ্রিন্ট ব্যবহার করতে GitHub (HTTPS) লিংক থেকে ওপেন করুন এবং ফোনে Screen Lock চালু রাখুন।');
+    }
+    const inp = document.getElementById('appLoginInput');
+    const pin = (inp ? inp.value : '').trim();
+    if (pin.length < 4) {
+      return showBioErr('আগে উপরের বক্সে আপনার ৪ ডিজিটের Staff ID বা পাসওয়ার্ড লিখুন, তারপর ফিঙ্গারপ্রিন্ট সেট করুন।');
+    }
+
+    // আগে ID/পাসওয়ার্ডটি সঠিক কিনা যাচাই করে নেওয়া
+    const errEl = document.getElementById('appLoginErr');
+    if (errEl) errEl.style.display = 'none';
+    if (typeof unlockAppWithId === 'function') {
+      unlockAppWithId();
+      if (document.body.classList.contains('app-locked')) return; // ভুল ID হলে এখানেই থেমে যাবে
+    }
+
+    try {
+      const cred = await navigator.credentials.create({
+        publicKey: {
+          challenge: randomChallenge(),
+          rp: { name: 'Staff Fund 2026', id: window.location.hostname },
+          user: {
+            id: new TextEncoder().encode('sf_' + pin),
+            name: pin,
+            displayName: 'Staff ' + pin
+          },
+          pubKeyCredParams: [{ alg: -7, type: 'public-key' }, { alg: -257, type: 'public-key' }],
+          authenticatorSelection: {
+            authenticatorAttachment: 'platform',
+            userVerification: 'required'
+          },
+          timeout: 60000
+        }
+      });
+
+      if (cred && cred.rawId) {
+        localStorage.setItem(BIO_KEY, JSON.stringify({
+          credId: bufToB64(cred.rawId),
+          pin: pin
+        }));
+        renderBioUI();
+        alert('✅ ফিঙ্গারপ্রিন্ট সফলভাবে সেট হয়েছে! পরের বার থেকে শুধু ফিঙ্গারপ্রিন্ট দিয়েই লগইন করতে পারবেন।');
+      }
+    } catch (e) {
+      alert('ফিঙ্গারপ্রিন্ট সেট করা বাতিল হয়েছে বা ফোনে বায়োমেট্রিক চালু নেই।');
+    }
+  }
+
+  async function loginWithFingerprint() {
+    if (!isBioSupported()) {
+      return showBioErr('এই ব্রাউজারে ফিঙ্গারপ্রিন্ট সাপোর্ট করছে না।');
+    }
+    const saved = getSavedBio();
+    if (!saved || !saved.credId || !saved.pin) return renderBioUI();
+
+    try {
+      const assertion = await navigator.credentials.get({
+        publicKey: {
+          challenge: randomChallenge(),
+          allowCredentials: [{
+            id: b64ToBuf(saved.credId),
+            type: 'public-key'
+          }],
+          userVerification: 'required',
+          timeout: 60000
+        }
+      });
+
+      if (assertion) {
+        const inp = document.getElementById('appLoginInput');
+        if (inp) inp.value = saved.pin;
+        if (typeof unlockAppWithId === 'function') unlockAppWithId();
+      }
+    } catch (e) {
+      showBioErr('ফিঙ্গারপ্রিন্ট যাচাই সম্পন্ন হয়নি। আবার চেষ্টা করুন অথবা Staff ID দিয়ে লগইন করুন।');
+    }
+  }
+
+  // লগআউট করলেও ফিঙ্গারপ্রিন্ট বাটন ঠিকঠাক দেখাবে
+  if (typeof window.logoutAppLock === 'function') {
+    const _origLogout = window.logoutAppLock;
+    window.logoutAppLock = function () {
+      const r = _origLogout.apply(this, arguments);
+      renderBioUI();
+      return r;
+    };
+  }
+
+  renderBioUI();
+})();
+</script>
+  
+
   
   
 </body></html>
