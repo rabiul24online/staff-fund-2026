@@ -11166,233 +11166,526 @@ body.night-mode .nbx-row.ex{background: #451a03; border-color: #92400e; color: #
 })();
 </script>
   
-  <!-- ===== Biometric / Fingerprint Login Module (Paste before </body>) ===== -->
+  <!-- ===== Compact Fingerprint Icon Login + 3-Line Menu Control + Master Override (Paste before </body>) ===== -->
 <style id="bio-login-style">
-  .bio-login-wrap {
-    margin-top: 10px;
-    padding-top: 10px;
-    border-top: 1px dashed #cbd5e1;
+  /* পুরনো বড় ফিঙ্গারপ্রিন্ট বাটন/লেখা থাকলে সম্পূর্ণ হাইড */
+  #bioLoginWrap { display: none !important; }
+
+  /* ১ ও ২ নাম্বার বক্স: লগইন বাটন + পাশে শুধু ফিঙ্গারপ্রিন্ট আইকন */
+  .login-btn-row {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+  }
+  .login-btn-row .login-submit-btn {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 0;
+  }
+  .bio-icon-btn {
+    flex: 0 0 50px;
+    width: 50px;
+    min-height: 46px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #059669, #0f766e);
+    color: #ffffff;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(5, 150, 105, 0.32);
+    transition: transform 0.15s ease, filter 0.15s ease;
+    padding: 0;
+  }
+  .bio-icon-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .bio-icon-btn:active { transform: translateY(1px); }
+  .bio-icon-btn.inactive {
+    background: linear-gradient(135deg, #475569, #334155);
+    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.25);
+  }
+  .bio-icon-btn svg {
+    width: 26px;
+    height: 26px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* থ্রি-লাইন মেনুর ভেতরে ফিঙ্গারপ্রিন্ট অন/অফ ও পরিবর্তন সেকশন */
+  .bio-drawer-section {
+    margin-top: 8px;
+    padding: 10px;
+    border-radius: 10px;
+    background: var(--primary-light, #e6f2f5);
+    border: 1px solid var(--border, #cbd5e1);
     display: flex;
     flex-direction: column;
     gap: 7px;
   }
-  .bio-btn {
+  body.night-mode .bio-drawer-section {
+    background: #1e293b !important;
+    border-color: #334155 !important;
+  }
+  .bio-drawer-btn {
     width: 100%;
-    justify-content: center;
-    padding: 11px 14px !important;
-    font-size: 13.5px !important;
-    font-weight: 700 !important;
-    border-radius: 11px !important;
-    border: 1.5px solid #0f4c5c !important;
-    background: linear-gradient(135deg, #f0fdfa 0%, #e0f2fe 100%) !important;
-    color: #09323d !important;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
-  }
-  .bio-btn:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(15, 76, 92, 0.2);
-  }
-  .bio-btn.ready {
-    background: linear-gradient(135deg, #059669 0%, #0d9488 100%) !important;
-    color: #ffffff !important;
-    border-color: transparent !important;
-    box-shadow: 0 4px 14px rgba(5, 150, 105, 0.35);
-  }
-  .bio-sub-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 11px;
-    color: #475569;
-    padding: 0 2px;
-  }
-  .bio-reset-link {
-    background: none;
+    padding: 10px 12px;
+    border-radius: 9px;
     border: none;
-    color: #dc2626;
-    font-size: 11px;
+    color: #ffffff !important;
+    font-size: 13px;
     font-weight: 700;
     cursor: pointer;
-    text-decoration: underline;
     font-family: inherit;
-    padding: 0;
+    background: linear-gradient(145deg, #475569, #334155);
+    box-shadow: 0 3px 0 #1e293b;
+    transition: transform 0.14s ease, filter 0.14s ease;
   }
+  .bio-drawer-btn.on {
+    background: linear-gradient(145deg, #10b981, #059669);
+    box-shadow: 0 3px 0 #065f46;
+  }
+  .bio-drawer-btn:hover { filter: brightness(1.07); transform: translateY(-1px); }
+  .bio-drawer-sub-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted, #475569);
+  }
+  body.night-mode .bio-drawer-sub-actions { color: #cbd5e1 !important; }
+  .bio-mini-btn {
+    border: none;
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    color: #ffffff;
+  }
+  .bio-mini-btn.change { background: #dc2626; }
+  .bio-mini-btn.master { background: linear-gradient(135deg, #6366f1, #4338ca); width: 100%; padding: 8px 10px; }
+
+  /* মাস্টার ফিঙ্গারপ্রিন্ট কন্ট্রোল মোডাল */
+  .bio-m-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--border, #cbd5e1);
+    border-radius: 9px;
+    background: var(--card, #ffffff);
+    margin-bottom: 7px;
+    font-size: 12.5px;
+  }
+  body.night-mode .bio-m-row {
+    background: #1e293b !important;
+    border-color: #334155 !important;
+    color: #f8fafc !important;
+  }
+  body.app-locked #bioMasterModal { display: none !important; }
+  @media print { #bioMasterModal, .bio-drawer-section { display: none !important; } }
 </style>
 
 <script id="bio-login-script">
-(function initFingerprintLogin() {
-  if (window.__bioLoginInit) return;
-  window.__bioLoginInit = true;
+(function initCompactFingerprintSystem() {
+  if (window.__bioCompactInit) return;
+  window.__bioCompactInit = true;
 
-  const BIO_KEY = 'staff_fund_2026_bio_v1';
+  const BIO_KEY = 'staff_fund_2026_bio_v2';
+  const LAST_PIN_KEY = 'staff_fund_2026_session_pin';
+
+  const FP_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 0 0 8 11a4 4 0 1 1 8 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0 0 15.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 0 0 8 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/>
+  </svg>`;
 
   function bufToB64(buf) {
-    const bytes = new Uint8Array(buf);
-    let bin = '';
-    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-    return btoa(bin);
+    const b = new Uint8Array(buf); let s = '';
+    for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+    return btoa(s);
   }
   function b64ToBuf(b64) {
-    const bin = atob(b64);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return bytes.buffer;
+    const s = atob(b64); const b = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+    return b.buffer;
   }
-  function randomChallenge() {
-    const arr = new Uint8Array(32);
-    crypto.getRandomValues(arr);
-    return arr;
-  }
-  function getSavedBio() {
-    try {
-      const raw = localStorage.getItem(BIO_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch (e) { return null; }
-  }
-  function showBioErr(msg) {
-    const el = document.getElementById('appLoginErr');
-    if (el) {
-      el.textContent = msg;
-      el.style.display = 'block';
-    }
+  function randChallenge() {
+    const a = new Uint8Array(32); crypto.getRandomValues(a); return a;
   }
   function isBioSupported() {
     return !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
   }
+  function getSavedBio() {
+    try {
+      const r = localStorage.getItem(BIO_KEY);
+      return r ? JSON.parse(r) : null;
+    } catch (e) { return null; }
+  }
+  function setSavedBio(obj) {
+    try {
+      if (obj) localStorage.setItem(BIO_KEY, JSON.stringify(obj));
+      else localStorage.removeItem(BIO_KEY);
+    } catch (e) {}
+  }
+  function getLoggedSession() {
+    try {
+      const r = sessionStorage.getItem(APP_SESSION_KEY);
+      return r ? JSON.parse(r) : null;
+    } catch (e) { return null; }
+  }
+  function getSessionPin() {
+    try { return sessionStorage.getItem(LAST_PIN_KEY) || ''; } catch (e) { return ''; }
+  }
+  function getCurrentOwnerInfo() {
+    const u = getLoggedSession();
+    if (!u) return null;
+    const isMaster = (u.id === 'ADMIN') || (typeof isMasterEdit === 'function' && isMasterEdit());
+    let pin = getSessionPin();
+    if (!pin && u.id && u.id !== 'ADMIN' && u.id !== 'CUSTOM') {
+      pin = typeof formatStaffPin === 'function' ? formatStaffPin(u.id) : String(u.id).padStart(4, '0');
+    }
+    if (!pin && u.id === 'ADMIN' && typeof getAppPassword === 'function') {
+      pin = getAppPassword();
+    }
+    const ownerKey = u.id === 'ADMIN' ? 'ADMIN' : (u.id === 'CUSTOM' ? ('CUSTOM:' + (u.name || '')) : String(u.id));
+    return { ownerKey, id: String(u.id || ''), name: u.name || '', pin, isMaster };
+  }
+  function isDisabledByMaster(ownerKey, id) {
+    if (!state || !state.bioDisabledMap) return false;
+    return !!(state.bioDisabledMap[ownerKey] || state.bioDisabledMap[String(id)]);
+  }
+  function showLoginMessage(msg) {
+    const el = document.getElementById('appLoginErr');
+    if (el) { el.textContent = msg; el.style.display = 'block'; }
+  }
 
-  function renderBioUI() {
-    const card = document.querySelector('#appLockOverlay .login-card');
-    if (!card) return;
-    let wrap = document.getElementById('bioLoginWrap');
-    if (!wrap) {
-      wrap = document.createElement('div');
-      wrap.id = 'bioLoginWrap';
-      wrap.className = 'bio-login-wrap';
-      card.appendChild(wrap);
+  // ১. লগইন পেজে বাটন ১ ও পাশে শুধু ফিঙ্গারপ্রিন্ট আইকন (বক্স ২) সেট করা
+  function setupLoginRow() {
+    const oldWrap = document.getElementById('bioLoginWrap');
+    if (oldWrap) oldWrap.remove();
+
+    const submitBtn = document.querySelector('#appLockOverlay .login-submit-btn');
+    if (!submitBtn) return;
+
+    let row = document.getElementById('loginBtnRow');
+    if (!row) {
+      row = document.createElement('div');
+      row.id = 'loginBtnRow';
+      row.className = 'login-btn-row';
+      submitBtn.parentNode.insertBefore(row, submitBtn);
+      row.appendChild(submitBtn);
+    }
+
+    let fpBtn = document.getElementById('bioIconLoginBtn');
+    if (!fpBtn) {
+      fpBtn = document.createElement('button');
+      fpBtn.type = 'button';
+      fpBtn.id = 'bioIconLoginBtn';
+      fpBtn.className = 'bio-icon-btn';
+      fpBtn.setAttribute('aria-label', 'Fingerprint Login');
+      fpBtn.innerHTML = FP_SVG;
+      fpBtn.onclick = handleLoginIconClick;
+      row.appendChild(fpBtn);
     }
 
     const saved = getSavedBio();
-    if (saved && saved.credId && saved.pin) {
-      wrap.innerHTML = `
-        <button type="button" class="bio-btn ready" id="bioAuthBtn">👆 ফিঙ্গারপ্রিন্ট দিয়ে লগইন করুন</button>
-        <div class="bio-sub-row">
-          <span>✅ সেভ করা আইডি: <b>${esc(saved.pin)}</b></span>
-          <button type="button" class="bio-reset-link" id="bioResetBtn">পরিবর্তন / মুছুন</button>
-        </div>
-      `;
-      document.getElementById('bioAuthBtn').onclick = loginWithFingerprint;
-      document.getElementById('bioResetBtn').onclick = function () {
-        if (!confirm('এই ফোনের সেভ করা ফিঙ্গারপ্রিন্ট মুছে ফেলতে চান?')) return;
-        try { localStorage.removeItem(BIO_KEY); } catch (e) {}
-        renderBioUI();
-      };
-    } else {
-      wrap.innerHTML = `
-        <button type="button" class="bio-btn" id="bioSetupBtn">👆 ফিঙ্গারপ্রিন্ট সেট করুন (ID / পাসওয়ার্ড দিয়ে)</button>
-      `;
-      document.getElementById('bioSetupBtn').onclick = registerFingerprint;
-    }
+    fpBtn.classList.toggle('inactive', !(saved && saved.credId && saved.pin));
+    fpBtn.title = (saved && saved.credId) ? 'ফিঙ্গারপ্রিন্ট দিয়ে লগইন করুন' : 'ফিঙ্গারপ্রিন্ট চালু নেই (লগইন করে থ্রি-লাইন মেনু থেকে অন করুন)';
   }
 
-  async function registerFingerprint() {
-    if (!isBioSupported()) {
-      return showBioErr('ফিঙ্গারপ্রিন্ট ব্যবহার করতে GitHub (HTTPS) লিংক থেকে ওপেন করুন এবং ফোনে Screen Lock চালু রাখুন।');
-    }
-    const inp = document.getElementById('appLoginInput');
-    const pin = (inp ? inp.value : '').trim();
-    if (pin.length < 4) {
-      return showBioErr('আগে উপরের বক্সে আপনার ৪ ডিজিটের Staff ID বা পাসওয়ার্ড লিখুন, তারপর ফিঙ্গারপ্রিন্ট সেট করুন।');
-    }
-
-    // আগে ID/পাসওয়ার্ডটি সঠিক কিনা যাচাই করে নেওয়া
+  async function handleLoginIconClick() {
     const errEl = document.getElementById('appLoginErr');
     if (errEl) errEl.style.display = 'none';
-    if (typeof unlockAppWithId === 'function') {
-      unlockAppWithId();
-      if (document.body.classList.contains('app-locked')) return; // ভুল ID হলে এখানেই থেমে যাবে
-    }
 
-    try {
-      const cred = await navigator.credentials.create({
-        publicKey: {
-          challenge: randomChallenge(),
-          rp: { name: 'Staff Fund 2026', id: window.location.hostname },
-          user: {
-            id: new TextEncoder().encode('sf_' + pin),
-            name: pin,
-            displayName: 'Staff ' + pin
-          },
-          pubKeyCredParams: [{ alg: -7, type: 'public-key' }, { alg: -257, type: 'public-key' }],
-          authenticatorSelection: {
-            authenticatorAttachment: 'platform',
-            userVerification: 'required'
-          },
-          timeout: 60000
-        }
-      });
-
-      if (cred && cred.rawId) {
-        localStorage.setItem(BIO_KEY, JSON.stringify({
-          credId: bufToB64(cred.rawId),
-          pin: pin
-        }));
-        renderBioUI();
-        alert('✅ ফিঙ্গারপ্রিন্ট সফলভাবে সেট হয়েছে! পরের বার থেকে শুধু ফিঙ্গারপ্রিন্ট দিয়েই লগইন করতে পারবেন।');
-      }
-    } catch (e) {
-      alert('ফিঙ্গারপ্রিন্ট সেট করা বাতিল হয়েছে বা ফোনে বায়োমেট্রিক চালু নেই।');
-    }
-  }
-
-  async function loginWithFingerprint() {
     if (!isBioSupported()) {
-      return showBioErr('এই ব্রাউজারে ফিঙ্গারপ্রিন্ট সাপোর্ট করছে না।');
+      return showLoginMessage('ফিঙ্গারপ্রিন্ট শুধু GitHub (HTTPS) লিংকে এবং ফোনে Screen Lock চালু থাকলে কাজ করে।');
     }
     const saved = getSavedBio();
-    if (!saved || !saved.credId || !saved.pin) return renderBioUI();
+    if (!saved || !saved.credId || !saved.pin) {
+      return showLoginMessage('ফিঙ্গারপ্রিন্ট চালু নেই। আগে Staff ID দিয়ে লগইন করে থ্রি-লাইন মেনু (☰) থেকে ফিঙ্গারপ্রিন্ট অন করুন।');
+    }
+    if (isDisabledByMaster(saved.ownerKey, saved.id)) {
+      return showLoginMessage('⛔ অ্যাডমিন (Master) আপনার ফিঙ্গারপ্রিন্ট লগইন বন্ধ রেখেছেন। Staff ID দিয়ে লগইন করুন।');
+    }
 
     try {
       const assertion = await navigator.credentials.get({
         publicKey: {
-          challenge: randomChallenge(),
-          allowCredentials: [{
-            id: b64ToBuf(saved.credId),
-            type: 'public-key'
-          }],
+          challenge: randChallenge(),
+          allowCredentials: [{ id: b64ToBuf(saved.credId), type: 'public-key' }],
           userVerification: 'required',
           timeout: 60000
         }
       });
-
       if (assertion) {
         const inp = document.getElementById('appLoginInput');
         if (inp) inp.value = saved.pin;
         if (typeof unlockAppWithId === 'function') unlockAppWithId();
       }
     } catch (e) {
-      showBioErr('ফিঙ্গারপ্রিন্ট যাচাই সম্পন্ন হয়নি। আবার চেষ্টা করুন অথবা Staff ID দিয়ে লগইন করুন।');
+      showLoginMessage('ফিঙ্গারপ্রিন্ট যাচাই সম্পন্ন হয়নি। আবার চেষ্টা করুন অথবা Staff ID দিয়ে লগইন করুন।');
     }
   }
 
-  // লগআউট করলেও ফিঙ্গারপ্রিন্ট বাটন ঠিকঠাক দেখাবে
-  if (typeof window.logoutAppLock === 'function') {
-    const _origLogout = window.logoutAppLock;
-    window.logoutAppLock = function () {
-      const r = _origLogout.apply(this, arguments);
-      renderBioUI();
+  // ২. থ্রি-লাইন মেনুতে সবার জন্য উন্মুক্ত ফিঙ্গারপ্রিন্ট অন/অফ ও পরিবর্তন অপশন
+  function renderDrawerBioControl() {
+    const tabsBar = document.getElementById('tabsBar');
+    if (!tabsBar) return;
+    let sec = document.getElementById('bioDrawerSection');
+    if (!sec) {
+      sec = document.createElement('div');
+      sec.id = 'bioDrawerSection';
+      sec.className = 'bio-drawer-section';
+      const modeSec = tabsBar.querySelector('.mode-switch-section');
+      if (modeSec) modeSec.insertAdjacentElement('afterend', sec);
+      else tabsBar.appendChild(sec);
+    }
+
+    const cur = getCurrentOwnerInfo();
+    if (!cur) { sec.style.display = 'none'; return; }
+    sec.style.display = 'flex';
+
+    const saved = getSavedBio();
+    const isMine = !!(saved && saved.credId && saved.ownerKey === cur.ownerKey);
+    const isOthers = !!(saved && saved.credId && saved.ownerKey !== cur.ownerKey);
+    const blockedByMaster = !cur.isMaster && isDisabledByMaster(cur.ownerKey, cur.id);
+
+    let html = '';
+    if (blockedByMaster) {
+      html += `
+        <button type="button" class="bio-drawer-btn" disabled style="opacity:0.65;cursor:not-allowed;">
+          <span>👆 ফিঙ্গারপ্রিন্ট বন্ধ (Master)</span><span>🔒 OFF</span>
+        </button>
+      `;
+    } else if (isMine) {
+      html += `
+        <button type="button" class="bio-drawer-btn on" id="bioDrawerToggleBtn">
+          <span>👆 ফিঙ্গারপ্রিন্ট অফ করুন</span><span>ON 🟢</span>
+        </button>
+        <div class="bio-drawer-sub-actions">
+          <span>✅ চালু আছে (${esc(cur.name)})</span>
+          <button type="button" class="bio-mini-btn change" id="bioDrawerChangeBtn">পরিবর্তন / মুছুন</button>
+        </div>
+      `;
+    } else if (isOthers) {
+      html += `
+        <button type="button" class="bio-drawer-btn" id="bioDrawerToggleBtn">
+          <span>👆 ফিঙ্গারপ্রিন্ট অন করুন</span><span>OFF ⚪</span>
+        </button>
+        <div class="bio-drawer-sub-actions">
+          <span>🔒 অন্য আইডির (${esc(saved.name || saved.id)}) ফিঙ্গারপ্রিন্ট সেট আছে</span>
+          ${cur.isMaster ? `<button type="button" class="bio-mini-btn change" id="bioDrawerChangeBtn">মুছুন (Master)</button>` : ''}
+        </div>
+      `;
+    } else {
+      html += `
+        <button type="button" class="bio-drawer-btn" id="bioDrawerToggleBtn">
+          <span>👆 ফিঙ্গারপ্রিন্ট অন করুন</span><span>OFF ⚪</span>
+        </button>
+      `;
+    }
+
+    if (cur.isMaster) {
+      html += `<button type="button" class="bio-mini-btn master" id="bioMasterManageBtn">🛡️ সবার ফিঙ্গারপ্রিন্ট অন/অফ (Master)</button>`;
+    }
+
+    sec.innerHTML = html;
+
+    const tBtn = document.getElementById('bioDrawerToggleBtn');
+    if (tBtn) {
+      tBtn.onclick = function () {
+        if (isMine) {
+          if (!confirm('আপনার ফিঙ্গারপ্রিন্ট লগইন বন্ধ করতে চান?')) return;
+          setSavedBio(null);
+          setupLoginRow();
+          renderDrawerBioControl();
+          alert('✅ আপনার ফিঙ্গারপ্রিন্ট বন্ধ করা হয়েছে।');
+        } else if (isOthers && !cur.isMaster) {
+          alert(`⛔ এই ফোনে "${saved.name || saved.id}"-এর ফিঙ্গারপ্রিন্ট চালু আছে। অন্য কারো ফিঙ্গারপ্রিন্ট পরিবর্তন করা যাবে না (শুধু তিনি নিজে অথবা Master Password দিয়ে পরিবর্তন করা যাবে)।`);
+        } else {
+          registerCurrentUserBio(cur);
+        }
+      };
+    }
+
+    const cBtn = document.getElementById('bioDrawerChangeBtn');
+    if (cBtn) {
+      cBtn.onclick = function () {
+        if (isOthers && !cur.isMaster) return;
+        if (!confirm('সেভ করা ফিঙ্গারপ্রিন্ট মুছে ফেলতে চান?')) return;
+        setSavedBio(null);
+        setupLoginRow();
+        renderDrawerBioControl();
+        alert('✅ ফিঙ্গারপ্রিন্ট মুছে ফেলা হয়েছে। চাইলে এখন নতুন করে অন করতে পারবেন।');
+      };
+    }
+
+    const mBtn = document.getElementById('bioMasterManageBtn');
+    if (mBtn) {
+      mBtn.onclick = function () {
+        try { closeSheetDrawer(); } catch (e) {}
+        openBioMasterModal();
+      };
+    }
+  }
+
+  async function registerCurrentUserBio(cur) {
+    if (!isBioSupported()) {
+      return alert('ফিঙ্গারপ্রিন্ট সেট করতে GitHub (HTTPS) লিংকে ওপেন করুন এবং ফোনে Screen Lock চালু রাখুন।');
+    }
+    if (!cur || !cur.pin || cur.pin.length < 4) {
+      return alert('আপনার লগইন পাসওয়ার্ড/আইডি পাওয়া যায়নি। একবার লগআউট করে আবার লগইন করুন।');
+    }
+    try {
+      const cred = await navigator.credentials.create({
+        publicKey: {
+          challenge: randChallenge(),
+          rp: { name: 'Staff Fund 2026', id: window.location.hostname },
+          user: {
+            id: new TextEncoder().encode('sf_' + cur.ownerKey),
+            name: cur.pin,
+            displayName: cur.name || ('Staff ' + cur.id)
+          },
+          pubKeyCredParams: [{ alg: -7, type: 'public-key' }, { alg: -257, type: 'public-key' }],
+          authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+          timeout: 60000
+        }
+      });
+      if (cred && cred.rawId) {
+        setSavedBio({
+          credId: bufToB64(cred.rawId),
+          pin: cur.pin,
+          ownerKey: cur.ownerKey,
+          id: cur.id,
+          name: cur.name
+        });
+        setupLoginRow();
+        renderDrawerBioControl();
+        alert('✅ ফিঙ্গারপ্রিন্ট সফলভাবে চালু হয়েছে! এখন থেকে লগইন পেজের ফিঙ্গারপ্রিন্ট আইকনে ক্লিক করলেই লগইন হবে।');
+      }
+    } catch (e) {
+      alert('ফিঙ্গারপ্রিন্ট সেট করা বাতিল হয়েছে বা ফোনে বায়োমেট্রিক চালু নেই।');
+    }
+  }
+
+  // ৩. মাস্টার অ্যাডমিনের জন্য সবার ফিঙ্গারপ্রিন্ট অন/অফ কন্ট্রোল মোডাল
+  function ensureBioMasterModal() {
+    if (document.getElementById('bioMasterModal')) return;
+    const m = document.createElement('div');
+    m.id = 'bioMasterModal';
+    m.className = 'modal-backdrop no-print';
+    m.onclick = e => { if (e.target === m) m.classList.remove('open'); };
+    m.innerHTML = `
+      <div class="modal modal-lg">
+        <h3>🛡️ সবার ফিঙ্গারপ্রিন্ট কন্ট্রোল <span class="gemini-badge">MASTER ONLY</span></h3>
+        <p>এখান থেকে Master Admin যেকোনো স্টাফের ফিঙ্গারপ্রিন্ট লগইন ON বা OFF করে দিতে পারবেন (Google Drive-এ সিঙ্ক হবে)।</p>
+        <div id="bioMasterDeviceInfo" style="margin-bottom:10px;"></div>
+        <div id="bioMasterList" style="max-height:48vh;overflow-y:auto;padding-right:2px;"></div>
+        <div class="modal-actions" style="margin-top:10px;">
+          <button type="button" class="btn btn-success" onclick="document.getElementById('bioMasterModal').classList.remove('open')">সম্পন্ন (Done)</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(m);
+  }
+
+  function openBioMasterModal() {
+    ensureBioMasterModal();
+    renderBioMasterList();
+    document.getElementById('bioMasterModal').classList.add('open');
+  }
+
+  function renderBioMasterList() {
+    if (!state.bioDisabledMap || typeof state.bioDisabledMap !== 'object') state.bioDisabledMap = {};
+    const devBox = document.getElementById('bioMasterDeviceInfo');
+    const saved = getSavedBio();
+    if (devBox) {
+      devBox.innerHTML = saved && saved.credId
+        ? `<div class="bio-m-row" style="border-color:#10b981;">
+             <span>📱 এই ফোনে সেট করা আছে: <strong>${esc(saved.name || saved.id)}</strong></span>
+             <button type="button" class="btn btn-danger btn-sm" onclick="window._masterClearLocalBio()">🗑 এই ফোনেরটা মুছুন</button>
+           </div>`
+        : `<div style="font-size:12px;color:var(--muted);">📱 এই ফোনে বর্তমানে কোনো ফিঙ্গারপ্রিন্ট সেভ নেই।</div>`;
+    }
+
+    const listEl = document.getElementById('bioMasterList');
+    if (!listEl) return;
+    const staffs = (state.staffDir || []).filter(s => String(s.id) !== '46' && isStaffActive(s));
+    listEl.innerHTML = staffs.map(s => {
+      const sid = String(s.id);
+      const isOff = !!state.bioDisabledMap[sid];
+      return `
+        <div class="bio-m-row">
+          <div>
+            <strong>${esc(s.name)}</strong>
+            <div style="font-size:11px;color:var(--muted);">ID: ${esc(sid)} • ${esc(s.desig)}</div>
+          </div>
+          <button type="button" class="btn btn-sm ${isOff ? 'btn-danger' : 'btn-success'}" onclick="window._masterToggleStaffBio('${esc(sid)}')">
+            ${isOff ? 'OFF 🔴' : 'ON 🟢'}
+          </button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  window._masterClearLocalBio = function () {
+    setSavedBio(null);
+    setupLoginRow();
+    renderDrawerBioControl();
+    renderBioMasterList();
+  };
+
+  window._masterToggleStaffBio = function (sid) {
+    if (!state.bioDisabledMap || typeof state.bioDisabledMap !== 'object') state.bioDisabledMap = {};
+    if (state.bioDisabledMap[sid]) delete state.bioDisabledMap[sid];
+    else state.bioDisabledMap[sid] = true;
+    if (typeof saveState === 'function') saveState();
+    renderBioMasterList();
+  };
+
+  // ৪. লগইন ও লগআউট ফাংশনের সাথে যুক্ত করা (সঠিক PIN সংরক্ষণ ও UI আপডেট)
+  if (typeof window.unlockAppWithId === 'function' && !window.__bioUnlockWrapped) {
+    window.__bioUnlockWrapped = true;
+    const _origUnlock = window.unlockAppWithId;
+    window.unlockAppWithId = function () {
+      const inp = document.getElementById('appLoginInput');
+      const typedPin = inp ? inp.value.trim() : '';
+      const r = _origUnlock.apply(this, arguments);
+      if (!document.body.classList.contains('app-locked') && typedPin.length >= 4) {
+        try { sessionStorage.setItem(LAST_PIN_KEY, typedPin); } catch (e) {}
+        renderDrawerBioControl();
+      }
       return r;
     };
   }
 
-  renderBioUI();
+  if (typeof window.logoutAppLock === 'function' && !window.__bioLogoutWrapped) {
+    window.__bioLogoutWrapped = true;
+    const _origLogout = window.logoutAppLock;
+    window.logoutAppLock = function () {
+      try { sessionStorage.removeItem(LAST_PIN_KEY); } catch (e) {}
+      const r = _origLogout.apply(this, arguments);
+      setupLoginRow();
+      renderDrawerBioControl();
+      return r;
+    };
+  }
+
+  setupLoginRow();
+  renderDrawerBioControl();
 })();
 </script>
-  
-
   
   
 </body></html>
