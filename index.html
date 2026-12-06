@@ -10819,4 +10819,327 @@ body.night-mode .nbx-row.ex{background: #451a03; border-color: #92400e; color: #
 })();
 </script>
 
+  <!-- ===== Automatic Fund Update Notice (With Due Staff Photo, Name & Amount • Paste before </body>) ===== -->
+<style id="nb-auto-toggle-style">
+  .nb-auto-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    margin: 0 0 12px 0;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #ecfdf5 0%, #f0f9ff 100%);
+    border: 1.5px solid #10b981;
+  }
+  body.night-mode .nb-auto-box {
+    background: linear-gradient(135deg, #064e3b 0%, #1e293b 100%) !important;
+    border-color: #34d399 !important;
+    color: #f8fafc !important;
+  }
+  .nb-auto-info { flex: 1 1 auto; min-width: 0; }
+  .nb-auto-title { font-size: 13px; font-weight: 800; color: #065f46; }
+  body.night-mode .nb-auto-title { color: #6ee7b7 !important; }
+  .nb-auto-sub { font-size: 11.5px; color: #475569; margin-top: 2px; line-height: 1.35; }
+  body.night-mode .nb-auto-sub { color: #cbd5e1 !important; }
+  .nb-auto-btn {
+    border: none;
+    border-radius: 99px;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: inherit;
+    transition: transform 0.15s ease, filter 0.15s ease;
+    color: #ffffff;
+    background: #64748b;
+    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.2);
+  }
+  .nb-auto-btn.on {
+    background: linear-gradient(135deg, #10b981, #059669);
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+  }
+  .nb-auto-btn:hover { filter: brightness(1.07); transform: translateY(-1px); }
+  #noticeBoardModal.auto-mode-on .nb-manual-dim {
+    opacity: 0.48;
+    pointer-events: none;
+  }
+
+  /* নোটিশ বারে ছবিসহ বকেয়া স্টাফ চিপ */
+  #noticeBoardStrip .nb-track {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .nb-due-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    padding: 2px 10px 2px 3px;
+    border-radius: 99px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #ffffff;
+    vertical-align: middle;
+  }
+  .nb-due-avatar {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1.5px solid #fef08a;
+    background: #ffffff;
+    flex-shrink: 0;
+  }
+  .nb-due-fallback {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fbbf24;
+    color: #0f172a;
+    font-size: 11px;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .nb-due-amt {
+    color: #fef08a;
+    font-weight: 800;
+  }
+</style>
+
+<script id="nb-auto-toggle-script">
+(function initAutoFundNotice() {
+  if (window.__nbAutoFundInit) return;
+  window.__nbAutoFundInit = true;
+
+  let lastAutoSig = '';
+
+  function ensureNoticeObj() {
+    if (!state) return null;
+    if (!state.noticeBoard || typeof state.noticeBoard !== 'object') {
+      state.noticeBoard = { text: '', staffIds: [], months: [], speed: 70, autoFund: false };
+    }
+    return state.noticeBoard;
+  }
+
+  function isAutoOn() {
+    const nb = ensureNoticeObj();
+    return !!(nb && nb.autoFund === true);
+  }
+
+  function getStaffPhotoSafe(id) {
+    if (typeof window.getStaffPhotoUrl === 'function') {
+      const u = window.getStaffPhotoUrl(id);
+      if (u) return u;
+    }
+    return (state && state.staffPhotos && state.staffPhotos[String(id ?? '').trim()]) || '';
+  }
+
+  function getLatestMonthKey() {
+    const m = typeof computeMetrics === 'function' ? computeMetrics() : null;
+    if (m && Array.isArray(m.monthlyRows)) {
+      for (let i = m.monthlyRows.length - 1; i >= 0; i--) {
+        if ((m.monthlyRows[i].sub || 0) > 0) return m.monthlyRows[i].key;
+      }
+    }
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+
+  function getDueStaffList(mk) {
+    const activeStaff = (state.staffDir || []).filter(s => String(s.id) !== '46' && isStaffActive(s));
+    const dueList = [];
+    activeStaff.forEach(s => {
+      const sid = String(s.id);
+      const subRow = (state.monthlySub || []).find(r => String(r.id) === sid);
+      const paidSub = (subRow && subRow.monthMap) ? (Number(subRow.monthMap[mk]) || 0) : 0;
+
+      const mc = (state.mcsp || []).find(r => String(r.id) === sid);
+      const expectedSub = mc ? (Number(mc.monthlySub) || 0) : 1000;
+      const totComm = (mc && mc.totalComm !== '' && mc.totalComm != null) ? (Number(mc.totalComm) || 0) : 0;
+      const expectedComm = (mc && mc.hasCommFormula) ? round2(totComm * 0.10) : 0;
+      const loanVal = (mc && mc.hasLoanFormula && typeof calcLoanFormula === 'function') ? calcLoanFormula(mc.totalLoan) : '';
+      const expectedFine = (typeof loanVal === 'number') ? loanVal : 0;
+
+      const oiMonth = (state.otherIncome || []).filter(r => String(r.id) === sid && parseMonthKey(r.month, r.date) === mk);
+      const paidComm = round2(oiMonth.filter(r => r.category === 'ইনসেন্টিভ' || r.category === 'কমিশন').reduce((a, r) => a + (Number(r.amount) || 0), 0));
+      const paidFine = round2(oiMonth.filter(r => r.category === 'লোন জরিমানা').reduce((a, r) => a + (Number(r.amount) || 0), 0));
+
+      const dueSub = Math.max(0, round2(expectedSub - paidSub));
+      const dueComm = Math.max(0, round2(expectedComm - paidComm));
+      const dueFine = Math.max(0, round2(expectedFine - paidFine));
+      const totalDue = round2(dueSub + dueComm + dueFine);
+
+      if (paidSub <= 0 || totalDue > 0) {
+        dueList.push({
+          id: s.id,
+          name: s.name,
+          photo: getStaffPhotoSafe(s.id),
+          totalDue: totalDue > 0 ? totalDue : expectedSub
+        });
+      }
+    });
+    return { totalActive: activeStaff.length, dueList };
+  }
+
+  // ফান্ডের লাইভ আপডেট + ছবিসহ বকেয়া স্টাফদের HTML তৈরি
+  function buildAutoNoticeHtml() {
+    if (typeof computeMetrics !== 'function') return { html: '', sig: '' };
+    const m = computeMetrics();
+    const mk = getLatestMonthKey();
+    const mName = typeof monthKeyToFull === 'function' ? monthKeyToFull(mk) : mk;
+    const { totalActive, dueList } = getDueStaffList(mk);
+
+    const summaryHtml = `<span>📊 লাইভ ফান্ড আপডেট — 💰 মোট আয়: ৳ ${fmtDec(m.totalInc)} • 🧾 মোট ব্যয়: ৳ ${fmtDec(m.totalExp)} • 🏦 বর্তমান স্থিতি: ৳ ${fmtDec(m.netBalance)}</span>`;
+
+    let dueSectionHtml = '';
+    if (dueList.length === 0 && totalActive > 0) {
+      dueSectionHtml = `<span> ★ 🎉 আলহামদুলিল্লাহ! ${esc(mName)} মাসের স্টাফ ফান্ডের শতভাগ (১০০%) কন্ট্রিবিউশন আদায় সম্পন্ন হয়েছে — সকল সহকর্মীকে আন্তরিক ধন্যবাদ!</span>`;
+    } else if (dueList.length > 0) {
+      const chips = dueList.map(d => {
+        const av = d.photo
+          ? `<img class="nb-due-avatar" src="${d.photo}" alt="${esc(d.name)}">`
+          : `<span class="nb-due-fallback">${esc(String(d.name || 'S').charAt(0).toUpperCase())}</span>`;
+        return `<span class="nb-due-chip">${av}<span>${esc(d.name)} (${esc(d.id)})</span><span class="nb-due-amt">বাকি ৳${fmt(d.totalDue)}</span></span>`;
+      }).join('');
+      dueSectionHtml = `<span> ★ ⏳ ${esc(mName)} বকেয়া (${dueList.length} জন):</span> ${chips}`;
+    }
+
+    const html = summaryHtml + dueSectionHtml;
+    const sig = `${m.totalInc}|${m.totalExp}|${m.netBalance}|${mk}|` + dueList.map(d => d.id + ':' + d.totalDue + ':' + (d.photo ? 1 : 0)).join(',');
+    return { html, sig };
+  }
+
+  function applyAutoNoticeStrip(force) {
+    const strip = document.getElementById('noticeBoardStrip');
+    if (!strip) return;
+    const track = strip.querySelector('.nb-track');
+    const view = strip.querySelector('.nb-view');
+    if (!track || !view) return;
+
+    if (!isAutoOn()) {
+      lastAutoSig = '';
+      return;
+    }
+
+    const built = buildAutoNoticeHtml();
+    if (!built.html) return;
+
+    strip.classList.add('show');
+    if (force || lastAutoSig !== built.sig || !track.innerHTML) {
+      lastAutoSig = built.sig;
+      track.innerHTML = built.html;
+      const spd = Number((state.noticeBoard && state.noticeBoard.speed) || 70) || 70;
+      const vw = view.clientWidth || window.innerWidth || 360;
+      const tw = track.scrollWidth || 800;
+      const dur = Math.max(14, Math.round((vw + tw) / spd));
+      track.style.setProperty('--nb-from', vw + 'px');
+      track.style.setProperty('--nb-to', (-tw) + 'px');
+      track.style.setProperty('--nb-dur', dur + 's');
+      track.style.animation = 'none';
+      void track.offsetWidth;
+      track.style.animation = '';
+    }
+  }
+
+  function injectAutoToggleInModal() {
+    const modal = document.getElementById('noticeBoardModal');
+    if (!modal || document.getElementById('nbAutoToggleBox')) return;
+    const inner = modal.querySelector('.modal');
+    const firstP = inner ? inner.querySelector('p') : null;
+    if (!inner || !firstP) return;
+
+    const box = document.createElement('div');
+    box.id = 'nbAutoToggleBox';
+    box.className = 'nb-auto-box';
+    box.innerHTML = `
+      <div class="nb-auto-info">
+        <div class="nb-auto-title">🤖 অটোমেটিক ফান্ড ও বকেয়া নোটিশ (ছবিসহ)</div>
+        <div class="nb-auto-sub" id="nbAutoSubText">চালু করলে ফান্ডের আপডেট এবং যাদের টাকা বাকি তাদের ছবি, নাম ও টাকার পরিমাণ অটোমেটিক স্ক্রল করবে।</div>
+      </div>
+      <button type="button" id="nbAutoToggleBtn" class="nb-auto-btn">OFF ⚪</button>
+    `;
+    firstP.insertAdjacentElement('afterend', box);
+
+    ['nbIds', 'nbStaffPick', 'nbMonths', 'nbText'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('nb-manual-dim');
+    });
+
+    document.getElementById('nbAutoToggleBtn').addEventListener('click', function () {
+      const nb = ensureNoticeObj();
+      if (!nb) return;
+      nb.autoFund = !nb.autoFund;
+      if (typeof saveState === 'function') saveState();
+      syncModalAutoUi();
+
+      const msgEl = document.getElementById('nbMsg');
+      if (msgEl) {
+        msgEl.className = 'nbx-msg ok';
+        msgEl.textContent = nb.autoFund
+          ? '✅ অটোমেটিক নোটিশ চালু হয়েছে! ফান্ডের আপডেট ও ছবিসহ বকেয়া তালিকা স্ক্রল করছে।'
+          : 'ℹ️ অটোমেটিক নোটিশ বন্ধ করা হয়েছে। এখন আগের মতো ম্যানুয়াল নোটিশ ব্যবহার করতে পারবেন।';
+      }
+
+      if (nb.autoFund) {
+        applyAutoNoticeStrip(true);
+      } else {
+        if (typeof renderAll === 'function') renderAll();
+      }
+    });
+  }
+
+  function syncModalAutoUi() {
+    injectAutoToggleInModal();
+    const on = isAutoOn();
+    const modal = document.getElementById('noticeBoardModal');
+    const btn = document.getElementById('nbAutoToggleBtn');
+    const sub = document.getElementById('nbAutoSubText');
+    if (modal) modal.classList.toggle('auto-mode-on', on);
+    if (btn) {
+      btn.classList.toggle('on', on);
+      btn.textContent = on ? 'ON 🟢' : 'OFF ⚪';
+    }
+    if (sub) {
+      sub.textContent = on
+        ? 'চালু আছে — ফান্ডের আপডেট এবং বকেয়া স্টাফদের ছবি, নাম ও টাকা অটোমেটিক স্ক্রল করছে। ম্যানুয়াল করতে OFF করুন।'
+        : 'বন্ধ আছে — এখন আগের মতো ম্যানুয়াল স্টাফ আইডি ও কাস্টম লেখা ব্যবহার করতে পারবেন।';
+    }
+  }
+
+  if (typeof window.openNoticeModal === 'function') {
+    const _origOpen = window.openNoticeModal;
+    window.openNoticeModal = function () {
+      const r = _origOpen.apply(this, arguments);
+      syncModalAutoUi();
+      return r;
+    };
+  }
+
+  if (typeof window.renderAll === 'function') {
+    const _origRenderAll = window.renderAll;
+    window.renderAll = function () {
+      const r = _origRenderAll.apply(this, arguments);
+      if (isAutoOn()) applyAutoNoticeStrip(false);
+      return r;
+    };
+  }
+
+  setInterval(function () {
+    if (isAutoOn()) applyAutoNoticeStrip(false);
+  }, 1500);
+
+  injectAutoToggleInModal();
+  syncModalAutoUi();
+  if (isAutoOn()) applyAutoNoticeStrip(true);
+})();
+</script>
+  
+  
 </body></html>
