@@ -11686,6 +11686,342 @@ body.night-mode .nbx-row.ex{background: #451a03; border-color: #92400e; color: #
   renderDrawerBioControl();
 })();
 </script>
+
+  <style id="v3-custom-fixes-style">
+/* ১. টপবার শিরোনাম এক লাইনে মোটা ও বড় করে */
+.topbar {
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  padding: 10px 12px !important;
+}
+.topbar-title {
+  width: 100% !important;
+  text-align: center !important;
+}
+.topbar-title h1 {
+  font-size: clamp(14.5px, 4.4vw, 21px) !important;
+  font-weight: 900 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  line-height: 1.25 !important;
+  letter-spacing: 0.2px !important;
+}
+.topbar-actions {
+  width: 100% !important;
+  justify-content: center !important;
+  flex-wrap: nowrap !important;
+  gap: 6px !important;
+}
+
+/* ২. v3.0 Ultimate ব্যাজ এবং নিচের বটম ডক সম্পূর্ণ বাদ */
+#v2VerPill,
+#v2BottomDock {
+  display: none !important;
+}
+body {
+  padding-bottom: 12px !important;
+}
+
+/* ৩. শুধু Master Password লগইনে Master Control কার্ড ও Quick Actions দেখাবে */
+body:not(.v3-true-master) #v3PersonalHero,
+body:not(.v3-true-master) #v2DashAnalyticsRoot .v2-quick-actions {
+  display: none !important;
+}
+</style>
+
+<script id="v3-custom-fixes-script">
+(function applyAllScreenshotFixes() {
+  if (window.__v3ScreenshotFixesInit) return;
+  window.__v3ScreenshotFixesInit = true;
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function r2(n) {
+    return Math.round((Number(n) || 0) * 100) / 100;
+  }
+  function fmtN(n) {
+    return typeof fmtDec === 'function' ? fmtDec(r2(n)) : r2(n).toLocaleString('en-IN');
+  }
+
+  /* ১. আসল Master Password লগইন চেক */
+  function isRealMasterLogin() {
+    try {
+      const raw = sessionStorage.getItem('staff_fund_2026_login_session');
+      if (raw) {
+        const u = JSON.parse(raw);
+        return !!(u && (u.id === 'ADMIN' || u.isMaster === true));
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function syncMasterOnlyVisibility() {
+    const master = isRealMasterLogin();
+    document.body.classList.toggle('v3-true-master', master);
+    const hero = document.getElementById('v3PersonalHero');
+    if (hero) hero.style.display = master ? '' : 'none';
+    const qa = document.querySelector('#v2DashAnalyticsRoot .v2-quick-actions');
+    if (qa) qa.style.display = master ? '' : 'none';
+  }
+
+  /* ২. টপবার শিরোনাম এক লাইনে সেট করা ও v3.0 ব্যাজ/বটম ডক সরানো */
+  function fixTopbarAndDock() {
+    const titleEl = document.getElementById('txt-mainTitle');
+    if (titleEl) {
+      titleEl.textContent = 'DMCB স্টাফ ফান্ড ভৈরব বাজার শাখা';
+    }
+    const verPill = document.getElementById('v2VerPill');
+    if (verPill) verPill.remove();
+    const dock = document.getElementById('v2BottomDock');
+    if (dock) dock.remove();
+  }
+
+  /* ৩. M.C.S.P লাইভ প্রিভিউ ফিক্স (১, ২, ৩, ৪ নম্বর অনুযায়ী) */
+  function fixMcspLivePreview() {
+    const strip = document.getElementById('v2McspSummaryStrip');
+    if (!strip || typeof state === 'undefined' || !Array.isArray(state.mcsp)) return;
+
+    let ready = 0;
+    let sumSub = 0;   // ৪: মাসিক কন্ট্রিবিউশন (monthlySub)
+    let sumInc = 0;   // ২: ইনসেন্টিভ / Comm. 10%
+    let sumFine = 0;  // ৩: জরিমানা (Loan Status/Fine)
+    let sumTotal = 0; // ১: মোট সম্ভাব্য পোস্টিং (Total Coll.)
+
+    state.mcsp.forEach(r => {
+      const stInfo = typeof getStaffInfo === 'function' ? getStaffInfo(r.id) : null;
+      if (stInfo && typeof isStaffActive === 'function' && !isStaffActive(stInfo)) return;
+
+      const totCommRaw = (r.totalComm === '' || r.totalComm == null) ? 0 : (Number(r.totalComm) || 0);
+      const comm10 = r.hasCommFormula ? r2(totCommRaw * 0.10) : 0;
+      const loanVal = (r.hasLoanFormula && typeof calcLoanFormula === 'function') ? calcLoanFormula(r.totalLoan) : '';
+      const loanNum = (typeof loanVal === 'number') ? loanVal : 0;
+      const sub = Number(r.monthlySub) || 0;
+      const totColl = r2(comm10 + loanNum + sub);
+
+      if (totColl > 0) ready++;
+      sumSub = r2(sumSub + sub);
+      sumInc = r2(sumInc + comm10);
+      sumFine = r2(sumFine + loanNum);
+      sumTotal = r2(sumTotal + totColl);
+    });
+
+    strip.innerHTML = `
+      <div>🧮 M.C.S.P লাইভ প্রিভিউ:
+        <span class="v2-pill-stat">প্রস্তুত: ${ready} জন</span>
+        <span class="v2-pill-stat">মাসিক কন্ট্রিবিউশন: ৳ ${fmtN(sumSub)}</span>
+        <span class="v2-pill-stat">ইনসেন্টিভ: ৳ ${fmtN(sumInc)}</span>
+        <span class="v2-pill-stat">জরিমানা: ৳ ${fmtN(sumFine)}</span>
+      </div>
+      <span style="font-size:12px;font-weight:800;color:var(--accent);">মোট সম্ভাব্য পোস্টিং: ৳ ${fmtN(sumTotal)}</span>
+    `;
+  }
+
+  /* ৪. মাল্টি-মান্থ বকেয়া ট্র্যাকার ফিক্স (Office 46 বাদ, Nazmul 6944 শুধু Dec 2026 থেকে, M.C.S.P টোটাল যোগ) */
+  function getActiveSubMonths() {
+    const keys = typeof getAllMonthKeys === 'function' ? getAllMonthKeys() : [];
+    return keys.filter(k => {
+      let s = 0;
+      (state.monthlySub || []).forEach(r => { if (r.monthMap) s += Number(r.monthMap[k]) || 0; });
+      return s > 0;
+    });
+  }
+
+  function getStaffPhotoSafe(id) {
+    if (typeof window.getStaffPhotoUrl === 'function') {
+      const u = window.getStaffPhotoUrl(id);
+      if (u) return u;
+    }
+    return (state && state.staffPhotos && state.staffPhotos[String(id ?? '').trim()]) || '';
+  }
+
+  function getStaffPhoneSafe(id) {
+    const raw = (state && state.staffPhones && state.staffPhones[String(id ?? '').trim()]) || '';
+    const d = String(raw).replace(/\D/g, '');
+    if (!d) return '';
+    if (d.startsWith('880')) return d;
+    if (d.startsWith('0')) return '88' + d;
+    return d;
+  }
+
+  window.openV3DueTrackerModal = function () {
+    const activeMonths = getActiveSubMonths();
+    const latestKey = activeMonths[activeMonths.length - 1] || '2026-12';
+
+    // Office (ID: 46) সম্পূর্ণ বাদ
+    const activeStaff = (state.staffDir || []).filter(s =>
+      String(s.id).trim() !== '46' &&
+      (typeof isStaffActive !== 'function' || isStaffActive(s))
+    );
+
+    const dueList = [];
+
+    activeStaff.forEach(s => {
+      const sid = String(s.id).trim();
+      const subRow = (state.monthlySub || []).find(r => String(r.id).trim() === sid);
+      const mc = (state.mcsp || []).find(r => String(r.id).trim() === sid);
+
+      // Nazmul Hasan (6944)-এর হিসাব 2026-12 থেকে শুরু হবে
+      const staffMonths = (sid === '6944')
+        ? activeMonths.filter(k => k >= '2026-12')
+        : activeMonths;
+
+      const unpaidMonths = [];
+      let totalDueAmt = 0;
+
+      // সাধারণ মাসিক কন্ট্রিবিউশন রেট
+      const paidVals = staffMonths
+        .map(k => (subRow && subRow.monthMap) ? (Number(subRow.monthMap[k]) || 0) : 0)
+        .filter(v => v > 0);
+      const fallbackSubRate = mc && Number(mc.monthlySub) > 0
+        ? Number(mc.monthlySub)
+        : (paidVals.length ? paidVals[paidVals.length - 1] : 1000);
+
+      staffMonths.forEach(k => {
+        const paidSub = (subRow && subRow.monthMap) ? (Number(subRow.monthMap[k]) || 0) : 0;
+
+        if (k === latestKey) {
+          // চলতি মাসের জন্য M.C.S.P-এর মাসিক কন্ট্রিবিউশন + লোন জরিমানা + ১০% কমিশন যোগ করে হিসাব
+          const expSub = mc ? (Number(mc.monthlySub) || 0) : 0;
+          const totCommRaw = (mc && mc.totalComm !== '' && mc.totalComm != null) ? (Number(mc.totalComm) || 0) : 0;
+          const expComm = (mc && mc.hasCommFormula) ? r2(totCommRaw * 0.10) : 0;
+          const loanVal = (mc && mc.hasLoanFormula && typeof calcLoanFormula === 'function') ? calcLoanFormula(mc.totalLoan) : '';
+          const expFine = (typeof loanVal === 'number') ? loanVal : 0;
+
+          const oiMonth = (state.otherIncome || []).filter(r =>
+            String(r.id).trim() === sid &&
+            (typeof parseMonthKey === 'function' ? parseMonthKey(r.month, r.date) === k : false)
+          );
+          const paidComm = r2(oiMonth.filter(r => r.category === 'ইনসেন্টিভ' || r.category === 'কমিশন').reduce((a, r) => a + (Number(r.amount) || 0), 0));
+          const paidFine = r2(oiMonth.filter(r => r.category === 'লোন জরিমানা').reduce((a, r) => a + (Number(r.amount) || 0), 0));
+
+          const dueSub = Math.max(0, r2(expSub - paidSub));
+          const dueComm = Math.max(0, r2(expComm - paidComm));
+          const dueFine = Math.max(0, r2(expFine - paidFine));
+          const dueMonthTotal = r2(dueSub + dueComm + dueFine);
+
+          // যদি সাবস্ক্রিপশন বকেয়া থাকে বা M.C.S.P-তে বকেয়া থাকে
+          if (paidSub <= 0 || dueMonthTotal > 0) {
+            unpaidMonths.push(k);
+            totalDueAmt = r2(totalDueAmt + dueMonthTotal);
+          }
+        } else {
+          // আগের সক্রিয় মাসগুলোতে বকেয়া থাকলে
+          if (paidSub <= 0) {
+            unpaidMonths.push(k);
+            totalDueAmt = r2(totalDueAmt + fallbackSubRate);
+          }
+        }
+      });
+
+      if (unpaidMonths.length > 0) {
+        dueList.push({ staff: s, unpaid: unpaidMonths, totalDue: totalDueAmt });
+      }
+    });
+
+    const rowsHtml = dueList.length ? dueList.map((d, i) => {
+      const phone = getStaffPhoneSafe(d.staff.id);
+      const photo = getStaffPhotoSafe(d.staff.id);
+      const monthNames = d.unpaid.map(k => typeof monthKeyToShort === 'function' ? monthKeyToShort(k) : k);
+      const msg = `আসসালামু আলাইকুম ${d.staff.name} (ID: ${d.staff.id}),\nDMCB স্টাফ ফান্ড ভৈরব বাজার শাখার আপনার ${monthNames.join(', ')} মাসের মোট বকেয়া ৳${fmtN(d.totalDue)} (মাসিক কন্ট্রিবিউশন/ইনসেন্টিভ/জরিমানাসহ)। অনুগ্রহ করে পরিশোধ করার অনুরোধ করা হলো।\n— স্টাফ ফান্ড ২০২৬`;
+
+      return `
+        <tr>
+          <td class="center">${i + 1}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:7px;">
+              ${photo ? `<img class="staff-avatar-img" src="${photo}" alt="">` : ''}
+              <div>
+                <strong>${esc(d.staff.name)}</strong>
+                <div style="font-size:11px;color:var(--muted);">ID: ${esc(d.staff.id)} • ${esc(d.staff.desig || d.staff.designation || '')}</div>
+              </div>
+            </div>
+          </td>
+          <td>${monthNames.map(mn => `<span class="v3-month-chip">${esc(mn)}</span>`).join('')}</td>
+          <td class="num"><strong style="color:var(--danger);">৳ ${fmtN(d.totalDue)}</strong></td>
+          <td class="center">
+            <a class="btn btn-success btn-sm" target="_blank" rel="noopener noreferrer" href="https://wa.me/${phone}?text=${encodeURIComponent(msg)}" style="text-decoration:none;white-space:nowrap;">💬 WhatsApp</a>
+          </td>
+        </tr>`;
+    }).join('') : `<tr><td colspan="5" class="center" style="padding:18px;font-weight:700;color:var(--accent);">🎉 কোনো স্টাফের বকেয়া নেই।</td></tr>`;
+
+    const allText = dueList.map((d, i) => `${i + 1}. ${d.staff.name} (${d.staff.id}) — বকেয়া: ${d.unpaid.map(k => typeof monthKeyToShort === 'function' ? monthKeyToShort(k) : k).join(', ')} (৳${fmtN(d.totalDue)})`).join('\n');
+
+    let bg = document.getElementById('v3DueTrackerModal');
+    if (!bg) {
+      bg = document.createElement('div');
+      bg.id = 'v3DueTrackerModal';
+      bg.className = 'v3-modal-backdrop no-print';
+      bg.onclick = function () { bg.classList.remove('open'); };
+      bg.innerHTML = `<div class="v3-modal" onclick="event.stopPropagation()"></div>`;
+      document.body.appendChild(bg);
+    }
+    bg.querySelector('.v3-modal').innerHTML = `
+      <div class="v3-modal-head">
+        <h3>📲 মাল্টি-মান্থ বকেয়া ট্র্যাকার ও WhatsApp রিমাইন্ডার</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('v3DueTrackerModal').classList.remove('open')">✕</button>
+      </div>
+      <div class="v2-summary-strip">
+        <span>সক্রিয় মাস: <strong>${activeMonths.length}টি</strong> • বকেয়া আছে: <strong style="color:var(--danger);">${dueList.length} জন স্টাফ</strong></span>
+        ${dueList.length ? `<button type="button" class="btn btn-outline btn-sm" id="v3CopyDueListBtn">📋 পুরো তালিকা কপি</button>` : ''}
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="center">SL</th>
+              <th>স্টাফ</th>
+              <th>বকেয়া মাসসমূহ</th>
+              <th class="num">মোট বকেয়া (M.C.S.P)</th>
+              <th class="center">রিমাইন্ডার</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+    `;
+    bg.classList.add('open');
+    const cp = document.getElementById('v3CopyDueListBtn');
+    if (cp) {
+      cp.onclick = function () {
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText('DMCB স্টাফ ফান্ড ২০২৬ — বকেয়া তালিকা:\n' + allText).then(() => {
+            cp.textContent = '✅ কপি হয়েছে!';
+            setTimeout(() => cp.textContent = '📋 পুরো তালিকা কপি', 1600);
+          });
+        }
+      };
+    }
+  };
+
+  /* সব ফিক্স একসাথে রান ও রেন্ডার হুক */
+  function runAllFixes() {
+    fixTopbarAndDock();
+    syncMasterOnlyVisibility();
+    fixMcspLivePreview();
+  }
+
+  ['renderAll', 'renderMcsp', 'unlockAppWithId', 'logoutAppLock'].forEach(fnName => {
+    if (typeof window[fnName] === 'function' && !window['__v3FixWrap_' + fnName]) {
+      window['__v3FixWrap_' + fnName] = true;
+      const orig = window[fnName];
+      window[fnName] = function () {
+        const res = orig.apply(this, arguments);
+        setTimeout(runAllFixes, 30);
+        return res;
+      };
+    }
+  });
+
+  setTimeout(runAllFixes, 280);
+  setTimeout(runAllFixes, 900);
+})();
+</script>
   
   
 </body></html>
