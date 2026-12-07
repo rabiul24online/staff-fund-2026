@@ -11687,7 +11687,19 @@ body.night-mode .nbx-row.ex{background: #451a03; border-color: #92400e; color: #
 })();
 </script>
 
-  <style id="v3-custom-fixes-style">
+<style id="sf-major-allinone-style">
+/* =========================================================
+   STAFF FUND 2026 — ALL-IN-ONE MAJOR UPGRADE (CLEAN & UNIFIED)
+   ========================================================= */
+:root {
+  --v2-radius: 14px;
+  --v2-shadow-lg: 0 10px 28px rgba(15, 23, 42, 0.08);
+  --v2-shadow-hover: 0 14px 32px rgba(15, 76, 92, 0.14);
+}
+body {
+  padding-bottom: 16px !important;
+  -webkit-font-smoothing: antialiased;
+}
 /* ১. টপবার শিরোনাম এক লাইনে মোটা ও বড় করে */
 .topbar {
   flex-direction: column !important;
@@ -11695,6 +11707,7 @@ body.night-mode .nbx-row.ex{background: #451a03; border-color: #92400e; color: #
   justify-content: center !important;
   gap: 8px !important;
   padding: 10px 12px !important;
+  box-shadow: 0 4px 18px rgba(9, 50, 61, 0.22) !important;
 }
 .topbar-title {
   width: 100% !important;
@@ -11715,41 +11728,274 @@ body.night-mode .nbx-row.ex{background: #451a03; border-color: #92400e; color: #
   flex-wrap: nowrap !important;
   gap: 6px !important;
 }
-
-/* ২. v3.0 Ultimate ব্যাজ এবং নিচের বটম ডক সম্পূর্ণ বাদ */
-#v2VerPill,
-#v2BottomDock {
-  display: none !important;
+.sheet-header, .card, .kpi-card {
+  border-radius: var(--v2-radius) !important;
+  box-shadow: var(--v2-shadow-lg) !important;
 }
-body {
-  padding-bottom: 12px !important;
+.card:hover { box-shadow: var(--v2-shadow-hover) !important; }
+.table-wrap {
+  border-radius: 11px !important;
+  max-height: 68vh;
+  overflow: auto;
+}
+.table-wrap thead th {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12);
 }
 
-/* ৩. শুধু Master Password লগইনে Master Control কার্ড ও Quick Actions দেখাবে */
+/* কুইক সার্চ ও বাংলা/ইংরেজি সংখ্যা সুইচ */
+.v2-search-trigger, .v3-num-btn {
+  background: rgba(255, 255, 255, 0.18) !important;
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
+  color: #ffffff !important;
+  border-radius: 99px !important;
+  padding: 5px 10px !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+.v2-search-trigger:hover { background: rgba(255, 255, 255, 0.3) !important; }
+.v3-num-btn.bn-on {
+  background: #f59e0b !important;
+  border-color: #fde68a !important;
+  color: #0f172a !important;
+}
+.v2-kbd {
+  font-size: 10px;
+  background: rgba(0, 0, 0, 0.25);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-family: ui-monospace, monospace;
+}
+@media (max-width: 600px) {
+  .v2-kbd, .v2-search-txt { display: none; }
+}
+
+/* শুধু Master Password-এ শো করবে */
 body:not(.v3-true-master) #v3PersonalHero,
 body:not(.v3-true-master) #v2DashAnalyticsRoot .v2-quick-actions {
   display: none !important;
 }
+
+/* Command Palette Modal */
+#v2CommandModal {
+  position: fixed;
+  inset: 0;
+  z-index: 4800;
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(4px);
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 64px 14px 20px;
+}
+#v2CommandModal.open { display: flex; }
+.v2-cmd-box {
+  width: 100%;
+  max-width: 540px;
+  background: var(--card, #fff);
+  color: var(--text, #0f172a);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--border, #cbd5e1);
+  overflow: hidden;
+  animation: v2SlideDown 0.18s ease;
+}
+@keyframes v2SlideDown {
+  from { opacity: 0; transform: translateY(-12px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.v2-cmd-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-light, #e2e8f0);
+}
+.v2-cmd-head input {
+  flex: 1;
+  border: none !important;
+  outline: none !important;
+  background: transparent !important;
+  font-size: 15px !important;
+  font-weight: 600;
+  color: var(--text, #0f172a) !important;
+  -webkit-text-fill-color: var(--text, #0f172a) !important;
+  min-height: 30px !important;
+}
+body.night-mode .v2-cmd-head input { color: #f8fafc !important; -webkit-text-fill-color: #f8fafc !important; }
+.v2-cmd-list { max-height: 380px; overflow-y: auto; padding: 8px; }
+.v2-cmd-group { font-size: 11px; font-weight: 800; color: var(--muted, #64748b); text-transform: uppercase; padding: 6px 10px 4px; }
+.v2-cmd-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 9px; cursor: pointer; }
+.v2-cmd-item:hover { background: var(--primary-light, #e6f2f5); }
+body.night-mode .v2-cmd-item:hover { background: #1e293b; }
+.v2-cmd-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.v2-cmd-title { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v2-cmd-sub { font-size: 11px; color: var(--muted, #64748b); }
+.v2-cmd-tag { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--primary-light, #e6f2f5); color: var(--primary-dark, #09323d); flex-shrink: 0; }
+body.night-mode .v2-cmd-tag { background: #0c4a6e; color: #e0f2fe; }
+
+/* Master Control Hero Card */
+.v3-hero-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  margin-bottom: 14px;
+  background: linear-gradient(135deg, #0f4c5c 0%, #146c53 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 24px rgba(15, 76, 92, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+body.night-mode .v3-hero-card { background: linear-gradient(135deg, #0f172a 0%, #064e3b 100%); border-color: #10b981; }
+.v3-hero-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.v3-hero-avatar { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2.5px solid #6ee7b7; background: #ffffff; flex-shrink: 0; }
+.v3-hero-name { font-size: 15px; font-weight: 800; line-height: 1.25; }
+.v3-hero-meta { font-size: 12px; opacity: 0.9; margin-top: 2px; }
+.v3-hero-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.v3-hero-btn {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  border-radius: 8px;
+  padding: 7px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  transition: 0.15s ease;
+}
+.v3-hero-btn:hover { background: #ffffff; color: #0f4c5c; }
+
+/* Dashboard Analytics & Charts */
+.v2-analytics-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px; margin-bottom: 16px; }
+@media (max-width: 900px) { .v2-analytics-grid { grid-template-columns: 1fr; } }
+.v2-chart-wrap { width: 100%; overflow-x: auto; padding-top: 4px; }
+.v2-chart-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11.5px; font-weight: 700; margin-bottom: 8px; }
+.v2-legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: middle; }
+.v2-bar-row { margin-bottom: 10px; }
+.v2-bar-meta { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+.v2-bar-track { height: 9px; border-radius: 99px; background: var(--border-light, #e2e8f0); overflow: hidden; }
+body.night-mode .v2-bar-track { background: #1e293b; }
+.v2-bar-fill { height: 100%; border-radius: 99px; transition: width 0.7s ease; }
+.v2-insight-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.v2-insight-card { background: var(--card, #fff); border: 1px solid var(--border-light, #e2e8f0); border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; gap: 11px; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05); }
+body.night-mode .v2-insight-card { background: #111827; border-color: #334155; }
+.v2-insight-ico { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 19px; flex-shrink: 0; background: var(--primary-light, #e6f2f5); }
+body.night-mode .v2-insight-ico { background: #1e293b; }
+.v2-insight-lbl { font-size: 11px; color: var(--muted); font-weight: 700; }
+.v2-insight-val { font-size: 14.5px; font-weight: 800; color: var(--text); margin-top: 2px; }
+.v2-quick-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.v2-qa-btn { border: 1px solid var(--border, #cbd5e1); background: var(--card, #fff); color: var(--primary-dark, #09323d); border-radius: 99px; padding: 6px 13px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-family: inherit; transition: 0.15s ease; }
+.v2-qa-btn:hover { background: var(--primary, #0f4c5c); color: #ffffff; border-color: var(--primary, #0f4c5c); }
+body.night-mode .v2-qa-btn { background: #1e293b; color: #e0f2fe; border-color: #475569; }
+
+/* Per-Sheet Utility Bars, Chips & Badges */
+.v2-chips-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.v2-amt-chip { border: 1px solid var(--primary, #0f4c5c); background: var(--primary-light, #e6f2f5); color: var(--primary-dark, #09323d); border-radius: 99px; padding: 3px 10px; font-size: 11.5px; font-weight: 800; cursor: pointer; font-family: inherit; }
+.v2-amt-chip:hover { background: var(--primary, #0f4c5c); color: #ffffff; }
+body.night-mode .v2-amt-chip { background: #1e293b; color: #38bdf8; border-color: #38bdf8; }
+.v2-summary-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 10px; background: linear-gradient(135deg, var(--primary-light, #e6f2f5) 0%, #ffffff 100%); border: 1px solid var(--border, #cbd5e1); margin-bottom: 12px; font-size: 12.5px; font-weight: 700; }
+body.night-mode .v2-summary-strip { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-color: #334155; color: #f8fafc; }
+.v2-pill-stat { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 99px; background: rgba(15, 76, 92, 0.1); color: var(--primary-dark, #09323d); font-size: 12px; font-weight: 800; margin: 2px; }
+body.night-mode .v2-pill-stat { background: rgba(56, 189, 248, 0.15); color: #e0f2fe; }
+.v2-sub-paid { background: rgba(16, 185, 129, 0.12) !important; color: #065f46 !important; font-weight: 700; }
+.v2-sub-due { background: rgba(239, 68, 68, 0.11) !important; color: #991b1b !important; font-weight: 700; }
+body.night-mode .v2-sub-paid { background: rgba(16, 185, 129, 0.18) !important; color: #6ee7b7 !important; }
+body.night-mode .v2-sub-due { background: rgba(239, 68, 68, 0.2) !important; color: #fca5a5 !important; }
+.v2-stmt-health { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 14px; border-radius: 10px; background: linear-gradient(135deg, #ecfdf5 0%, #f0f9ff 100%); border: 1px solid #a7f3d0; margin-bottom: 14px; }
+body.night-mode .v2-stmt-health { background: linear-gradient(135deg, #064e3b 0%, #1e293b 100%); border-color: #10b981; }
+.v2-ledger-spark-box { background: var(--card, #fff); border: 1px solid var(--border-light, #e2e8f0); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; box-shadow: var(--v2-shadow-lg); }
+body.night-mode .v2-ledger-spark-box { background: #111827; border-color: #334155; }
+
+/* Modals & Digital Receipt */
+.v3-modal-backdrop { position: fixed; inset: 0; z-index: 5200; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 14px; }
+.v3-modal-backdrop.open { display: flex; }
+.v3-modal { width: 100%; max-width: 780px; max-height: 90vh; overflow-y: auto; background: var(--card, #ffffff); color: var(--text, #0f172a); border-radius: 16px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.38); border: 1px solid var(--border, #cbd5e1); padding: 18px 20px; animation: v2SlideDown 0.18s ease; }
+.v3-modal.narrow { max-width: 460px; }
+body.night-mode .v3-modal { background: #111827 !important; color: #f8fafc !important; border-color: #334155 !important; }
+.v3-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 10px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-light, #e6f2f5); }
+body.night-mode .v3-modal-head { border-bottom-color: #334155; }
+.v3-modal-head h3 { font-size: 16px; font-weight: 800; color: var(--primary-dark, #09323d); margin: 0; }
+body.night-mode .v3-modal-head h3 { color: #38bdf8 !important; }
+
+.v3-receipt-paper { background: #ffffff; color: #0f172a; border: 2px solid #0f4c5c; border-radius: 12px; padding: 18px; position: relative; overflow: hidden; }
+.v3-receipt-paper::before { content: "PAID / VERIFIED"; position: absolute; top: 52%; left: 50%; transform: translate(-50%, -50%) rotate(-24deg); font-size: 34px; font-weight: 900; color: rgba(16, 185, 129, 0.08); pointer-events: none; white-space: nowrap; }
+.v3-rcpt-top { display: flex; align-items: center; gap: 12px; border-bottom: 2px dashed #cbd5e1; padding-bottom: 12px; margin-bottom: 12px; }
+.v3-rcpt-top img { width: 46px; height: 46px; border-radius: 10px; object-fit: cover; }
+.v3-rcpt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; font-size: 12.5px; margin-bottom: 14px; }
+.v3-rcpt-row span { color: #64748b; display: block; font-size: 11px; font-weight: 600; }
+.v3-rcpt-row strong { color: #0f172a; font-size: 13px; }
+.v3-rcpt-amt-box { background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); border: 1.5px solid #10b981; border-radius: 10px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.v3-rcpt-amt-val { font-size: 22px; font-weight: 900; color: #065f46; }
+.v3-rcpt-btn { background: #e0f2fe !important; color: #0369a1 !important; border: 1px solid #7dd3fc !important; padding: 2px 7px !important; font-size: 11px !important; border-radius: 6px !important; cursor: pointer; font-weight: 800; margin-left: 4px; }
+.v3-rcpt-btn:hover { background: #0284c7 !important; color: #ffffff !important; }
+.v3-month-chip { display: inline-block; padding: 2px 7px; margin: 2px; border-radius: 99px; font-size: 10.5px; font-weight: 700; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+body.night-mode .v3-month-chip { background: #7f1d1d; color: #fecaca; border-color: #ef4444; }
+.v3-seg-bar { display: inline-flex; background: var(--border-light, #e2e8f0); padding: 3px; border-radius: 9px; gap: 4px; margin-bottom: 12px; }
+body.night-mode .v3-seg-bar { background: #1e293b; }
+.v3-seg-btn { border: none; background: transparent; padding: 6px 12px; border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer; color: var(--muted, #475569); font-family: inherit; }
+.v3-seg-btn.active { background: var(--primary, #0f4c5c); color: #ffffff; }
+.app-config-panel .cfg-v3-audit { background: linear-gradient(145deg, #475569, #1e293b) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 3px 0 #0f172a !important; }
+.app-config-panel .cfg-v3-lock { background: linear-gradient(145deg, #d97706, #92400e) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 3px 0 #78350f !important; }
+
+#v3PrintContainer { display: none; }
+@media print {
+  #v2CommandModal, .v3-modal-backdrop, .v2-no-print { display: none !important; }
+  .table-wrap { max-height: none !important; overflow: visible !important; }
+  body.v3-printing-modal > *:not(#v3PrintContainer) { display: none !important; }
+  body.v3-printing-modal #v3PrintContainer { display: block !important; position: static !important; padding: 0 !important; margin: 0 !important; background: #ffffff !important; color: #000000 !important; }
+}
 </style>
 
-<script id="v3-custom-fixes-script">
-(function applyAllScreenshotFixes() {
-  if (window.__v3ScreenshotFixesInit) return;
-  window.__v3ScreenshotFixesInit = true;
+<script id="sf-major-allinone-script">
+(function initStaffFundMajorAllInOne() {
+  if (window.__sfMajorAllInOneInit) return;
+  window.__sfMajorAllInOneInit = true;
+
+  const AUDIT_KEY = 'sf_2026_v3_audit_trail';
+  const AUTOLOCK_KEY = 'sf_2026_v3_autolock_min';
+  const NUM_MODE_KEY = 'sf_2026_v3_bn_numerals';
+  const LOGO_URL = 'https://raw.githubusercontent.com/rabiul24online/staff-fund-2026/main/image_b2b18c77_11zon.png';
+  const EN_TO_BN = { '0':'০','1':'১','2':'২','3':'৩','4':'৪','5':'৫','6':'৬','7':'৭','8':'৮','9':'৯' };
+  const BN_TO_EN = { '০':'0','১':'1','২':'2','৩':'3','৪':'4','৫':'5','৬':'6','৭':'7','৮':'8','৯':'9' };
 
   function esc(s) {
-    return String(s == null ? '' : s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
-  function r2(n) {
-    return Math.round((Number(n) || 0) * 100) / 100;
-  }
+  function r2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+  function toBnDigits(s) { return String(s).replace(/[0-9]/g, d => EN_TO_BN[d] || d); }
+  function toEnDigits(s) { return String(s).replace(/[০-৯]/g, d => BN_TO_EN[d] || d); }
+  function isBnNumerals() { try { return localStorage.getItem(NUM_MODE_KEY) === '1'; } catch (e) { return false; } }
   function fmtN(n) {
-    return typeof fmtDec === 'function' ? fmtDec(r2(n)) : r2(n).toLocaleString('en-IN');
+    const s = typeof fmtDec === 'function' ? fmtDec(r2(n)) : r2(n).toLocaleString('en-IN');
+    return isBnNumerals() ? toBnDigits(s) : s;
   }
-
-  /* ১. আসল Master Password লগইন চেক */
+  function getPhoto(id) {
+    if (typeof window.getStaffPhotoUrl === 'function') {
+      const u = window.getStaffPhotoUrl(id);
+      if (u) return u;
+    }
+    return (typeof state !== 'undefined' && state.staffPhotos && state.staffPhotos[String(id ?? '').trim()]) || '';
+  }
+  function getPhone(id) {
+    const raw = (typeof state !== 'undefined' && state.staffPhones && state.staffPhones[String(id ?? '').trim()]) || '';
+    const d = String(raw).replace(/\D/g, '');
+    if (!d) return '';
+    if (d.startsWith('880')) return d;
+    if (d.startsWith('0')) return '88' + d;
+    return d;
+  }
   function isRealMasterLogin() {
     try {
       const raw = sessionStorage.getItem('staff_fund_2026_login_session');
@@ -11760,57 +12006,651 @@ body:not(.v3-true-master) #v2DashAnalyticsRoot .v2-quick-actions {
     } catch (e) {}
     return false;
   }
+  function ensureModal(id, narrow) {
+    let bg = document.getElementById(id);
+    if (!bg) {
+      bg = document.createElement('div');
+      bg.id = id;
+      bg.className = 'v3-modal-backdrop no-print';
+      bg.onclick = function () { bg.classList.remove('open'); };
+      bg.innerHTML = `<div class="v3-modal ${narrow ? 'narrow' : ''}" onclick="event.stopPropagation()"></div>`;
+      document.body.appendChild(bg);
+    }
+    return bg;
+  }
+  function printHtmlFragment(htmlFragment) {
+    let pc = document.getElementById('v3PrintContainer');
+    if (!pc) {
+      pc = document.createElement('div');
+      pc.id = 'v3PrintContainer';
+      document.body.appendChild(pc);
+    }
+    pc.innerHTML = htmlFragment;
+    document.body.classList.add('v3-printing-modal');
+    setTimeout(() => {
+      window.print();
+      setTimeout(() => document.body.classList.remove('v3-printing-modal'), 400);
+    }, 80);
+  }
+  window.v3PrintHtmlFragment = printHtmlFragment;
 
-  function syncMasterOnlyVisibility() {
+  /* 1. টপবার শিরোনাম, কুইক সার্চ (Ctrl+K) ও বাংলা/ইংরেজি সংখ্যা সুইচ */
+  function setupTopbar() {
+    const titleEl = document.getElementById('txt-mainTitle');
+    if (titleEl) titleEl.textContent = 'DMCB স্টাফ ফান্ড ভৈরব বাজার শাখা';
+
+    const actions = document.querySelector('.topbar-actions');
+    if (actions && !document.getElementById('v2SearchBtn')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'v2SearchBtn';
+      btn.className = 'v2-search-trigger no-print';
+      btn.title = 'যেকোনো স্টাফ বা শিট খুঁজুন (Ctrl+K)';
+      btn.innerHTML = '<span>🔍</span><span class="v2-search-txt">কুইক সার্চ</span><span class="v2-kbd">Ctrl+K</span>';
+      btn.onclick = openV2CommandModal;
+      actions.insertBefore(btn, actions.firstChild);
+    }
+    if (actions && !document.getElementById('v3NumToggleBtn')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'v3NumToggleBtn';
+      btn.className = 'btn v3-num-btn no-print';
+      btn.title = 'বাংলা ও ইংরেজি সংখ্যা পরিবর্তন করুন';
+      btn.onclick = toggleBnNumerals;
+      const sb = document.getElementById('v2SearchBtn');
+      if (sb && sb.nextSibling) actions.insertBefore(btn, sb.nextSibling);
+      else actions.insertBefore(btn, actions.firstChild);
+      updateNumBtnLabel();
+    }
+    if (!document.getElementById('v2CommandModal')) {
+      const modal = document.createElement('div');
+      modal.id = 'v2CommandModal';
+      modal.className = 'no-print';
+      modal.innerHTML = `
+        <div class="v2-cmd-box" onclick="event.stopPropagation()">
+          <div class="v2-cmd-head">
+            <span style="font-size:18px;">🔍</span>
+            <input type="text" id="v2CmdInput" placeholder="স্টাফের নাম, আইডি, পদবী বা শিটের নাম লিখুন..." autocomplete="off">
+            <button type="button" class="btn btn-outline btn-sm" onclick="closeV2CommandModal()">✕</button>
+          </div>
+          <div class="v2-cmd-list" id="v2CmdResults"></div>
+        </div>`;
+      modal.onclick = closeV2CommandModal;
+      document.body.appendChild(modal);
+      document.getElementById('v2CmdInput').addEventListener('input', renderV2CommandResults);
+      document.addEventListener('keydown', function (e) {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          if (document.body.classList.contains('app-locked')) return;
+          e.preventDefault();
+          openV2CommandModal();
+        } else if (e.key === 'Escape') closeV2CommandModal();
+      });
+    }
+  }
+  function updateNumBtnLabel() {
+    const btn = document.getElementById('v3NumToggleBtn');
+    if (!btn) return;
+    const bn = isBnNumerals();
+    btn.classList.toggle('bn-on', bn);
+    btn.textContent = bn ? '১২৩ বাংলা' : '123 EN';
+  }
+  function applyNumeralConversion() {
+    const bn = isBnNumerals();
+    const root = document.querySelector('.main');
+    if (!root) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        const p = node.parentElement;
+        if (!p || ['SCRIPT','STYLE','INPUT','TEXTAREA','SELECT','OPTION'].includes(p.tagName)) return NodeFilter.FILTER_REJECT;
+        return /[0-9০-৯]/.test(node.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      }
+    });
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(n => { n.nodeValue = bn ? toBnDigits(n.nodeValue) : toEnDigits(n.nodeValue); });
+  }
+  window.toggleBnNumerals = function () {
+    try { localStorage.setItem(NUM_MODE_KEY, isBnNumerals() ? '0' : '1'); } catch (e) {}
+    updateNumBtnLabel();
+    if (typeof renderAll === 'function') renderAll();
+    else applyNumeralConversion();
+  };
+  window.openV2CommandModal = function () {
+    const m = document.getElementById('v2CommandModal');
+    const inp = document.getElementById('v2CmdInput');
+    if (!m || !inp) return;
+    m.classList.add('open');
+    inp.value = '';
+    renderV2CommandResults();
+    setTimeout(() => inp.focus(), 40);
+  };
+  window.closeV2CommandModal = function () {
+    const m = document.getElementById('v2CommandModal');
+    if (m) m.classList.remove('open');
+  };
+  window.v2JumpToStaffStatement = function (staffId) {
+    closeV2CommandModal();
+    if (typeof switchTabByName === 'function') switchTabByName('staffStmt');
+    const idInp = document.getElementById('stmt-staff-id');
+    const sel = document.getElementById('stmt-staff-select');
+    if (idInp) idInp.value = String(staffId);
+    if (sel) sel.value = String(staffId);
+    if (typeof renderStaffStatement === 'function') renderStaffStatement();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  function renderV2CommandResults() {
+    const box = document.getElementById('v2CmdResults');
+    const q = (document.getElementById('v2CmdInput')?.value || '').trim().toLowerCase();
+    if (!box) return;
+    const sheets = [
+      { id: 'dashboard', ico: '📊', name: 'Dashboard & Summary', sub: 'সার্বিক আয়-ব্যয় ও অ্যানালিটিক্স' },
+      { id: 'dataEntry', ico: '📝', name: 'Data Entry', sub: 'নতুন পোস্টিং ও এন্ট্রি লগ' },
+      { id: 'fundLedger', ico: '📒', name: 'Fund Balance & Monthly Ledger', sub: 'মাসিক ফান্ড লেজার ও স্থিতি' },
+      { id: 'staffDir', ico: '👥', name: 'Staff Search & Directory', sub: 'সকল স্টাফ তালিকা ও প্রোফাইল' },
+      { id: 'staffStmt', ico: '📄', name: 'Staff Statement', sub: 'একক স্টাফের পূর্ণাঙ্গ হিসাব বিবরণী' },
+      { id: 'monthlySub', ico: '💳', name: 'Monthly Subscription', sub: 'মাসিক কন্ট্রিবিউশন শিট' },
+      { id: 'otherInc', ico: '💰', name: 'Other Income', sub: 'ইনসেন্টিভ, কমিশন ও জরিমানা' },
+      { id: 'expenseReg', ico: '🧾', name: 'Expense Register', sub: 'খরচের খাত ও রেজিস্টার' },
+      { id: 'mcsp', ico: '🧮', name: 'M. C. S. P', sub: 'মাসিক অটো ক্যালকুলেশন ও পোস্টিং' }
+    ];
+    const matchedSheets = sheets.filter(s => !q || s.name.toLowerCase().includes(q) || s.sub.toLowerCase().includes(q));
+    const staffs = (typeof state !== 'undefined' && Array.isArray(state.staffDir)) ? state.staffDir : [];
+    const matchedStaff = staffs.filter(s => !q || String(s.id).toLowerCase().includes(q) || String(s.name || '').toLowerCase().includes(q) || String(s.desig || s.designation || '').toLowerCase().includes(q)).slice(0, q ? 12 : 6);
+    let html = '';
+    if (matchedStaff.length) {
+      html += `<div class="v2-cmd-group">👥 স্টাফ (ক্লিক করলে সরাসরি স্টেটমেন্ট খুলবে)</div>`;
+      matchedStaff.forEach(s => {
+        const t = typeof getStaffTotals === 'function' ? getStaffTotals(s.id) : { subTotal: 0, oiTotal: 0 };
+        html += `<div class="v2-cmd-item" onclick="v2JumpToStaffStatement('${esc(s.id)}')"><div class="v2-cmd-left"><span style="font-size:16px;">👤</span><div><div class="v2-cmd-title">${esc(s.name)} <span style="opacity:0.7;">(#${esc(s.id)})</span></div><div class="v2-cmd-sub">${esc(s.desig || s.designation || '')} • মোট জমা: ৳ ${fmtN((t.subTotal || 0) + (t.oiTotal || 0))}</div></div></div><span class="v2-cmd-tag">স্টেটমেন্ট →</span></div>`;
+      });
+    }
+    if (matchedSheets.length) {
+      html += `<div class="v2-cmd-group">📑 শিট নেভিগেশন</div>`;
+      matchedSheets.forEach(s => {
+        html += `<div class="v2-cmd-item" onclick="closeV2CommandModal(); if(typeof switchTabByName==='function') switchTabByName('${s.id}');"><div class="v2-cmd-left"><span style="font-size:16px;">${s.ico}</span><div><div class="v2-cmd-title">${esc(s.name)}</div><div class="v2-cmd-sub">${esc(s.sub)}</div></div></div><span class="v2-cmd-tag">খুলুন</span></div>`;
+      });
+    }
+    box.innerHTML = html || `<div style="padding:20px;text-align:center;color:var(--muted);font-weight:600;">কোনো ফলাফল পাওয়া যায়নি</div>`;
+  }
+
+  /* 2. Master Admin কন্ট্রোল কার্ড ও ড্যাশবোর্ড অ্যানালিটিক্স */
+  function renderDashboardAll(m) {
+    const dash = document.getElementById('sheet-dashboard');
+    if (!dash || !m) return;
+
     const master = isRealMasterLogin();
     document.body.classList.toggle('v3-true-master', master);
-    const hero = document.getElementById('v3PersonalHero');
-    if (hero) hero.style.display = master ? '' : 'none';
-    const qa = document.querySelector('#v2DashAnalyticsRoot .v2-quick-actions');
-    if (qa) qa.style.display = master ? '' : 'none';
-  }
 
-  /* ২. টপবার শিরোনাম এক লাইনে সেট করা ও v3.0 ব্যাজ/বটম ডক সরানো */
-  function fixTopbarAndDock() {
-    const titleEl = document.getElementById('txt-mainTitle');
-    if (titleEl) {
-      titleEl.textContent = 'DMCB স্টাফ ফান্ড ভৈরব বাজার শাখা';
+    // Master Admin কন্ট্রোল কার্ড (শুধু Master Password-এ দেখাবে)
+    let hero = document.getElementById('v3PersonalHero');
+    const kpiGrid = document.getElementById('dash-kpis');
+    if (!hero && kpiGrid) {
+      hero = document.createElement('div');
+      hero.id = 'v3PersonalHero';
+      kpiGrid.parentNode.insertBefore(hero, kpiGrid);
     }
-    const verPill = document.getElementById('v2VerPill');
-    if (verPill) verPill.remove();
-    const dock = document.getElementById('v2BottomDock');
-    if (dock) dock.remove();
+    if (hero) {
+      hero.style.display = master ? '' : 'none';
+      const masterPhoto = getPhoto('MASTER') || LOGO_URL;
+      hero.innerHTML = `
+        <div class="v3-hero-card no-print">
+          <div class="v3-hero-left">
+            <img class="v3-hero-avatar" src="${masterPhoto}" alt="Admin">
+            <div>
+              <div class="v3-hero-name">🛡️ Master Admin কন্ট্রোল প্যানেল</div>
+              <div class="v3-hero-meta">অডিট রিপোর্ট, ডিজিটাল রিসিট, বকেয়া WhatsApp রিমাইন্ডার, ফান্ড বণ্টন ও অডিট লগ</div>
+            </div>
+          </div>
+          <div class="v3-hero-actions">
+            <button type="button" class="v3-hero-btn" onclick="openV3ReceiptCenterModal()">🧾 ডিজিটাল রিসিট</button>
+            <button type="button" class="v3-hero-btn" onclick="openV3AuditReportModal()">📑 অডিট রিপোর্ট</button>
+            <button type="button" class="v3-hero-btn" onclick="openV3DueTrackerModal()">📲 বকেয়া ও রিমাইন্ডার</button>
+            <button type="button" class="v3-hero-btn" onclick="openV3DistributionModal()">⚖️ ফান্ড বণ্টন</button>
+            <button type="button" class="v3-hero-btn" onclick="openV3AuditLogModal()">🕵️ অডিট লগ</button>
+          </div>
+        </div>`;
+    }
+
+    // Analytics & Charts
+    let root = document.getElementById('v2DashAnalyticsRoot');
+    const anchor = document.getElementById('proCollectionBanner') || kpiGrid;
+    if (!root && anchor) {
+      root = document.createElement('div');
+      root.id = 'v2DashAnalyticsRoot';
+      anchor.parentNode.insertBefore(root, anchor.nextSibling);
+    }
+    if (!root) return;
+
+    const activeMonths = (m.monthlyRows || []).filter(r => r.totInc > 0 || r.exp > 0);
+    const chartRows = activeMonths.length ? activeMonths : (m.monthlyRows || []).slice(-6);
+    const maxVal = Math.max(1, ...chartRows.map(r => Math.max(r.totInc, r.exp)));
+    const barW = 24, gap = 8, groupW = 84, padL = 14, padT = 20, chartH = 155;
+    const svgW = Math.max(360, padL * 2 + chartRows.length * groupW);
+    let barsSvg = '';
+    chartRows.forEach((r, i) => {
+      const gx = padL + i * groupW + 10;
+      const incH = Math.max(2, Math.round((r.totInc / maxVal) * (chartH - 30)));
+      const expH = Math.max(2, Math.round((r.exp / maxVal) * (chartH - 30)));
+      const incY = padT + (chartH - 30) - incH;
+      const expY = padT + (chartH - 30) - expH;
+      const lbl = (r.month || '').split(' ')[0].slice(0, 3);
+      barsSvg += `
+        <g>
+          <rect x="${gx}" y="${incY}" width="${barW}" height="${incH}" rx="5" fill="#10b981"><title>${esc(r.month)} — আয়: ৳ ${fmtN(r.totInc)}</title></rect>
+          <text x="${gx + barW/2}" y="${incY - 4}" text-anchor="middle" font-size="9.5" font-weight="700" fill="currentColor" opacity="0.8">${r.totInc >= 1000 ? Math.round(r.totInc/1000) + 'k' : Math.round(r.totInc)}</text>
+          <rect x="${gx + barW + gap}" y="${expY}" width="${barW}" height="${expH}" rx="5" fill="#ef4444"><title>${esc(r.month)} — ব্যয়: ৳ ${fmtN(r.exp)}</title></rect>
+          <text x="${gx + barW + gap + barW/2}" y="${expY - 4}" text-anchor="middle" font-size="9.5" font-weight="700" fill="currentColor" opacity="0.8">${r.exp >= 1000 ? Math.round(r.exp/1000) + 'k' : Math.round(r.exp)}</text>
+          <text x="${gx + barW + gap/2}" y="${chartH + 8}" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">${esc(lbl)}</text>
+        </g>`;
+    });
+
+    const staffContribs = (state.staffDir || [])
+      .filter(s => String(s.id) !== '46' && (typeof isStaffActive !== 'function' || isStaffActive(s)))
+      .map(s => {
+        const t = typeof getStaffTotals === 'function' ? getStaffTotals(s.id) : { subTotal: 0, oiTotal: 0 };
+        return { id: s.id, name: s.name, total: (t.subTotal || 0) + (t.oiTotal || 0) };
+      }).sort((a, b) => b.total - a.total);
+    const top1 = staffContribs[0] || { id: '', name: '-', total: 0 };
+    const savingsRate = m.totalInc > 0 ? ((m.netBalance / m.totalInc) * 100).toFixed(1) : '0.0';
+    const avgMonthlyInc = activeMonths.length ? (m.totalInc / activeMonths.length) : 0;
+
+    const incSources = [
+      { label: 'মাসিক স্টাফ কন্ট্রিবিউশন', val: m.totalSub || 0, color: '#0ea5e9' },
+      { label: 'ইনসেন্টিভ (Incentive)', val: (m.oiByCat && m.oiByCat['ইনসেন্টিভ']) || 0, color: '#10b981' },
+      { label: 'লোন জরিমানা', val: (m.oiByCat && m.oiByCat['লোন জরিমানা']) || 0, color: '#f59e0b' },
+      { label: 'অন্যান্য আয় (লিভ/ইনক্রিমেন্ট/কমিশন)', val: Math.max(0, (m.totalOI || 0) - ((m.oiByCat && m.oiByCat['ইনসেন্টিভ']) || 0) - ((m.oiByCat && m.oiByCat['লোন জরিমানা']) || 0)), color: '#8b5cf6' }
+    ].filter(x => x.val > 0);
+    const shareHtml = incSources.map(src => {
+      const pct = m.totalInc > 0 ? Math.min(100, (src.val / m.totalInc) * 100) : 0;
+      return `<div class="v2-bar-row"><div class="v2-bar-meta"><span>${esc(src.label)}</span><span>৳ ${fmtN(src.val)} (${pct.toFixed(1)}%)</span></div><div class="v2-bar-track"><div class="v2-bar-fill" style="width:${pct.toFixed(1)}%;background:${src.color};"></div></div></div>`;
+    }).join('');
+
+    root.innerHTML = `
+      <div class="v2-quick-actions no-print" style="display:${master ? 'flex' : 'none'};">
+        <button type="button" class="v2-qa-btn" onclick="if(typeof switchTabByName==='function') switchTabByName('dataEntry')">➕ নতুন এন্ট্রি দিন</button>
+        <button type="button" class="v2-qa-btn" onclick="openV2CommandModal()">🔍 স্টাফ খুঁজুন</button>
+        <button type="button" class="v2-qa-btn" onclick="if(typeof switchTabByName==='function') switchTabByName('mcsp')">🧮 M.C.S.P পোস্টিং</button>
+        <button type="button" class="v2-qa-btn" onclick="if(typeof switchTabByName==='function') switchTabByName('monthlySub')">💳 মাসিক কন্ট্রিবিউশন শিট</button>
+        <button type="button" class="v2-qa-btn" onclick="openV3ReceiptCenterModal()">🧾 ডিজিটাল রিসিট</button>
+        <button type="button" class="v2-qa-btn" onclick="openV3AuditReportModal()">📑 বার্ষিক অডিট রিপোর্ট</button>
+        <button type="button" class="v2-qa-btn" onclick="openV3DueTrackerModal()">📲 মাল্টি-মান্থ বকেয়া ও WhatsApp</button>
+        <button type="button" class="v2-qa-btn" onclick="openV3DistributionModal()">⚖️ ফান্ড বণ্টন ও ২০২৭ ক্লোজিং</button>
+      </div>
+      <div class="v2-insight-strip">
+        <div class="v2-insight-card"><div class="v2-insight-ico">📈</div><div><div class="v2-insight-lbl">ফান্ড সঞ্চয়ের হার (Savings Rate)</div><div class="v2-insight-val" style="color:var(--accent);">${savingsRate}% সঞ্চিত</div></div></div>
+        <div class="v2-insight-card"><div class="v2-insight-ico">📅</div><div><div class="v2-insight-lbl">গড় মাসিক আয় (${activeMonths.length} সক্রিয় মাস)</div><div class="v2-insight-val">৳ ${fmtN(avgMonthlyInc)}</div></div></div>
+        <div class="v2-insight-card" style="cursor:pointer;" onclick="v2JumpToStaffStatement('${esc(top1.id)}')"><div class="v2-insight-ico">🏆</div><div><div class="v2-insight-lbl">সর্বোচ্চ অবদানকারী স্টাফ</div><div class="v2-insight-val">${esc(top1.name)} (৳ ${fmtN(top1.total)})</div></div></div>
+      </div>
+      <div class="v2-analytics-grid">
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-title">📊 মাসভিত্তিক আয় বনাম ব্যয় গ্রাফ (Visual Income vs Expense)</div>
+          <div class="v2-chart-legend"><span><span class="v2-legend-dot" style="background:#10b981;"></span>মোট আয়</span><span><span class="v2-legend-dot" style="background:#ef4444;"></span>মোট ব্যয়</span></div>
+          <div class="v2-chart-wrap"><svg width="${svgW}" height="${chartH + 18}" viewBox="0 0 ${svgW} ${chartH + 18}" style="display:block;max-width:100%;height:auto;"><line x1="8" y1="${chartH - 10}" x2="${svgW - 8}" y2="${chartH - 10}" stroke="currentColor" stroke-opacity="0.2" stroke-width="1"/>${barsSvg}</svg></div>
+        </div>
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-title">🍩 আয়ের খাতভিত্তিক শেয়ার (Income Mix)</div>
+          <div style="padding-top:4px;">${shareHtml || '<div style="color:var(--muted);">কোনো আয়ের ডাটা নেই</div>'}</div>
+        </div>
+      </div>`;
+  }
+/* 3. ডিজিটাল মানি রিসিট (সেন্টার + লগ রো + স্টেটমেন্ট) */
+  window.openV3ReceiptCenterModal = function () {
+    const bg = ensureModal('v3ReceiptCenterModal', false);
+    const logs = (state && Array.isArray(state.postLog)) ? [...state.postLog].reverse() : [];
+    bg.querySelector('.v3-modal').innerHTML = `
+      <div class="v3-modal-head">
+        <h3>🧾 ডিজিটাল মানি রিসিট সেন্টার (সব পোস্টিং)</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('v3ReceiptCenterModal').classList.remove('open')">✕</button>
+      </div>
+      <div class="filter-bar">
+        <input type="text" id="v3RcptCenterSearch" placeholder="🔍 স্টাফ নাম, আইডি, মাস বা খাত লিখুন..." style="flex:1;min-width:200px;">
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th class="center">SL</th><th>তারিখ</th><th>স্টাফ</th><th>ধরন / খাত</th><th class="num">টাকা</th><th class="center">রিসিট</th></tr></thead>
+          <tbody id="v3RcptCenterBody"></tbody>
+        </table>
+      </div>`;
+    function drawRows() {
+      const q = (document.getElementById('v3RcptCenterSearch')?.value || '').trim().toLowerCase();
+      const filtered = logs.filter(x => !q || `${x.sl} ${x.staffName} ${x.staffId} ${x.month} ${x.type} ${x.category} ${x.desc}`.toLowerCase().includes(q)).slice(0, 60);
+      document.getElementById('v3RcptCenterBody').innerHTML = filtered.length ? filtered.map(x => `
+        <tr>
+          <td class="center"><strong>#${esc(x.sl)}</strong></td>
+          <td style="white-space:nowrap;">${esc(x.date || '-')}</td>
+          <td><strong>${esc(x.staffName || '')}</strong> <span style="font-size:11px;color:var(--muted);">(${esc(x.staffId)})</span></td>
+          <td>${esc(x.type)} • ${esc(x.category || '')}</td>
+          <td class="num"><strong>৳ ${fmtN(x.amount)}</strong></td>
+          <td class="center"><button type="button" class="btn btn-success btn-sm" onclick="openV3ReceiptModal(${Number(x.sl)})">🧾 রিসিট</button></td>
+        </tr>`).join('') : `<tr><td colspan="6" class="center" style="padding:16px;color:var(--muted);">কোনো লেনদেন পাওয়া যায়নি</td></tr>`;
+    }
+    document.getElementById('v3RcptCenterSearch').addEventListener('input', drawRows);
+    drawRows();
+    bg.classList.add('open');
+  };
+
+  window.openV3ReceiptModal = function (sl) {
+    const item = (state && Array.isArray(state.postLog)) ? state.postLog.find(x => Number(x.sl) === Number(sl)) : null;
+    if (!item) return alert('রিসিটের তথ্য পাওয়া যায়নি।');
+    const info = typeof getStaffInfo === 'function' ? getStaffInfo(item.staffId) : { name: item.staffName, desig: '' };
+    const photo = getPhoto(item.staffId);
+    const phone = getPhone(item.staffId);
+    const rcptText = `🧾 ডিজিটাল মানি রিসিট — DMCB স্টাফ ফান্ড ভৈরব বাজার শাখা\nরিসিট নং: #SF-${item.sl}\nতারিখ: ${item.date || item.timestamp}\nনাম: ${item.staffName || info.name} (ID: ${item.staffId})\nধরন: ${item.type} — ${item.category || ''}\nবিবরণ: ${item.desc || item.source || '-'}\nটাকার পরিমাণ: ৳ ${fmtN(item.amount)}\nধন্যবাদান্তে, স্টাফ ফান্ড ২০২৬`;
+
+    const receiptHtml = `
+      <div class="v3-receipt-paper" id="v3ReceiptPaperArea">
+        <div class="v3-rcpt-top">
+          <img src="${LOGO_URL}" alt="Logo">
+          <div style="flex:1;">
+            <div style="font-size:15px;font-weight:900;color:#09323d;">DMCB স্টাফ ফান্ড ভৈরব বাজার শাখা</div>
+            <div style="font-size:11.5px;color:#475569;font-weight:700;">অফিসিয়াল ডিজিটাল মানি রিসিট (Staff Fund 2026)</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:11px;color:#64748b;font-weight:700;">রিসিট নং</div>
+            <div style="font-size:14px;font-weight:900;color:#0f4c5c;">#SF-${esc(item.sl)}</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;background:#f8fafc;padding:9px 11px;border-radius:9px;margin-bottom:12px;border:1px solid #e2e8f0;">
+          ${photo ? `<img src="${photo}" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #0f4c5c;">` : `<div style="width:42px;height:42px;border-radius:50%;background:#0f4c5c;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;">${esc((item.staffName||'S').charAt(0))}</div>`}
+          <div>
+            <div style="font-size:14px;font-weight:800;color:#0f172a;">${esc(item.staffName || info.name)}</div>
+            <div style="font-size:11.5px;color:#475569;font-weight:600;">ID: ${esc(item.staffId)} • ${esc(info.desig || info.designation || '')}</div>
+          </div>
+        </div>
+        <div class="v3-rcpt-grid">
+          <div class="v3-rcpt-row"><span>তারিখ (Date)</span><strong>${esc(item.date || '-')}</strong></div>
+          <div class="v3-rcpt-row"><span>মাস (Month)</span><strong>${esc(item.month || '-')}</strong></div>
+          <div class="v3-rcpt-row"><span>লেনদেনের ধরন</span><strong>${esc(item.type || '-')}</strong></div>
+          <div class="v3-rcpt-row"><span>খাত / ক্যাটাগরি</span><strong>${esc(item.category || '-')}</strong></div>
+          <div class="v3-rcpt-row"><span>উৎস / ভিত্তি</span><strong>${esc(item.source || '-')}</strong></div>
+          <div class="v3-rcpt-row"><span>পোস্টিং সময়</span><strong>${esc(item.timestamp || '-')}</strong></div>
+        </div>
+        <div class="v3-rcpt-row" style="margin-bottom:12px;"><span>বিবরণ (Description)</span><strong>${esc(item.desc || '-')}</strong></div>
+        <div class="v3-rcpt-amt-box">
+          <span style="font-size:13px;font-weight:800;color:#065f46;">মোট গৃহীত / সমন্বয়কৃত টাকা</span>
+          <span class="v3-rcpt-amt-val">৳ ${fmtN(item.amount)}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:8px;">
+          <span>পোস্টিংকারী: ${esc((item.postedBy && item.postedBy.name) || 'Master Admin')}</span>
+          <span>সিস্টেম জেনারেটেড রিসিট ✓</span>
+        </div>
+      </div>`;
+
+    const bg = ensureModal('v3ReceiptModal', true);
+    bg.querySelector('.v3-modal').innerHTML = `
+      <div class="v3-modal-head">
+        <h3>🧾 ডিজিটাল মানি রিসিট (#SF-${esc(item.sl)})</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('v3ReceiptModal').classList.remove('open')">✕</button>
+      </div>
+      ${receiptHtml}
+      <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:14px;">
+        <button type="button" class="btn btn-outline btn-sm" id="v3RcptCopyBtn">📋 কপি</button>
+        <a class="btn btn-success btn-sm" target="_blank" rel="noopener noreferrer" href="https://wa.me/${phone}?text=${encodeURIComponent(rcptText)}" style="text-decoration:none;">💬 WhatsApp পাঠান</a>
+        <button type="button" class="btn btn-warning btn-sm" onclick="v3PrintHtmlFragment(document.getElementById('v3ReceiptPaperArea').outerHTML)">🖨 প্রিন্ট রিসিট</button>
+      </div>`;
+    bg.classList.add('open');
+    document.getElementById('v3RcptCopyBtn').onclick = function () {
+      if (navigator.clipboard) navigator.clipboard.writeText(rcptText).then(() => { this.textContent = '✅ কপি হয়েছে'; setTimeout(() => this.textContent = '📋 কপি', 1600); });
+    };
+  };
+
+  function injectReceiptButtons() {
+    const tbl = document.getElementById('de-log-table');
+    if (!tbl) return;
+    tbl.querySelectorAll('tbody tr').forEach(tr => {
+      const slCell = tr.children[0];
+      if (!slCell || slCell.querySelector('.v3-rcpt-btn')) return;
+      const slNum = parseInt(toEnDigits(slCell.textContent.trim()), 10);
+      if (isNaN(slNum)) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'v3-rcpt-btn no-print';
+      btn.title = 'ডিজিটাল মানি রিসিট দেখুন / প্রিন্ট করুন';
+      btn.textContent = '🧾';
+      btn.onclick = function (e) { e.stopPropagation(); openV3ReceiptModal(slNum); };
+      slCell.appendChild(btn);
+    });
   }
 
-  /* ৩. M.C.S.P লাইভ প্রিভিউ ফিক্স (১, ২, ৩, ৪ নম্বর অনুযায়ী) */
-  function fixMcspLivePreview() {
-    const strip = document.getElementById('v2McspSummaryStrip');
+  /* 4. Data Entry: কুইক অ্যামাউন্ট চিপস ও লগ ফিল্টার */
+  function enhanceDataEntry() {
+    const amtInp = document.getElementById('de-amount');
+    if (amtInp && !document.getElementById('v2DeAmtChips')) {
+      const chips = document.createElement('div');
+      chips.id = 'v2DeAmtChips';
+      chips.className = 'v2-chips-row no-print';
+      [500, 1000, 1500, 2000, 5000].forEach(val => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'v2-amt-chip';
+        b.textContent = '৳' + val;
+        b.onclick = function () { amtInp.value = val; amtInp.focus(); };
+        chips.appendChild(b);
+      });
+      amtInp.parentNode.appendChild(chips);
+    }
+    const logTbl = document.getElementById('de-log-table');
+    if (logTbl && !document.getElementById('v2DeLogFilterBar')) {
+      const bar = document.createElement('div');
+      bar.id = 'v2DeLogFilterBar';
+      bar.className = 'filter-bar no-print';
+      bar.innerHTML = `
+        <input type="text" id="v2DeLogSearch" placeholder="🔍 লগ খুঁজুন (নাম, আইডি, খাত, বিবরণ)..." style="min-width:210px;flex:1;">
+        <select id="v2DeLogType">
+          <option value="">সব ধরন (All Types)</option>
+          <option value="Monthly Income">Monthly Income</option>
+          <option value="Other Income">Other Income</option>
+          <option value="Expenditure">Expenditure</option>
+        </select>
+        <span class="v2-pill-stat" id="v2DeLogCount">মোট: 0</span>`;
+      logTbl.closest('.table-wrap').parentNode.insertBefore(bar, logTbl.closest('.table-wrap'));
+      document.getElementById('v2DeLogSearch').addEventListener('input', filterDeLogTable);
+      document.getElementById('v2DeLogType').addEventListener('change', filterDeLogTable);
+    }
+    filterDeLogTable();
+    injectReceiptButtons();
+  }
+  function filterDeLogTable() {
+    const tbl = document.getElementById('de-log-table');
+    if (!tbl) return;
+    const q = (document.getElementById('v2DeLogSearch')?.value || '').trim().toLowerCase();
+    const tp = (document.getElementById('v2DeLogType')?.value || '').trim().toLowerCase();
+    let visible = 0;
+    tbl.querySelectorAll('tbody tr').forEach(tr => {
+      const ok = (!q || tr.textContent.toLowerCase().includes(q)) && (!tp || (tr.children[2]?.textContent || '').trim().toLowerCase() === tp);
+      tr.style.display = ok ? '' : 'none';
+      if (ok) visible++;
+    });
+    const cnt = document.getElementById('v2DeLogCount');
+    if (cnt) cnt.textContent = 'প্রদর্শিত লগ: ' + visible + ' টি';
+  }
+
+  /* 5. Fund Ledger Sparkline, Staff Dir Jump, Staff Statement, Monthly Sub, OI/Exp Summary */
+  function enhanceFundLedger(m) {
+    const sec = document.getElementById('sheet-fundLedger');
+    if (!sec || !m) return;
+    let box = document.getElementById('v2LedgerTrendBox');
+    const firstCard = sec.querySelector('.card');
+    if (!box && firstCard) {
+      box = document.createElement('div');
+      box.id = 'v2LedgerTrendBox';
+      box.className = 'v2-ledger-spark-box';
+      firstCard.parentNode.insertBefore(box, firstCard);
+    }
+    if (!box) return;
+    const rows = (m.monthlyRows || []).filter(r => r.totInc > 0 || r.exp > 0 || r.cum > 0);
+    if (!rows.length) { box.style.display = 'none'; return; }
+    box.style.display = 'block';
+    const maxCum = Math.max(1, ...rows.map(r => r.cum));
+    const w = 520, h = 95, pad = 18;
+    const pts = rows.map((r, i) => ({ x: rows.length === 1 ? w / 2 : pad + (i / (rows.length - 1)) * (w - pad * 2), y: h - pad - (Math.max(0, r.cum) / maxCum) * (h - pad * 2), r }));
+    const poly = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+    const area = `${pts[0].x.toFixed(1)},${h - pad} ${poly} ${pts[pts.length - 1].x.toFixed(1)},${h - pad}`;
+    const bestMonth = rows.reduce((best, r) => r.surplus > best.surplus ? r : best, rows[0]);
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+        <strong style="color:var(--primary-dark);">📈 সঞ্চিত ফান্ড গ্রোথ ট্রেন্ড (Cumulative Balance Growth)</strong>
+        <span class="v2-pill-stat">🏅 সর্বোচ্চ সারপ্লাস: ${esc(bestMonth.month)} (৳ ${fmtN(bestMonth.surplus)})</span>
+      </div>
+      <svg viewBox="0 0 ${w} ${h}" style="width:100%;max-height:110px;display:block;">
+        <defs><linearGradient id="v2AreaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#10b981" stop-opacity="0.35"/><stop offset="100%" stop-color="#10b981" stop-opacity="0.02"/></linearGradient></defs>
+        <polygon points="${area}" fill="url(#v2AreaGrad)"/>
+        <polyline points="${poly}" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        ${pts.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="#0f4c5c" stroke="#fff" stroke-width="1.5"><title>${esc(p.r.month)}: ৳ ${fmtN(p.r.cum)}</title></circle><text x="${p.x.toFixed(1)}" y="${h - 3}" text-anchor="middle" font-size="9.5" font-weight="700" fill="currentColor" opacity="0.75">${esc((p.r.month || '').slice(0, 3))}</text>`).join('')}
+      </svg>`;
+  }
+
+  function enhanceStaffDirectory() {
+    const tbl = document.getElementById('dir-master-table');
+    if (!tbl) return;
+    tbl.querySelectorAll('tbody tr').forEach(tr => {
+      if (tr.querySelector('.v2-dir-stmt-btn')) return;
+      const sid = (tr.children[1]?.textContent || '').trim();
+      const nameCell = tr.children[2];
+      if (!sid || !nameCell) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-outline btn-sm v2-dir-stmt-btn no-print';
+      btn.style.cssText = 'margin-left:7px;padding:2px 7px;font-size:10.5px;';
+      btn.textContent = '📄 স্টেটমেন্ট';
+      btn.onclick = function (e) { e.stopPropagation(); v2JumpToStaffStatement(sid); };
+      nameCell.appendChild(btn);
+    });
+  }
+
+  function enhanceStaffStatement() {
+    const hdr = document.getElementById('stmt-header-info');
+    if (!hdr) return;
+    const id = (document.getElementById('stmt-staff-id')?.value || '').trim();
+    const info = typeof getStaffInfo === 'function' ? getStaffInfo(id) : null;
+    const t = typeof getStaffTotals === 'function' ? getStaffTotals(id) : null;
+    if (!info || !t) return;
+    let bar = document.getElementById('v2StmtHealthBar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'v2StmtHealthBar';
+      bar.className = 'v2-stmt-health no-print';
+      hdr.parentNode.insertBefore(bar, hdr.nextSibling);
+    }
+    const subRow = (state.monthlySub || []).find(r => String(r.id) === String(id));
+    const paidMonths = subRow && subRow.monthMap ? Object.values(subRow.monthMap).filter(v => Number(v) > 0).length : 0;
+    const totInc = (t.subTotal || 0) + (t.oiTotal || 0);
+    const lastLog = (state.postLog || []).slice().reverse().find(x => String(x.staffId) === String(id));
+    const summaryText = `DMCB স্টাফ ফান্ড ভৈরব বাজার শাখা — স্টেটমেন্ট\nনাম: ${info.name} (ID: ${info.id})\nপদবী: ${info.desig || info.designation || ''}\nমাসিক কন্ট্রিবিউশন: ৳ ${fmtN(t.subTotal)} (${paidMonths} মাস)\nঅন্যান্য জমা: ৳ ${fmtN(t.oiTotal)}\nসর্বমোট জমা: ৳ ${fmtN(totInc)}`;
+    bar.innerHTML = `
+      <div>
+        <div style="font-weight:800;font-size:13px;color:var(--primary-dark);">✅ পেমেন্ট প্রোফাইল: ${paidMonths}টি মাসে কন্ট্রিবিউশন পরিশোধিত</div>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">মাসিক কন্ট্রিবিউশন: <strong>৳ ${fmtN(t.subTotal)}</strong> • অন্যান্য জমা: <strong>৳ ${fmtN(t.oiTotal)}</strong> • সর্বমোট: <strong>৳ ${fmtN(totInc)}</strong></div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        ${lastLog ? `<button type="button" class="btn btn-warning btn-sm" onclick="openV3ReceiptModal(${Number(lastLog.sl)})">🧾 সর্বশেষ রিসিট</button>` : ''}
+        <button type="button" class="btn btn-outline btn-sm" id="v2CopyStmtBtn">📋 সামারি কপি</button>
+        <a class="btn btn-success btn-sm" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(summaryText)}" style="text-decoration:none;">💬 WhatsApp শেয়ার</a>
+      </div>`;
+    const cp = document.getElementById('v2CopyStmtBtn');
+    if (cp) cp.onclick = () => navigator.clipboard && navigator.clipboard.writeText(summaryText).then(() => { cp.textContent = '✅ কপি হয়েছে!'; setTimeout(() => cp.textContent = '📋 সামারি কপি', 1600); });
+  }
+
+  function enhanceMonthlySub() {
+    const tbl = document.getElementById('sub-table');
+    if (!tbl) return;
+    if (!document.getElementById('v2SubFilterBar')) {
+      const bar = document.createElement('div');
+      bar.id = 'v2SubFilterBar';
+      bar.className = 'filter-bar no-print';
+      bar.innerHTML = `
+        <input type="text" id="v2SubSearch" placeholder="🔍 স্টাফ নাম বা আইডি খুঁজুন..." style="min-width:200px;">
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="v2SubOnlyDue" style="width:16px;height:16px;min-height:16px;"> শুধু চলতি মাসের বকেয়া দেখান
+        </label>
+        <span class="v2-pill-stat" id="v2SubStat">সক্রিয় স্টাফ: 0</span>`;
+      tbl.closest('.table-wrap').parentNode.insertBefore(bar, tbl.closest('.table-wrap'));
+      document.getElementById('v2SubSearch').addEventListener('input', applySubVisuals);
+      document.getElementById('v2SubOnlyDue').addEventListener('change', applySubVisuals);
+    }
+    applySubVisuals();
+  }
+  function applySubVisuals() {
+    const tbl = document.getElementById('sub-table');
+    if (!tbl) return;
+    const q = (document.getElementById('v2SubSearch')?.value || '').trim().toLowerCase();
+    const onlyDue = !!document.getElementById('v2SubOnlyDue')?.checked;
+    const ths = tbl.querySelectorAll('thead th');
+    const lastMonthIdx = Math.max(4, ths.length - 3);
+    let shown = 0, dueCnt = 0;
+    tbl.querySelectorAll('tbody tr').forEach(tr => {
+      const cells = tr.children;
+      if (cells.length < 6) return;
+      const lmCell = cells[lastMonthIdx];
+      let isDue = false;
+      if (lmCell) {
+        const inp = lmCell.querySelector('input');
+        const val = Number((inp ? inp.value : lmCell.textContent).replace(/[^0-9.-]/g, '')) || 0;
+        lmCell.classList.remove('v2-sub-paid', 'v2-sub-due');
+        if (val > 0) lmCell.classList.add('v2-sub-paid');
+        else { lmCell.classList.add('v2-sub-due'); isDue = true; dueCnt++; }
+      }
+      const ok = (!q || tr.textContent.toLowerCase().includes(q)) && (!onlyDue || isDue);
+      tr.style.display = ok ? '' : 'none';
+      if (ok) shown++;
+    });
+    const stat = document.getElementById('v2SubStat');
+    if (stat) stat.textContent = `প্রদর্শিত: ${shown} জন • চলতি মাসে বকেয়া: ${dueCnt} জন`;
+  }
+
+  function enhanceTableSummary(tableId, stripId) {
+    const tbl = document.getElementById(tableId);
+    if (!tbl) return;
+    let strip = document.getElementById(stripId);
+    const wrap = tbl.closest('.table-wrap');
+    if (!strip && wrap) {
+      strip = document.createElement('div');
+      strip.id = stripId;
+      strip.className = 'v2-summary-strip no-print';
+      wrap.parentNode.insertBefore(strip, wrap);
+    }
+    if (!strip) return;
+    let cnt = 0, sum = 0;
+    tbl.querySelectorAll('tbody tr').forEach(tr => {
+      if (tr.style.display === 'none') return;
+      const tds = tr.querySelectorAll('td.num');
+      if (!tds.length) return;
+      const v = Number((tds[tds.length - 1].textContent || '').replace(/[^0-9.-]/g, '')) || 0;
+      cnt++; sum += v;
+    });
+    strip.innerHTML = `<div>📊 ফিল্টার সামারি: <span class="v2-pill-stat">${cnt} টি এন্ট্রি</span> <span class="v2-pill-stat">মোট: ৳ ${fmtN(sum)}</span> <span class="v2-pill-stat">গড়: ৳ ${fmtN(cnt ? sum / cnt : 0)}</span></div><button type="button" class="btn btn-outline btn-sm" onclick="if(typeof exportCurrentCSV==='function') exportCurrentCSV()">⬇ CSV এক্সপোর্ট</button>`;
+  }
+
+  /* 6. M.C.S.P লাইভ প্রিভিউ ফিক্স (১, ২, ৩, ৪ নম্বর অনুযায়ী + মাসিক কন্ট্রিবিউশন) */
+  function enhanceMcspStrip() {
+    const tbl = document.getElementById('mcsp-table');
+    if (!tbl) return;
+    let strip = document.getElementById('v2McspSummaryStrip');
+    const wrap = tbl.closest('.table-wrap');
+    if (!strip && wrap) {
+      strip = document.createElement('div');
+      strip.id = 'v2McspSummaryStrip';
+      strip.className = 'v2-summary-strip no-print';
+      wrap.parentNode.insertBefore(strip, wrap);
+    }
     if (!strip || typeof state === 'undefined' || !Array.isArray(state.mcsp)) return;
 
-    let ready = 0;
-    let sumSub = 0;   // ৪: মাসিক কন্ট্রিবিউশন (monthlySub)
-    let sumInc = 0;   // ২: ইনসেন্টিভ / Comm. 10%
-    let sumFine = 0;  // ৩: জরিমানা (Loan Status/Fine)
-    let sumTotal = 0; // ১: মোট সম্ভাব্য পোস্টিং (Total Coll.)
-
+    let ready = 0, sumSub = 0, sumInc = 0, sumFine = 0, sumTotal = 0;
     state.mcsp.forEach(r => {
       const stInfo = typeof getStaffInfo === 'function' ? getStaffInfo(r.id) : null;
       if (stInfo && typeof isStaffActive === 'function' && !isStaffActive(stInfo)) return;
-
       const totCommRaw = (r.totalComm === '' || r.totalComm == null) ? 0 : (Number(r.totalComm) || 0);
       const comm10 = r.hasCommFormula ? r2(totCommRaw * 0.10) : 0;
       const loanVal = (r.hasLoanFormula && typeof calcLoanFormula === 'function') ? calcLoanFormula(r.totalLoan) : '';
       const loanNum = (typeof loanVal === 'number') ? loanVal : 0;
       const sub = Number(r.monthlySub) || 0;
       const totColl = r2(comm10 + loanNum + sub);
-
       if (totColl > 0) ready++;
       sumSub = r2(sumSub + sub);
       sumInc = r2(sumInc + comm10);
       sumFine = r2(sumFine + loanNum);
       sumTotal = r2(sumTotal + totColl);
     });
-
     strip.innerHTML = `
       <div>🧮 M.C.S.P লাইভ প্রিভিউ:
         <span class="v2-pill-stat">প্রস্তুত: ${ready} জন</span>
@@ -11818,11 +12658,10 @@ body:not(.v3-true-master) #v2DashAnalyticsRoot .v2-quick-actions {
         <span class="v2-pill-stat">ইনসেন্টিভ: ৳ ${fmtN(sumInc)}</span>
         <span class="v2-pill-stat">জরিমানা: ৳ ${fmtN(sumFine)}</span>
       </div>
-      <span style="font-size:12px;font-weight:800;color:var(--accent);">মোট সম্ভাব্য পোস্টিং: ৳ ${fmtN(sumTotal)}</span>
-    `;
+      <span style="font-size:12px;font-weight:800;color:var(--accent);">মোট সম্ভাব্য পোস্টিং: ৳ ${fmtN(sumTotal)}</span>`;
   }
 
-  /* ৪. মাল্টি-মান্থ বকেয়া ট্র্যাকার ফিক্স (Office 46 বাদ, Nazmul 6944 শুধু Dec 2026 থেকে, M.C.S.P টোটাল যোগ) */
+  /* 7. মাল্টি-মান্থ বকেয়া ট্র্যাকার (Office 46 বাদ, Nazmul 6944 Dec 2026 থেকে, M.C.S.P টোটাল যোগ) */
   function getActiveSubMonths() {
     const keys = typeof getAllMonthKeys === 'function' ? getAllMonthKeys() : [];
     return keys.filter(k => {
@@ -11831,197 +12670,226 @@ body:not(.v3-true-master) #v2DashAnalyticsRoot .v2-quick-actions {
       return s > 0;
     });
   }
-
-  function getStaffPhotoSafe(id) {
-    if (typeof window.getStaffPhotoUrl === 'function') {
-      const u = window.getStaffPhotoUrl(id);
-      if (u) return u;
-    }
-    return (state && state.staffPhotos && state.staffPhotos[String(id ?? '').trim()]) || '';
-  }
-
-  function getStaffPhoneSafe(id) {
-    const raw = (state && state.staffPhones && state.staffPhones[String(id ?? '').trim()]) || '';
-    const d = String(raw).replace(/\D/g, '');
-    if (!d) return '';
-    if (d.startsWith('880')) return d;
-    if (d.startsWith('0')) return '88' + d;
-    return d;
-  }
-
   window.openV3DueTrackerModal = function () {
     const activeMonths = getActiveSubMonths();
     const latestKey = activeMonths[activeMonths.length - 1] || '2026-12';
-
-    // Office (ID: 46) সম্পূর্ণ বাদ
-    const activeStaff = (state.staffDir || []).filter(s =>
-      String(s.id).trim() !== '46' &&
-      (typeof isStaffActive !== 'function' || isStaffActive(s))
-    );
-
+    const activeStaff = (state.staffDir || []).filter(s => String(s.id).trim() !== '46' && (typeof isStaffActive !== 'function' || isStaffActive(s)));
     const dueList = [];
-
     activeStaff.forEach(s => {
       const sid = String(s.id).trim();
       const subRow = (state.monthlySub || []).find(r => String(r.id).trim() === sid);
       const mc = (state.mcsp || []).find(r => String(r.id).trim() === sid);
-
-      // Nazmul Hasan (6944)-এর হিসাব 2026-12 থেকে শুরু হবে
-      const staffMonths = (sid === '6944')
-        ? activeMonths.filter(k => k >= '2026-12')
-        : activeMonths;
-
+      const staffMonths = (sid === '6944') ? activeMonths.filter(k => k >= '2026-12') : activeMonths;
       const unpaidMonths = [];
       let totalDueAmt = 0;
-
-      // সাধারণ মাসিক কন্ট্রিবিউশন রেট
-      const paidVals = staffMonths
-        .map(k => (subRow && subRow.monthMap) ? (Number(subRow.monthMap[k]) || 0) : 0)
-        .filter(v => v > 0);
-      const fallbackSubRate = mc && Number(mc.monthlySub) > 0
-        ? Number(mc.monthlySub)
-        : (paidVals.length ? paidVals[paidVals.length - 1] : 1000);
+      const paidVals = staffMonths.map(k => (subRow && subRow.monthMap) ? (Number(subRow.monthMap[k]) || 0) : 0).filter(v => v > 0);
+      const fallbackSubRate = mc && Number(mc.monthlySub) > 0 ? Number(mc.monthlySub) : (paidVals.length ? paidVals[paidVals.length - 1] : 1000);
 
       staffMonths.forEach(k => {
         const paidSub = (subRow && subRow.monthMap) ? (Number(subRow.monthMap[k]) || 0) : 0;
-
         if (k === latestKey) {
-          // চলতি মাসের জন্য M.C.S.P-এর মাসিক কন্ট্রিবিউশন + লোন জরিমানা + ১০% কমিশন যোগ করে হিসাব
           const expSub = mc ? (Number(mc.monthlySub) || 0) : 0;
           const totCommRaw = (mc && mc.totalComm !== '' && mc.totalComm != null) ? (Number(mc.totalComm) || 0) : 0;
           const expComm = (mc && mc.hasCommFormula) ? r2(totCommRaw * 0.10) : 0;
           const loanVal = (mc && mc.hasLoanFormula && typeof calcLoanFormula === 'function') ? calcLoanFormula(mc.totalLoan) : '';
           const expFine = (typeof loanVal === 'number') ? loanVal : 0;
-
-          const oiMonth = (state.otherIncome || []).filter(r =>
-            String(r.id).trim() === sid &&
-            (typeof parseMonthKey === 'function' ? parseMonthKey(r.month, r.date) === k : false)
-          );
+          const oiMonth = (state.otherIncome || []).filter(r => String(r.id).trim() === sid && (typeof parseMonthKey === 'function' ? parseMonthKey(r.month, r.date) === k : false));
           const paidComm = r2(oiMonth.filter(r => r.category === 'ইনসেন্টিভ' || r.category === 'কমিশন').reduce((a, r) => a + (Number(r.amount) || 0), 0));
           const paidFine = r2(oiMonth.filter(r => r.category === 'লোন জরিমানা').reduce((a, r) => a + (Number(r.amount) || 0), 0));
-
-          const dueSub = Math.max(0, r2(expSub - paidSub));
-          const dueComm = Math.max(0, r2(expComm - paidComm));
-          const dueFine = Math.max(0, r2(expFine - paidFine));
-          const dueMonthTotal = r2(dueSub + dueComm + dueFine);
-
-          // যদি সাবস্ক্রিপশন বকেয়া থাকে বা M.C.S.P-তে বকেয়া থাকে
-          if (paidSub <= 0 || dueMonthTotal > 0) {
-            unpaidMonths.push(k);
-            totalDueAmt = r2(totalDueAmt + dueMonthTotal);
-          }
-        } else {
-          // আগের সক্রিয় মাসগুলোতে বকেয়া থাকলে
-          if (paidSub <= 0) {
-            unpaidMonths.push(k);
-            totalDueAmt = r2(totalDueAmt + fallbackSubRate);
-          }
+          const dueMonthTotal = r2(Math.max(0, r2(expSub - paidSub)) + Math.max(0, r2(expComm - paidComm)) + Math.max(0, r2(expFine - paidFine)));
+          if (paidSub <= 0 || dueMonthTotal > 0) { unpaidMonths.push(k); totalDueAmt = r2(totalDueAmt + dueMonthTotal); }
+        } else if (paidSub <= 0) {
+          unpaidMonths.push(k);
+          totalDueAmt = r2(totalDueAmt + fallbackSubRate);
         }
       });
-
-      if (unpaidMonths.length > 0) {
-        dueList.push({ staff: s, unpaid: unpaidMonths, totalDue: totalDueAmt });
-      }
+      if (unpaidMonths.length > 0) dueList.push({ staff: s, unpaid: unpaidMonths, totalDue: totalDueAmt });
     });
 
     const rowsHtml = dueList.length ? dueList.map((d, i) => {
-      const phone = getStaffPhoneSafe(d.staff.id);
-      const photo = getStaffPhotoSafe(d.staff.id);
+      const phone = getPhone(d.staff.id);
+      const photo = getPhoto(d.staff.id);
       const monthNames = d.unpaid.map(k => typeof monthKeyToShort === 'function' ? monthKeyToShort(k) : k);
       const msg = `আসসালামু আলাইকুম ${d.staff.name} (ID: ${d.staff.id}),\nDMCB স্টাফ ফান্ড ভৈরব বাজার শাখার আপনার ${monthNames.join(', ')} মাসের মোট বকেয়া ৳${fmtN(d.totalDue)} (মাসিক কন্ট্রিবিউশন/ইনসেন্টিভ/জরিমানাসহ)। অনুগ্রহ করে পরিশোধ করার অনুরোধ করা হলো।\n— স্টাফ ফান্ড ২০২৬`;
-
-      return `
-        <tr>
-          <td class="center">${i + 1}</td>
-          <td>
-            <div style="display:flex;align-items:center;gap:7px;">
-              ${photo ? `<img class="staff-avatar-img" src="${photo}" alt="">` : ''}
-              <div>
-                <strong>${esc(d.staff.name)}</strong>
-                <div style="font-size:11px;color:var(--muted);">ID: ${esc(d.staff.id)} • ${esc(d.staff.desig || d.staff.designation || '')}</div>
-              </div>
-            </div>
-          </td>
-          <td>${monthNames.map(mn => `<span class="v3-month-chip">${esc(mn)}</span>`).join('')}</td>
-          <td class="num"><strong style="color:var(--danger);">৳ ${fmtN(d.totalDue)}</strong></td>
-          <td class="center">
-            <a class="btn btn-success btn-sm" target="_blank" rel="noopener noreferrer" href="https://wa.me/${phone}?text=${encodeURIComponent(msg)}" style="text-decoration:none;white-space:nowrap;">💬 WhatsApp</a>
-          </td>
-        </tr>`;
+      return `<tr><td class="center">${i + 1}</td><td><div style="display:flex;align-items:center;gap:7px;">${photo ? `<img class="staff-avatar-img" src="${photo}" alt="">` : ''}<div><strong>${esc(d.staff.name)}</strong><div style="font-size:11px;color:var(--muted);">ID: ${esc(d.staff.id)} • ${esc(d.staff.desig || d.staff.designation || '')}</div></div></div></td><td>${monthNames.map(mn => `<span class="v3-month-chip">${esc(mn)}</span>`).join('')}</td><td class="num"><strong style="color:var(--danger);">৳ ${fmtN(d.totalDue)}</strong></td><td class="center"><a class="btn btn-success btn-sm" target="_blank" rel="noopener noreferrer" href="https://wa.me/${phone}?text=${encodeURIComponent(msg)}" style="text-decoration:none;white-space:nowrap;">💬 WhatsApp</a></td></tr>`;
     }).join('') : `<tr><td colspan="5" class="center" style="padding:18px;font-weight:700;color:var(--accent);">🎉 কোনো স্টাফের বকেয়া নেই।</td></tr>`;
 
     const allText = dueList.map((d, i) => `${i + 1}. ${d.staff.name} (${d.staff.id}) — বকেয়া: ${d.unpaid.map(k => typeof monthKeyToShort === 'function' ? monthKeyToShort(k) : k).join(', ')} (৳${fmtN(d.totalDue)})`).join('\n');
-
-    let bg = document.getElementById('v3DueTrackerModal');
-    if (!bg) {
-      bg = document.createElement('div');
-      bg.id = 'v3DueTrackerModal';
-      bg.className = 'v3-modal-backdrop no-print';
-      bg.onclick = function () { bg.classList.remove('open'); };
-      bg.innerHTML = `<div class="v3-modal" onclick="event.stopPropagation()"></div>`;
-      document.body.appendChild(bg);
-    }
+    const bg = ensureModal('v3DueTrackerModal', false);
     bg.querySelector('.v3-modal').innerHTML = `
-      <div class="v3-modal-head">
-        <h3>📲 মাল্টি-মান্থ বকেয়া ট্র্যাকার ও WhatsApp রিমাইন্ডার</h3>
-        <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('v3DueTrackerModal').classList.remove('open')">✕</button>
-      </div>
-      <div class="v2-summary-strip">
-        <span>সক্রিয় মাস: <strong>${activeMonths.length}টি</strong> • বকেয়া আছে: <strong style="color:var(--danger);">${dueList.length} জন স্টাফ</strong></span>
-        ${dueList.length ? `<button type="button" class="btn btn-outline btn-sm" id="v3CopyDueListBtn">📋 পুরো তালিকা কপি</button>` : ''}
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th class="center">SL</th>
-              <th>স্টাফ</th>
-              <th>বকেয়া মাসসমূহ</th>
-              <th class="num">মোট বকেয়া (M.C.S.P)</th>
-              <th class="center">রিমাইন্ডার</th>
-            </tr>
-          </thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
-      </div>
-    `;
+      <div class="v3-modal-head"><h3>📲 মাল্টি-মান্থ বকেয়া ট্র্যাকার ও WhatsApp রিমাইন্ডার</h3><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('v3DueTrackerModal').classList.remove('open')">✕</button></div>
+      <div class="v2-summary-strip"><span>সক্রিয় মাস: <strong>${activeMonths.length}টি</strong> • বকেয়া আছে: <strong style="color:var(--danger);">${dueList.length} জন স্টাফ</strong></span>${dueList.length ? `<button type="button" class="btn btn-outline btn-sm" id="v3CopyDueListBtn">📋 পুরো তালিকা কপি</button>` : ''}</div>
+      <div class="table-wrap"><table><thead><tr><th class="center">SL</th><th>স্টাফ</th><th>বকেয়া মাসসমূহ</th><th class="num">মোট বকেয়া (M.C.S.P)</th><th class="center">রিমাইন্ডার</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>`;
     bg.classList.add('open');
     const cp = document.getElementById('v3CopyDueListBtn');
-    if (cp) {
-      cp.onclick = function () {
-        if (navigator.clipboard) {
-          navigator.clipboard.writeText('DMCB স্টাফ ফান্ড ২০২৬ — বকেয়া তালিকা:\n' + allText).then(() => {
-            cp.textContent = '✅ কপি হয়েছে!';
-            setTimeout(() => cp.textContent = '📋 পুরো তালিকা কপি', 1600);
-          });
-        }
-      };
-    }
+    if (cp) cp.onclick = () => navigator.clipboard && navigator.clipboard.writeText('DMCB স্টাফ ফান্ড ২০২৬ — বকেয়া তালিকা:\n' + allText).then(() => { cp.textContent = '✅ কপি হয়েছে!'; setTimeout(() => cp.textContent = '📋 পুরো তালিকা কপি', 1600); });
   };
 
-  /* সব ফিক্স একসাথে রান ও রেন্ডার হুক */
-  function runAllFixes() {
-    fixTopbarAndDock();
-    syncMasterOnlyVisibility();
-    fixMcspLivePreview();
+  /* 8. বার্ষিক অডিট রিপোর্ট, ফান্ড বণ্টন ও ২০২৭ ক্যারি-ফরওয়ার্ড */
+  window.openV3AuditReportModal = function () {
+    const m = typeof computeMetrics === 'function' ? computeMetrics() : null;
+    if (!m) return;
+    const today = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    const savingsRate = m.totalInc > 0 ? ((m.netBalance / m.totalInc) * 100).toFixed(1) : '0.0';
+    const incRows = [['মাসিক স্টাফ কন্ট্রিবিউশন', m.totalSub], ...Object.keys(m.oiByCat || {}).map(k => [k, m.oiByCat[k]])].filter(x => Number(x[1]) > 0);
+    const expRows = Object.keys(m.expByHead || {}).map(k => [k, m.expByHead[k]]).filter(x => Number(x[1]) > 0);
+    const reportHtml = `
+      <div id="v3AuditReportPaper" style="background:#ffffff;color:#0f172a;padding:18px;border:1.5px solid #0f4c5c;border-radius:10px;">
+        <div style="text-align:center;border-bottom:2.5px solid #0f4c5c;padding-bottom:10px;margin-bottom:14px;">
+          <img src="${LOGO_URL}" style="width:46px;height:46px;border-radius:10px;margin-bottom:4px;">
+          <h2 style="font-size:17px;color:#09323d;margin:0;">DMCB স্টাফ ফান্ড ভৈরব বাজার শাখা</h2>
+          <div style="font-size:12.5px;font-weight:700;color:#475569;margin-top:2px;">বার্ষিক অডিট ও সার্বিক আর্থিক বিবরণী • তারিখ: ${today}</div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;">
+          <div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;text-align:center;background:#f8fafc;"><div style="font-size:10.5px;color:#475569;font-weight:700;">সক্রিয় স্টাফ</div><div style="font-size:16px;font-weight:900;color:#0f4c5c;">${m.activeStaffCount} জন</div></div>
+          <div style="border:1px solid #86efac;border-radius:8px;padding:8px;text-align:center;background:#f0fdf4;"><div style="font-size:10.5px;color:#166534;font-weight:700;">সর্বমোট আয়</div><div style="font-size:16px;font-weight:900;color:#15803d;">৳ ${fmtN(m.totalInc)}</div></div>
+          <div style="border:1px solid #fca5a5;border-radius:8px;padding:8px;text-align:center;background:#fef2f2;"><div style="font-size:10.5px;color:#991b1b;font-weight:700;">সর্বমোট ব্যয়</div><div style="font-size:16px;font-weight:900;color:#dc2626;">৳ ${fmtN(m.totalExp)}</div></div>
+          <div style="border:1px solid #fcd34d;border-radius:8px;padding:8px;text-align:center;background:#fffbeb;"><div style="font-size:10.5px;color:#92400e;font-weight:700;">নিট স্থিতি (${savingsRate}%)</div><div style="font-size:16px;font-weight:900;color:#b45309;">৳ ${fmtN(m.netBalance)}</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+          <div><div style="font-weight:800;font-size:12.5px;margin-bottom:5px;color:#0f4c5c;">১. আয়ের খাতভিত্তিক বিবরণ</div><table style="width:100%;border-collapse:collapse;font-size:11.5px;"><thead><tr><th style="background:#1e293b;color:#fff;padding:5px 7px;text-align:left;">খাত</th><th style="background:#1e293b;color:#fff;padding:5px 7px;text-align:right;">টাকা</th></tr></thead><tbody>${incRows.map(r => `<tr><td style="border:1px solid #e2e8f0;padding:4px 7px;">${esc(r[0])}</td><td style="border:1px solid #e2e8f0;padding:4px 7px;text-align:right;font-weight:700;">${fmtN(r[1])}</td></tr>`).join('')}</tbody><tfoot><tr><td style="border:1px solid #cbd5e1;padding:5px 7px;font-weight:800;background:#f1f5f9;">মোট আয়</td><td style="border:1px solid #cbd5e1;padding:5px 7px;text-align:right;font-weight:800;background:#f1f5f9;">৳ ${fmtN(m.totalInc)}</td></tr></tfoot></table></div>
+          <div><div style="font-weight:800;font-size:12.5px;margin-bottom:5px;color:#0f4c5c;">২. ব্যয়ের খাতভিত্তিক বিবরণ</div><table style="width:100%;border-collapse:collapse;font-size:11.5px;"><thead><tr><th style="background:#1e293b;color:#fff;padding:5px 7px;text-align:left;">খাত</th><th style="background:#1e293b;color:#fff;padding:5px 7px;text-align:right;">টাকা</th></tr></thead><tbody>${expRows.map(r => `<tr><td style="border:1px solid #e2e8f0;padding:4px 7px;">${esc(r[0])}</td><td style="border:1px solid #e2e8f0;padding:4px 7px;text-align:right;font-weight:700;">${fmtN(r[1])}</td></tr>`).join('')}</tbody><tfoot><tr><td style="border:1px solid #cbd5e1;padding:5px 7px;font-weight:800;background:#f1f5f9;">মোট ব্যয়</td><td style="border:1px solid #cbd5e1;padding:5px 7px;text-align:right;font-weight:800;background:#f1f5f9;">৳ ${fmtN(m.totalExp)}</td></tr></tfoot></table></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:42px;gap:18px;text-align:center;font-size:12px;font-weight:700;">
+          <div style="flex:1;border-top:1.5px solid #0f172a;padding-top:5px;">প্রস্তুতকারী / ক্যাশিয়ার</div>
+          <div style="flex:1;border-top:1.5px solid #0f172a;padding-top:5px;">অডিট কমিটি / ২য় কর্মকর্তা</div>
+          <div style="flex:1;border-top:1.5px solid #0f172a;padding-top:5px;">শাখা ব্যবস্থাপক / সভাপতি</div>
+        </div>
+      </div>`;
+    const bg = ensureModal('v3AuditReportModal', false);
+    bg.querySelector('.v3-modal').innerHTML = `<div class="v3-modal-head"><h3>📑 অফিসিয়াল বার্ষিক অডিট রিপোর্ট</h3><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('v3AuditReportModal').classList.remove('open')">✕</button></div>${reportHtml}<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;"><button type="button" class="btn btn-success" onclick="v3PrintHtmlFragment(document.getElementById('v3AuditReportPaper').outerHTML)">🖨 ১-পৃষ্ঠায় প্রিন্ট / PDF</button></div>`;
+    bg.classList.add('open');
+  };
+
+  let distMode = 'equal';
+  window.openV3DistributionModal = function () { renderV3DistributionContent(); document.getElementById('v3DistModal').classList.add('open'); };
+  window.setV3DistMode = function (mode) { distMode = mode; renderV3DistributionContent(); };
+  function renderV3DistributionContent() {
+    const m = typeof computeMetrics === 'function' ? computeMetrics() : { netBalance: 0 };
+    const netBal = Math.max(0, Number(m.netBalance) || 0);
+    const activeStaff = (state.staffDir || []).filter(s => String(s.id) !== '46' && (typeof isStaffActive !== 'function' || isStaffActive(s)));
+    const staffData = activeStaff.map(s => { const t = typeof getStaffTotals === 'function' ? getStaffTotals(s.id) : { subTotal: 0, oiTotal: 0 }; return { s, contrib: (Number(t.subTotal) || 0) + (Number(t.oiTotal) || 0) }; });
+    const totalContrib = staffData.reduce((a, x) => a + x.contrib, 0) || 1;
+    const n = staffData.length || 1;
+    const rowsHtml = staffData.map((x, idx) => {
+      const share = distMode === 'equal' ? (netBal / n) : (netBal * (x.contrib / totalContrib));
+      const pct = distMode === 'equal' ? (100 / n) : ((x.contrib / totalContrib) * 100);
+      return `<tr><td class="center">${idx + 1}</td><td class="center">${esc(x.s.id)}</td><td><strong>${esc(x.s.name)}</strong></td><td class="num">৳ ${fmtN(x.contrib)}</td><td class="num">${pct.toFixed(2)}%</td><td class="num"><strong style="color:var(--accent);">৳ ${fmtN(share)}</strong></td></tr>`;
+    }).join('');
+    const bg = ensureModal('v3DistModal', false);
+    bg.querySelector('.v3-modal').innerHTML = `
+      <div class="v3-modal-head"><h3>⚖️ বছর-শেষের ফান্ড বণ্টন ও ২০২৭ ক্যারি-ফরওয়ার্ড</h3><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('v3DistModal').classList.remove('open')">✕</button></div>
+      <div class="v2-summary-strip"><span>বণ্টনযোগ্য নিট ব্যালেন্স: <strong style="color:var(--accent);font-size:15px;">৳ ${fmtN(netBal)}</strong> • সক্রিয় স্টাফ: <strong>${n} জন</strong></span><button type="button" class="btn btn-warning btn-sm" onclick="exportV3CarryForward2027()">🚀 ২০২৭ ক্যারি-ফরওয়ার্ড JSON</button></div>
+      <div class="v3-seg-bar"><button type="button" class="v3-seg-btn ${distMode==='equal'?'active':''}" onclick="setV3DistMode('equal')">⚖️ সমান ভাগে</button><button type="button" class="v3-seg-btn ${distMode==='ratio'?'active':''}" onclick="setV3DistMode('ratio')">📊 অবদানের অনুপাতে</button></div>
+      <div class="table-wrap" id="v3DistTableWrap"><table><thead><tr><th class="center">SL</th><th class="center">ID</th><th>স্টাফের নাম</th><th class="num">মোট অবদান</th><th class="num">অংশ (%)</th><th class="num">প্রাপ্য টাকা</th></tr></thead><tbody>${rowsHtml}</tbody><tfoot><tr><td colspan="3">সর্বমোট (${n} জন)</td><td class="num">৳ ${fmtN(totalContrib)}</td><td class="num">100%</td><td class="num">৳ ${fmtN(netBal)}</td></tr></tfoot></table></div>
+      <div style="display:flex;justify-content:flex-end;margin-top:12px;"><button type="button" class="btn btn-success btn-sm" onclick="v3PrintHtmlFragment('<h2 style=&quot;text-align:center;margin-bottom:10px;&quot;>DMCB স্টাফ ফান্ড ২০২৬ — ফান্ড বণ্টন বিবরণী</h2>'+document.getElementById('v3DistTableWrap').innerHTML)">🖨 বণ্টন তালিকা প্রিন্ট</button></div>`;
+  }
+  window.exportV3CarryForward2027 = function () {
+    const m = typeof computeMetrics === 'function' ? computeMetrics() : { netBalance: 0 };
+    const closingBal = Number(m.netBalance) || 0;
+    const cf = { year: 2027, generatedAt: new Date().toISOString(), openingBalanceFrom2026: closingBal, staffDir: JSON.parse(JSON.stringify(state.staffDir || [])), staffPhotos: JSON.parse(JSON.stringify(state.staffPhotos || {})), staffPhones: JSON.parse(JSON.stringify(state.staffPhones || {})), monthlySub: (state.staffDir || []).map(s => ({ id: s.id, name: s.name, desig: s.desig || s.designation || '', monthMap: {} })), otherIncome: closingBal > 0 ? [{ id: 'CF-2026', date: '2027-01-01', month: 'January 2027', staffId: '46', staffName: 'Office', category: 'Opening Balance (2026 Carry-Forward)', source: '2026 Closing Balance', desc: '২০২৬ সালের সঞ্চিত নিট স্থিতি থেকে স্থানান্তরিত', amount: closingBal }] : [], expenses: [], postLog: [] };
+    const blob = new Blob([JSON.stringify(cf, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'Staff_Fund_2027_Opening_CarryForward.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    alert(`✅ ২০২৭ সালের ক্যারি-ফরওয়ার্ড ফাইল ডাউনলোড হয়েছে!\nওপেনিং ব্যালেন্স: ৳ ${fmtN(closingBal)}`);
+  };
+
+  /* 9. সিকিউরিটি অডিট লগ ও অটো-লক টাইমার */
+  function readAuditLog() { try { return JSON.parse(localStorage.getItem(AUDIT_KEY) || '[]'); } catch (e) { return []; } }
+  function pushAudit(action, detail) {
+    try {
+      const arr = readAuditLog();
+      arr.unshift({ time: new Date().toLocaleString('en-GB'), actor: isRealMasterLogin() ? 'Master Admin' : 'Staff User', action, detail });
+      localStorage.setItem(AUDIT_KEY, JSON.stringify(arr.slice(0, 120)));
+    } catch (e) {}
+  }
+  window.openV3AuditLogModal = function () {
+    if (!isRealMasterLogin()) return alert('🔒 অডিট লগ শুধুমাত্র Master Admin দেখতে পারবেন।');
+    const logs = readAuditLog();
+    const rows = logs.length ? logs.map((l, i) => `<tr><td class="center">${i + 1}</td><td style="white-space:nowrap;font-size:11.5px;">${esc(l.time)}</td><td><strong>${esc(l.actor)}</strong></td><td><span class="badge badge-good">${esc(l.action)}</span></td><td style="font-size:12px;">${esc(l.detail)}</td></tr>`).join('') : `<tr><td colspan="5" class="center" style="padding:18px;color:var(--muted);">এখনো কোনো এডিট বা ডিলিট রেকর্ড হয়নি।</td></tr>`;
+    const bg = ensureModal('v3AuditLogModal', false);
+    bg.querySelector('.v3-modal').innerHTML = `<div class="v3-modal-head"><h3>🕵️ সিকিউরিটি অডিট লগ</h3><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('v3AuditLogModal').classList.remove('open')">✕</button></div><div class="v2-summary-strip"><span>মোট রেকর্ড: <strong>${logs.length} টি</strong></span>${logs.length ? `<button type="button" class="btn btn-danger btn-sm" onclick="if(confirm('সব অডিট লগ মুছে ফেলবেন?')){localStorage.removeItem('${AUDIT_KEY}');openV3AuditLogModal();}">🗑 লগ ক্লিয়ার</button>` : ''}</div><div class="table-wrap"><table><thead><tr><th class="center">SL</th><th>সময়</th><th>ব্যবহারকারী</th><th>অ্যাকশন</th><th>বিস্তারিত</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    bg.classList.add('open');
+  };
+
+  let idleTimer = null;
+  function getAutoLockMin() { try { return parseInt(localStorage.getItem(AUTOLOCK_KEY) || '0', 10) || 0; } catch (e) { return 0; } }
+  function resetIdleTimer() {
+    if (idleTimer) clearTimeout(idleTimer);
+    const m = getAutoLockMin();
+    if (m <= 0 || document.body.classList.contains('app-locked')) return;
+    idleTimer = setTimeout(() => { if (!document.body.classList.contains('app-locked') && typeof window.logoutAppLock === 'function') window.logoutAppLock(); }, m * 60000);
+  }
+  function updateAutoLockBtn() {
+    const b = document.getElementById('v3AutoLockCfgBtn');
+    if (!b) return;
+    const m = getAutoLockMin();
+    b.textContent = m > 0 ? `⏱️ অটো-লক টাইমার: ${m} মিনিট (চালু)` : '⏱️ অটো-লক টাইমার: বন্ধ (ক্লিক করে চালু করুন)';
+  }
+  function injectDrawerConfigButtons() {
+    const panel = document.getElementById('appConfigPanel');
+    if (!panel) return;
+    if (!document.getElementById('v3AuditLogCfgBtn')) {
+      const b1 = document.createElement('button');
+      b1.type = 'button'; b1.id = 'v3AuditLogCfgBtn'; b1.className = 'btn btn-light cfg-v3-audit';
+      b1.textContent = '🕵️ অডিট লগ (Edit/Delete History)';
+      b1.onclick = () => { if (typeof closeSheetDrawer === 'function') closeSheetDrawer(); openV3AuditLogModal(); };
+      panel.insertBefore(b1, panel.firstChild);
+    }
+    if (!document.getElementById('v3AutoLockCfgBtn')) {
+      const b2 = document.createElement('button');
+      b2.type = 'button'; b2.id = 'v3AutoLockCfgBtn'; b2.className = 'btn btn-light cfg-v3-lock';
+      b2.onclick = () => { const opts = [0, 5, 10, 15]; const next = opts[(opts.indexOf(getAutoLockMin()) + 1) % opts.length]; try { localStorage.setItem(AUTOLOCK_KEY, String(next)); } catch (e) {} updateAutoLockBtn(); resetIdleTimer(); };
+      panel.insertBefore(b2, panel.firstChild);
+      updateAutoLockBtn();
+    }
   }
 
-  ['renderAll', 'renderMcsp', 'unlockAppWithId', 'logoutAppLock'].forEach(fnName => {
-    if (typeof window[fnName] === 'function' && !window['__v3FixWrap_' + fnName]) {
-      window['__v3FixWrap_' + fnName] = true;
+  /* সব ফাংশন একসাথে রান ও রেন্ডার হুক */
+  function runAllUpgrades() {
+    try {
+      setupTopbar();
+      injectDrawerConfigButtons();
+      const m = typeof computeMetrics === 'function' ? computeMetrics() : null;
+      if (m) { renderDashboardAll(m); enhanceFundLedger(m); }
+      enhanceDataEntry();
+      enhanceStaffDirectory();
+      enhanceStaffStatement();
+      enhanceMonthlySub();
+      enhanceTableSummary('oi-table', 'v2OiSummaryStrip');
+      enhanceTableSummary('exp-table', 'v2ExpSummaryStrip');
+      enhanceMcspStrip();
+      if (isBnNumerals()) applyNumeralConversion();
+    } catch (e) { console.warn('Major upgrade note:', e); }
+  }
+
+  if (typeof window.deleteLogEntry === 'function' && !window.__sfDelLogHook) {
+    window.__sfDelLogHook = true;
+    const orig = window.deleteLogEntry;
+    window.deleteLogEntry = function (sl) {
+      const before = (state.postLog || []).find(x => x.sl === sl);
+      const res = orig.apply(this, arguments);
+      if (before && !(state.postLog || []).find(x => x.sl === sl)) pushAudit('🗑️ ডিলিট (Log)', `SL #${sl} | ${before.type} | ${before.staffName} | ৳${before.amount}`);
+      return res;
+    };
+  }
+  ['renderAll', 'renderDataEntry', 'renderStaffStatement', 'renderOtherIncome', 'renderExpenseRegister', 'renderMcsp', 'unlockAppWithId', 'logoutAppLock'].forEach(fnName => {
+    if (typeof window[fnName] === 'function' && !window['__sfAllWrap_' + fnName]) {
+      window['__sfAllWrap_' + fnName] = true;
       const orig = window[fnName];
       window[fnName] = function () {
         const res = orig.apply(this, arguments);
-        setTimeout(runAllFixes, 30);
+        setTimeout(() => { runAllUpgrades(); resetIdleTimer(); }, 40);
         return res;
       };
     }
   });
-
-  setTimeout(runAllFixes, 280);
-  setTimeout(runAllFixes, 900);
+  ['click', 'keydown', 'touchstart', 'scroll'].forEach(ev => document.addEventListener(ev, resetIdleTimer, { passive: true }));
+  setTimeout(() => { runAllUpgrades(); resetIdleTimer(); }, 200);
 })();
 </script>
-  
   
 </body></html>
