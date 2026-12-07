@@ -12891,5 +12891,96 @@ body.night-mode .v3-seg-bar { background: #1e293b; }
   setTimeout(() => { runAllUpgrades(); resetIdleTimer(); }, 200);
 })();
 </script>
+
+  <script id="sf-no-paisa-round-script">
+(function initNoPaisaWholeTakaMode() {
+  if (window.__sfNoPaisaInit) return;
+  window.__sfNoPaisaInit = true;
+
+  // ৫০ পয়সার কম হলে বাদ, ৫০ পয়সা বা বেশি হলে +১ টাকা
+  function roundTaka(n) {
+    const num = Number(n);
+    if (!isFinite(num)) return 0;
+    return (num < 0 ? -1 : 1) * Math.round(Math.abs(num) + 1e-9);
+  }
+  window.roundTaka = roundTaka;
+
+  // ১. সব হিসাব ও ফরম্যাটিং ফাংশন থেকে পয়সা বাদ দেওয়া
+  window.round2 = function (n) {
+    return roundTaka(n);
+  };
+  window.fmt = function (n) {
+    return roundTaka(n).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+  };
+  window.fmtDec = function (n) {
+    return roundTaka(n).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+  };
+
+  // ২. আগে থেকে সেভ থাকা ডাটার হিডেন পয়সা রাউন্ড করে নেওয়া
+  function sanitizeStateNoPaisa() {
+    if (typeof state === 'undefined' || !state) return;
+    if (Array.isArray(state.monthlySub)) {
+      state.monthlySub.forEach(r => {
+        if (r && r.monthMap) {
+          Object.keys(r.monthMap).forEach(k => {
+            if (r.monthMap[k] !== '' && r.monthMap[k] != null) {
+              r.monthMap[k] = roundTaka(r.monthMap[k]);
+            }
+          });
+        }
+      });
+    }
+    if (Array.isArray(state.otherIncome)) {
+      state.otherIncome.forEach(r => { if (r) r.amount = roundTaka(r.amount); });
+    }
+    if (Array.isArray(state.expenses)) {
+      state.expenses.forEach(r => { if (r) r.amount = roundTaka(r.amount); });
+    }
+    if (Array.isArray(state.postLog)) {
+      state.postLog.forEach(r => { if (r) r.amount = roundTaka(r.amount); });
+    }
+    if (Array.isArray(state.mcsp)) {
+      state.mcsp.forEach(r => {
+        if (r && r.monthlySub !== '' && r.monthlySub != null) {
+          r.monthlySub = roundTaka(r.monthlySub);
+        }
+      });
+    }
+  }
+
+  // ৩. ডাটা এন্ট্রি ফর্মের অটো ক্যালকুলেশন পূর্ণ সংখ্যায় রাখা
+  const amtInp = document.getElementById('de-amount');
+  if (amtInp) amtInp.setAttribute('step', '1');
+
+  if (typeof window.autoCalcDeAmount === 'function' && !window.__sfNoPaisaAutoCalcWrap) {
+    window.__sfNoPaisaAutoCalcWrap = true;
+    const origAuto = window.autoCalcDeAmount;
+    window.autoCalcDeAmount = function () {
+      const res = origAuto.apply(this, arguments);
+      const el = document.getElementById('de-amount');
+      if (el && el.value !== '' && !isNaN(Number(el.value))) {
+        el.value = String(roundTaka(el.value));
+      }
+      return res;
+    };
+  }
+
+  // ৪. রেন্ডার ও ক্লাউড সিঙ্কের সাথে যুক্ত করা
+  if (typeof window.renderAll === 'function' && !window.__sfNoPaisaRenderWrap) {
+    window.__sfNoPaisaRenderWrap = true;
+    const origRenderAll = window.renderAll;
+    window.renderAll = function () {
+      sanitizeStateNoPaisa();
+      return origRenderAll.apply(this, arguments);
+    };
+  }
+
+  sanitizeStateNoPaisa();
+  if (typeof window.renderAll === 'function') {
+    setTimeout(() => window.renderAll(), 150);
+  }
+})();
+  </script>
+  
   
 </body></html>
