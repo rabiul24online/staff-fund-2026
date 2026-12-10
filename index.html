@@ -12981,6 +12981,66 @@ body.night-mode .v3-seg-bar { background: #1e293b; }
   }
 })();
   </script>
+
+  <script id="sf-inactive-status-script">
+(function initInactiveStaffStatus() {
+  if (window.__sfInactiveStatusInit) return;
+  window.__sfInactiveStatusInit = true;
+
+  // ১. Edit Staff ড্রপডাউনে "Inactive (নিষ্ক্রিয়)" অপশন যোগ করা
+  function addInactiveOption() {
+    const sel = document.getElementById('seStatus');
+    if (sel && !sel.querySelector('option[value="Inactive"]')) {
+      const opt = document.createElement('option');
+      opt.value = 'Inactive';
+      opt.textContent = 'Inactive (নিষ্ক্রিয়)';
+      sel.appendChild(opt);
+    }
+
+    // নিষ্ক্রিয় স্টাফ টেবিলের শিরোনামে Inactive যোগ করা
+    document.querySelectorAll('#sheet-staffDir .card-title span').forEach(sp => {
+      if (sp.textContent.includes('Transfer / Terminate / Retd. Employees') && !sp.textContent.includes('Inactive')) {
+        sp.textContent = 'বদলি / অব্যাহতি / অবসরপ্রাপ্ত / নিষ্ক্রিয় স্টাফ তালিকা (Transfer / Terminate / Retd. / Inactive Employees)';
+      }
+    });
+  }
+
+  // ২. Inactive স্টাফের জন্য আলাদা ব্যাজ দেখানো (যাতে Active না দেখায়)
+  const _origBadge = window.statusBadgeHtml;
+  window.statusBadgeHtml = function (st) {
+    if (st === 'Inactive') {
+      return '<span class="badge" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;">Inactive</span>';
+    }
+    if (typeof _origBadge === 'function') return _origBadge(st);
+    return '<span class="badge badge-best">Active</span>';
+  };
+
+  // ৩. Monthly Subscription টেবিলে সরাসরি এডিট করেও যেন Inactive স্টাফের নামে পোস্টিং না হয়
+  if (typeof window.updateSubCell === 'function' && !window.__sfInactiveSubWrap) {
+    window.__sfInactiveSubWrap = true;
+    const _origUpdateSub = window.updateSubCell;
+    window.updateSubCell = function (rowIdx, monthKey, val) {
+      const row = (typeof state !== 'undefined' && state.monthlySub) ? state.monthlySub[rowIdx] : null;
+      const stInfo = (row && typeof getStaffInfo === 'function') ? getStaffInfo(row.id) : null;
+      if (stInfo && typeof isStaffActive === 'function' && !isStaffActive(stInfo)) {
+        alert(`পোস্টিং বাতিল! ${stInfo.name} (ID: ${stInfo.id}) বর্তমানে '${getStaffStatus(stInfo)}' অবস্থায় আছেন, তাই তাঁর নামে কোনো পোস্টিং হবে না।`);
+        if (typeof renderMonthlySub === 'function') renderMonthlySub();
+        return;
+      }
+      return _origUpdateSub.apply(this, arguments);
+    };
+  }
+
+  addInactiveOption();
+  if (typeof window.renderAll === 'function') {
+    setTimeout(() => {
+      addInactiveOption();
+      window.renderAll();
+    }, 120);
+  }
+})();
+  </script>
+  
   
   
 </body></html>
