@@ -13738,6 +13738,100 @@ body.night-mode .vch-meta-bar {
 })();
   </script>
   
+  <script id="sf-mutation-patch">
+(function() {
+  function createButton(id, text, className, onClick) {
+    const btn = document.createElement('button');
+    btn.id = id;
+    btn.textContent = text;
+    btn.className = className;
+    btn.onclick = onClick;
+    return btn;
+  }
+
+  function getReceiptCanvas() {
+    const thumb = document.getElementById('vchPreviewImg');
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.src = thumb ? thumb.src : '';
+    canvas.width = 1200;
+    canvas.height = 1600;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (img.src) ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas;
+  }
+
+  function triggerReceiptDownload() {
+    const canvas = getReceiptCanvas();
+    const link = document.createElement('a');
+    link.download = 'staff-fund-receipt-' + Date.now() + '.jpg';
+    link.href = canvas.toDataURL('image/jpeg', 0.95);
+    link.click();
+  }
+
+  function triggerReceiptShare() {
+    const canvas = getReceiptCanvas();
+    canvas.toBlob(function(blob) {
+      const file = new File([blob], 'receipt.jpg', { type: 'image/jpeg' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({
+          files: [file],
+          title: 'Staff Fund Receipt',
+          text: 'Here is your official Staff Fund 2026 receipt.'
+        }).catch(triggerReceiptDownload);
+      } else {
+        triggerReceiptDownload();
+      }
+    }, 'image/jpeg', 0.95);
+  }
+
+  function injectButtons(modal) {
+    if (!modal) return;
+    if (modal.querySelector('#sf-save-jpg-btn')) return;
+
+    const saveBtn = createButton(
+      'sf-save-jpg-btn',
+      'Save as JPG',
+      'btn btn-primary btn-sm me-2',
+      triggerReceiptDownload
+    );
+    saveBtn.style.marginRight = '8px';
+
+    const shareBtn = createButton(
+      'sf-share-btn',
+      'Share Receipt',
+      'btn btn-secondary btn-sm',
+      triggerReceiptShare
+    );
+
+    const footer = modal.querySelector('.modal-footer') || modal.querySelector('.vch-meta-bar') || modal;
+    footer.appendChild(saveBtn);
+    footer.appendChild(shareBtn);
+  }
+
+  const observer = new MutationObserver(function(mutations) {
+    mutations.forEach(function(mutation) {
+      if (mutation.addedNodes) {
+        mutation.addedNodes.forEach(function(node) {
+          if (node.nodeType === 1) {
+            if (node.id === 'voucherPreviewModal' || node.classList.contains('modal')) {
+              injectButtons(node);
+            }
+          }
+        });
+      }
+    });
+  });
+
+  observer.observe(document.body, { childList: true, subtree: true });
+
+  const existingModal = document.getElementById('voucherPreviewModal');
+  if (existingModal) injectButtons(existingModal);
+})();
+  </script>
   
   
 </body></html>
