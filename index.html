@@ -13540,6 +13540,36 @@ body.night-mode .vch-meta-bar {
   }, 220);
 })();
             </script>
+  <script id="sf-voucher-post-fix-script">
+(function fixDataEntryVoucherSave() {
+  if (window.__sfVoucherExecFix) return;
+  window.__sfVoucherExecFix = true;
+
+  if (typeof window._executePostFundEntry === 'function') {
+    const _origExec = window._executePostFundEntry;
+    window._executePostFundEntry = function (payload) {
+      const thumb = document.querySelector('#deVoucherPreview img.vch-de-thumb');
+      const vData = (thumb && thumb.getAttribute('src')) ? thumb.getAttribute('src') : '';
+      const lenBefore = (typeof state !== 'undefined' && Array.isArray(state.expenses)) ? state.expenses.length : 0;
+
+      const res = _origExec.apply(this, arguments);
+
+      const lenAfter = (typeof state !== 'undefined' && Array.isArray(state.expenses)) ? state.expenses.length : 0;
+      if (vData && lenAfter > lenBefore) {
+        const added = state.expenses[lenAfter - 1];
+        if (added) {
+          added.voucher = vData;
+          added.voucherKb = Math.max(1, Math.round((vData.length * 3) / 4 / 1024));
+          if (typeof window.saveState === 'function') window.saveState();
+        }
+        if (typeof window.clearPendingDeVoucher === 'function') window.clearPendingDeVoucher();
+        if (typeof window.renderExpenseRegister === 'function') window.renderExpenseRegister();
+      }
+      return res;
+    };
+  }
+})();
+  </script>
   
   
 </body></html>
