@@ -13041,6 +13041,505 @@ body.night-mode .v3-seg-bar { background: #1e293b; }
 })();
   </script>
   
+  <style id="sf-voucher-system-style">
+/* Data Entry Upload Voucher Button & Preview */
+.vch-upload-btn {
+  background: linear-gradient(145deg, #2563eb, #1d4ed8) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255,255,255,0.25) !important;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.28);
+}
+.vch-upload-btn:hover { filter: brightness(1.08); }
+.vch-upload-btn.has-file {
+  background: linear-gradient(145deg, #059669, #047857) !important;
+  box-shadow: 0 3px 10px rgba(5, 150, 105, 0.32);
+}
+.vch-de-preview {
+  display: none;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--primary-light, #e6f2f5);
+  border: 1px dashed var(--primary, #0f4c5c);
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.vch-de-preview.show { display: flex; }
+body.night-mode .vch-de-preview {
+  background: #1e293b !important;
+  border-color: #38bdf8 !important;
+  color: #f8fafc !important;
+}
+.vch-de-thumb {
+  width: 38px;
+  height: 38px;
+  border-radius: 6px;
+  object-fit: cover;
+  border: 1.5px solid var(--primary, #0f4c5c);
+  cursor: pointer;
+}
+
+/* Expense Register Voucher Column Icons */
+.vch-icon-btn {
+  border: none;
+  border-radius: 7px;
+  padding: 4px 8px;
+  font-size: 14px;
+  line-height: 1.1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+.vch-icon-btn:hover { transform: scale(1.08); filter: brightness(1.08); }
+.vch-eye-btn {
+  background: linear-gradient(145deg, #0ea5e9, #0284c7);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.32);
+}
+.vch-up-btn {
+  background: linear-gradient(145deg, #f59e0b, #d97706);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(217, 119, 6, 0.28);
+}
+
+/* Voucher Viewer Modal */
+#sfVoucherModal {
+  position: fixed;
+  inset: 0;
+  z-index: 5600;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(4px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+#sfVoucherModal.open { display: flex; }
+.vch-modal-box {
+  width: 100%;
+  max-width: 560px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: var(--card, #ffffff);
+  color: var(--text, #0f172a);
+  border-radius: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--border, #cbd5e1);
+  box-shadow: 0 22px 55px rgba(0, 0, 0, 0.45);
+}
+body.night-mode .vch-modal-box {
+  background: #111827 !important;
+  color: #f8fafc !important;
+  border-color: #334155 !important;
+}
+.vch-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 9px;
+  margin-bottom: 12px;
+  border-bottom: 2px solid var(--primary-light, #e6f2f5);
+}
+body.night-mode .vch-modal-head { border-bottom-color: #334155; }
+.vch-modal-img-wrap {
+  background: #0f172a;
+  border-radius: 10px;
+  padding: 8px;
+  text-align: center;
+  margin-bottom: 12px;
+  border: 1px solid var(--border, #cbd5e1);
+}
+.vch-modal-img {
+  max-width: 100%;
+  max-height: 62vh;
+  border-radius: 6px;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto;
+}
+.vch-meta-bar {
+  font-size: 12px;
+  color: var(--muted, #475569);
+  margin-bottom: 12px;
+  line-height: 1.5;
+  background: var(--primary-light, #e6f2f5);
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+body.night-mode .vch-meta-bar {
+  background: #1e293b !important;
+  color: #cbd5e1 !important;
+}
+@media print {
+  #sfVoucherModal, .vch-upload-btn, .vch-de-preview, .vch-up-btn { display: none !important; }
+}
+</style>
+
+<script id="sf-voucher-system-script">
+(function initExpenseVoucherSystem() {
+  if (window.__sfVoucherInit) return;
+  window.__sfVoucherInit = true;
+
+  let pendingVoucherDataUrl = '';
+  let pendingVoucherKb = 0;
+
+  /* ১. পারমিশন চেক (আপলোড: পোস্টিং অ্যাক্সেস | ডিলিট: শুধু Master Password) */
+  function isMasterAdmin() {
+    if (document.body.classList.contains('master-session') || document.body.classList.contains('master-edit-mode')) {
+      return true;
+    }
+    try {
+      const raw = sessionStorage.getItem('staff_fund_2026_login_session');
+      if (raw) {
+        const u = JSON.parse(raw);
+        if (u && (u.id === 'ADMIN' || u.isMaster === true)) return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function canUploadVoucher() {
+    if (isMasterAdmin()) return true;
+    const cl = document.body.classList;
+    if (cl.contains('role-dataEntry') || cl.contains('perm-dataEntry') || cl.contains('perm-expenseReg')) return true;
+    if (typeof window.canEditSheet === 'function' && (window.canEditSheet('dataEntry') || window.canEditSheet('expenseReg'))) return true;
+    return false;
+  }
+
+  /* ২. স্মার্ট হাই-রেজোলিউশন + লো-KB ইমেজ কম্প্রেসর (~45-85 KB, 1200px পর্যন্ত স্পষ্ট লেখা) */
+  function compressVoucherImage(file, callback) {
+    if (!file || !file.type.startsWith('image/')) {
+      return alert('অনুগ্রহ করে একটি সঠিক ইমেজ (JPG/PNG) ফাইল নির্বাচন করুন।');
+    }
+    const reader = new FileReader();
+    reader.onload = function (ev) {
+      const img = new Image();
+      img.onload = function () {
+        const MAX_DIM = 1200;
+        let w = img.width;
+        let h = img.height;
+        if (w > MAX_DIM || h > MAX_DIM) {
+          if (w >= h) { h = Math.round((h * MAX_DIM) / w); w = MAX_DIM; }
+          else { w = Math.round((w * MAX_DIM) / h); h = MAX_DIM; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, w, h);
+
+        // ভালো রেজোলিউশন রেখে KB কম রাখার জন্য কোয়ালিটি টিউনিং
+        let q = 0.68;
+        let dataUrl = canvas.toDataURL('image/jpeg', q);
+        while (dataUrl.length > 115000 && q > 0.35) {
+          q -= 0.08;
+          dataUrl = canvas.toDataURL('image/jpeg', q);
+        }
+        const kb = Math.max(1, Math.round((dataUrl.length * 3) / 4 / 1024));
+        callback(dataUrl, kb);
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  /* ৩. Data Entry ফর্মে (১ নম্বর ছবির লাল দাগে) Upload Voucher বাটন যোগ করা */
+  function setupDataEntryVoucherBtn() {
+    const postBtn = document.querySelector('#sheet-dataEntry button[onclick*="postFundEntry"]');
+    if (!postBtn) return;
+    const btnRow = postBtn.parentElement;
+    if (!btnRow || document.getElementById('deVoucherUploadBtn')) return;
+
+    const fileInp = document.createElement('input');
+    fileInp.type = 'file';
+    fileInp.id = 'deVoucherFileInput';
+    fileInp.accept = 'image/*';
+    fileInp.style.display = 'none';
+    fileInp.onchange = function (e) {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      compressVoucherImage(f, function (dataUrl, kb) {
+        pendingVoucherDataUrl = dataUrl;
+        pendingVoucherKb = kb;
+        updateDeVoucherUi();
+      });
+      fileInp.value = '';
+    };
+    btnRow.appendChild(fileInp);
+
+    const upBtn = document.createElement('button');
+    upBtn.type = 'button';
+    upBtn.id = 'deVoucherUploadBtn';
+    upBtn.className = 'btn vch-upload-btn';
+    upBtn.innerHTML = '📎 Upload Voucher';
+    upBtn.onclick = function () {
+      if (!canUploadVoucher()) {
+        return alert('🔒 ভাউচার আপলোড করার জন্য আপনার পোস্টিং অ্যাক্সেস থাকতে হবে।');
+      }
+      fileInp.click();
+    };
+    btnRow.appendChild(upBtn);
+
+    const prev = document.createElement('div');
+    prev.id = 'deVoucherPreview';
+    prev.className = 'vch-de-preview no-print';
+    btnRow.parentNode.insertBefore(prev, btnRow.nextSibling);
+    updateDeVoucherUi();
+  }
+
+  function updateDeVoucherUi() {
+    const upBtn = document.getElementById('deVoucherUploadBtn');
+    const prev = document.getElementById('deVoucherPreview');
+    if (!upBtn || !prev) return;
+    if (pendingVoucherDataUrl) {
+      upBtn.classList.add('has-file');
+      upBtn.innerHTML = `✅ Voucher (${pendingVoucherKb} KB)`;
+      prev.classList.add('show');
+      prev.innerHTML = `
+        <div style="display:flex;align-items:center;gap:8px;">
+          <img class="vch-de-thumb" src="${pendingVoucherDataUrl}" alt="Voucher" onclick="openSfVoucherPreviewOnly()">
+          <span>📎 ভাউচার সংযুক্ত আছে (${pendingVoucherKb} KB)</span>
+        </div>
+        <button type="button" class="btn btn-danger btn-sm" onclick="clearPendingDeVoucher()">✕ বাদ দিন</button>
+      `;
+    } else {
+      upBtn.classList.remove('has-file');
+      upBtn.innerHTML = '📎 Upload Voucher';
+      prev.classList.remove('show');
+      prev.innerHTML = '';
+    }
+  }
+
+  window.clearPendingDeVoucher = function () {
+    pendingVoucherDataUrl = '';
+    pendingVoucherKb = 0;
+    updateDeVoucherUi();
+  };
+  window.openSfVoucherPreviewOnly = function () {
+    if (!pendingVoucherDataUrl) return;
+    openVoucherModalView(-1, pendingVoucherDataUrl, 'নতুন পোস্টিং ভাউচার প্রিভিউ');
+  };
+
+  /* ৪. Expense Register-এ (২ নম্বর ছবির লাল দাগে) ভাউচার কলাম ও চোখের আইকন যোগ করা */
+  function enhanceExpenseTableVouchers() {
+    const tbl = document.getElementById('exp-table');
+    if (!tbl || typeof state === 'undefined' || !Array.isArray(state.expenses)) return;
+
+    // Header-এ "ভাউচার" কলাম যোগ করা (Posted By-এর ঠিক আগে)
+    const headRow = tbl.querySelector('thead tr');
+    if (headRow && !headRow.querySelector('th.th-voucher')) {
+      const th = document.createElement('th');
+      th.className = 'center th-voucher';
+      th.textContent = 'ভাউচার';
+      const postedTh = headRow.querySelector('th.th-posted-by');
+      if (postedTh) headRow.insertBefore(th, postedTh);
+      else headRow.appendChild(th);
+    }
+
+    // Footer-এ কলাম ব্যালেন্স করা
+    const footRow = tbl.querySelector('tfoot tr');
+    if (footRow && !footRow.querySelector('td.td-voucher-foot')) {
+      const tdF = document.createElement('td');
+      tdF.className = 'td-voucher-foot';
+      const numFoot = footRow.querySelector('td.num');
+      if (numFoot && numFoot.nextSibling) footRow.insertBefore(tdF, numFoot.nextSibling);
+      else footRow.appendChild(tdF);
+    }
+
+    // প্রতিটি রো-তে চোখের আইকন / আপলোড আইকন বসানো
+    const canUp = canUploadVoucher();
+    tbl.querySelectorAll('tbody tr').forEach(tr => {
+      if (tr.querySelector('td.td-voucher')) return;
+      const slTxt = (tr.children[0] ? tr.children[0].textContent : '').replace(/[^0-9]/g, '');
+      const idx = parseInt(slTxt, 10) - 1;
+      const expItem = (!isNaN(idx) && idx >= 0) ? state.expenses[idx] : null;
+
+      const td = document.createElement('td');
+      td.className = 'center td-voucher';
+      td.style.whiteSpace = 'nowrap';
+
+      if (expItem && expItem.voucher) {
+        td.innerHTML = `<button type="button" class="vch-icon-btn vch-eye-btn" title="ভাউচার দেখুন" onclick="openExpenseVoucher(${idx})">👁️</button>`;
+      } else if (expItem && canUp) {
+        td.innerHTML = `<button type="button" class="vch-icon-btn vch-up-btn no-print" title="এই খরচের ভাউচার আপলোড করুন" onclick="triggerOldExpenseVoucherUpload(${idx})">📤</button>`;
+      } else {
+        td.innerHTML = `<span style="opacity:0.45;">—</span>`;
+      }
+
+      const postedTd = tr.querySelector('td.td-posted-by');
+      if (postedTd) tr.insertBefore(td, postedTd);
+      else {
+        const amtTd = tr.querySelector('td.num');
+        if (amtTd && amtTd.nextSibling) tr.insertBefore(td, amtTd.nextSibling);
+        else tr.appendChild(td);
+      }
+    });
+  }
+
+  /* ৫. আগের খরচে ভাউচার আপলোড করার ফাংশন */
+  let oldUploadTargetIdx = -1;
+  function ensureOldUploadInput() {
+    let inp = document.getElementById('sfOldExpVoucherInput');
+    if (!inp) {
+      inp = document.createElement('input');
+      inp.type = 'file';
+      inp.id = 'sfOldExpVoucherInput';
+      inp.accept = 'image/*';
+      inp.style.display = 'none';
+      inp.onchange = function (e) {
+        const f = e.target.files && e.target.files[0];
+        if (!f || oldUploadTargetIdx < 0) return;
+        const target = state.expenses[oldUploadTargetIdx];
+        if (!target) return;
+        if (target.voucher && !isMasterAdmin()) {
+          return alert('🔒 আগে থেকে আপলোড করা ভাউচার শুধু Master Password দিয়ে পরিবর্তন বা ডিলিট করা যাবে।');
+        }
+        compressVoucherImage(f, function (dataUrl, kb) {
+          target.voucher = dataUrl;
+          target.voucherKb = kb;
+          if (typeof saveState === 'function') saveState();
+          if (typeof renderExpenseRegister === 'function') renderExpenseRegister();
+          enhanceExpenseTableVouchers();
+          alert(`✅ ভাউচার সফলভাবে আপলোড হয়েছে (${kb} KB)!`);
+        });
+        inp.value = '';
+      };
+      document.body.appendChild(inp);
+    }
+    return inp;
+  }
+
+  window.triggerOldExpenseVoucherUpload = function (idx) {
+    if (!canUploadVoucher()) {
+      return alert('🔒 ভাউচার আপলোড করার জন্য পোস্টিং অ্যাক্সেস প্রয়োজন।');
+    }
+    const target = state.expenses && state.expenses[idx];
+    if (target && target.voucher && !isMasterAdmin()) {
+      return alert('🔒 এই ভাউচারটি শুধু Master Admin পরিবর্তন বা ডিলিট করতে পারবেন।');
+    }
+    oldUploadTargetIdx = idx;
+    ensureOldUploadInput().click();
+  };
+
+  /* ৬. ভাউচার ভিউ ও Master-Only ডিলিট মডাল */
+  window.openExpenseVoucher = function (idx) {
+    const r = state.expenses && state.expenses[idx];
+    if (!r || !r.voucher) return alert('কোনো ভাউচার পাওয়া যায়নি।');
+    const meta = `তারিখ: ${r.date || '-'} • খাত: ${r.head || '-'} • পরিমাণ: ৳ ${r.amount || 0} • বিবরণ: ${r.desc || '-'}`;
+    openVoucherModalView(idx, r.voucher, meta);
+  };
+
+  function openVoucherModalView(expIdx, dataUrl, metaText) {
+    let bg = document.getElementById('sfVoucherModal');
+    if (!bg) {
+      bg = document.createElement('div');
+      bg.id = 'sfVoucherModal';
+      bg.className = 'no-print';
+      bg.onclick = function () { bg.classList.remove('open'); };
+      bg.innerHTML = `<div class="vch-modal-box" onclick="event.stopPropagation()"></div>`;
+      document.body.appendChild(bg);
+    }
+    const master = isMasterAdmin();
+    const kb = Math.max(1, Math.round((dataUrl.length * 3) / 4 / 1024));
+    bg.querySelector('.vch-modal-box').innerHTML = `
+      <div class="vch-modal-head">
+        <h3 style="margin:0;font-size:15.5px;">🧾 ভাউচার প্রিভিউ (${kb} KB)</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('sfVoucherModal').classList.remove('open')">✕</button>
+      </div>
+      <div class="vch-meta-bar">${metaText}</div>
+      <div class="vch-modal-img-wrap">
+        <img class="vch-modal-img" src="${dataUrl}" alt="Voucher Image">
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;">
+        <a class="btn btn-success btn-sm" href="${dataUrl}" download="Voucher_${expIdx >= 0 ? expIdx + 1 : 'Preview'}.jpg" style="text-decoration:none;">⬇ ডাউনলোড</a>
+        ${(expIdx >= 0 && master) ? `<button type="button" class="btn btn-warning btn-sm" onclick="document.getElementById('sfVoucherModal').classList.remove('open'); triggerOldExpenseVoucherUpload(${expIdx});">🔄 পরিবর্তন (Master)</button>` : ''}
+        ${(expIdx >= 0 && master) ? `<button type="button" class="btn btn-danger btn-sm" onclick="deleteExpenseVoucherMaster(${expIdx})">🗑️ ডিলিট (Master)</button>` : ''}
+      </div>
+    `;
+    bg.classList.add('open');
+  }
+
+  window.deleteExpenseVoucherMaster = function (idx) {
+    if (!isMasterAdmin()) {
+      return alert('🔒 শুধুমাত্র Master Password দিয়ে লগইন থাকলেই ভাউচার ডিলিট করা যাবে!');
+    }
+    const r = state.expenses && state.expenses[idx];
+    if (!r || !r.voucher) return;
+    if (!confirm('এই খরচের ভাউচারটি স্থায়ীভাবে মুছে ফেলতে চান?')) return;
+    delete r.voucher;
+    delete r.voucherKb;
+    if (typeof saveState === 'function') saveState();
+    const m = document.getElementById('sfVoucherModal');
+    if (m) m.classList.remove('open');
+    if (typeof renderExpenseRegister === 'function') renderExpenseRegister();
+    enhanceExpenseTableVouchers();
+  };
+
+  /* ৭. postFundEntry, clearDeForm ও renderExpenseRegister হুক করা */
+  if (typeof window.postFundEntry === 'function' && !window.__sfVoucherPostWrap) {
+    window.__sfVoucherPostWrap = true;
+    const _origPost = window.postFundEntry;
+    window.postFundEntry = function () {
+      const lenBefore = (typeof state !== 'undefined' && Array.isArray(state.expenses)) ? state.expenses.length : 0;
+      const res = _origPost.apply(this, arguments);
+      const lenAfter = (typeof state !== 'undefined' && Array.isArray(state.expenses)) ? state.expenses.length : 0;
+      if (pendingVoucherDataUrl && lenAfter > lenBefore) {
+        const added = state.expenses[lenAfter - 1];
+        if (added) {
+          added.voucher = pendingVoucherDataUrl;
+          added.voucherKb = pendingVoucherKb;
+          if (typeof saveState === 'function') saveState();
+        }
+        clearPendingDeVoucher();
+        if (typeof renderExpenseRegister === 'function') renderExpenseRegister();
+        setTimeout(enhanceExpenseTableVouchers, 50);
+      }
+      return res;
+    };
+  }
+
+  if (typeof window.clearDeForm === 'function' && !window.__sfVoucherClearWrap) {
+    window.__sfVoucherClearWrap = true;
+    const _origClear = window.clearDeForm;
+    window.clearDeForm = function () {
+      const res = _origClear.apply(this, arguments);
+      clearPendingDeVoucher();
+      return res;
+    };
+  }
+
+  ['renderAll', 'renderExpenseRegister', 'unlockAppWithId', 'logoutAppLock'].forEach(fnName => {
+    if (typeof window[fnName] === 'function' && !window['__sfVoucherWrap_' + fnName]) {
+      window['__sfVoucherWrap_' + fnName] = true;
+      const _orig = window[fnName];
+      window[fnName] = function () {
+        const res = _orig.apply(this, arguments);
+        setTimeout(() => {
+          setupDataEntryVoucherBtn();
+          enhanceExpenseTableVouchers();
+        }, 40);
+        return res;
+      };
+    }
+  });
+
+  setTimeout(() => {
+    setupDataEntryVoucherBtn();
+    enhanceExpenseTableVouchers();
+  }, 220);
+})();
+            </script>
   
   
 </body></html>
