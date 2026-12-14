@@ -14540,8 +14540,27 @@ body.night-mode .vch-meta-bar {
 
 <script id="sf-mini-addon">
 (function () {
-  if (window.__sfMiniAddonV2) return;
-  window.__sfMiniAddonV2 = true;
+  if (window.__sfMiniAddonV4) return;
+  window.__sfMiniAddonV4 = true;
+
+  // গুগল ড্রাইভ থেকে আসা ডেটা সরাসরি ধরার জন্য fetch ইন্টারসেপ্ট
+  window.__sfDriveData = window.__sfDriveData || [];
+  const origFetch = window.fetch;
+  window.fetch = async function (...args) {
+    const res = await origFetch.apply(this, args);
+    try {
+      const cloned = res.clone();
+      const ct = cloned.headers.get('content-type') || '';
+      if (ct.includes('json') || ct.includes('text')) {
+        cloned.text().then(txt => {
+          if (txt && (txt.trim().startsWith('{') || txt.trim().startsWith('['))) {
+            try { window.__sfDriveData.push(JSON.parse(txt)); } catch (e) {}
+          }
+        }).catch(() => {});
+      }
+    } catch (e) {}
+    return res;
+  };
 
   const stEl = document.createElement('style');
   stEl.textContent = `
@@ -14559,41 +14578,63 @@ body.night-mode .vch-meta-bar {
   document.head.appendChild(stEl);
 
   const isMaster = () => /Master Admin|Full Access Login/i.test(document.body.innerText);
-  const num = v => Math.round(parseFloat(String(v || 0).replace(/[^\d.-]/g, '')) || 0);
+  const bn2en = s => String(s || '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+  const num = v => Math.round(parseFloat(bn2en(v).replace(/[^\d.-]/g, '')) || 0);
 
-  // অ্যাপের মেমোরি ও localStorage থেকে ডেটা সংগ্রহ
-  function getAllDataSources() {
-    const sources = [];
-    if (typeof state !== 'undefined' && state) sources.push(state);
-    if (window.state) sources.push(window.state);
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const val = localStorage.getItem(localStorage.key(i));
-        if (val && (val.startsWith('{') || val.startsWith('['))) {
-          try { sources.push(JSON.parse(val)); } catch (e) {}
-        }
-      }
-    } catch (e) {}
-    return sources;
+  function parseDateMs(raw) {
+    const s = bn2en(raw).trim();
+    if (!s) return 0;
+    let m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3]).getTime();
+    m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+    if (m) return new Date(+m[3], +m[2] - 1, +m[1]).getTime();
+    const d = Date.parse(s);
+    return isNaN(d) ? 0 : d;
   }
 
-  function getTxList() {
-    const list = [], seen = new Set();
-    const pushArr = arr => {
-      if (!Array.isArray(arr)) return;
-      arr.forEach(x => {
-        if (!x || typeof x !== 'object') return;
-        const key = x.id || x.receiptNo || JSON.stringify([x.date, x.staffId || x.staffName || x.name, x.amount || x.tk || x.total]);
-        if (!seen.has(key)) { seen.add(key); list.push(x); }
-      });
-    };
-    getAllDataSources().forEach(src => {
-      if (Array.isArray(src)) pushArr(src);
-      else if (src && typeof src === 'object') {
-        ['centralLog','postingLog','transactions','incomes','contributions','monthlySubscriptions','otherIncomes','expenses','entries','records','ledger'].forEach(k => pushArr(src[k]));
-      }
+  // মেমোরি ও গুগল ড্রাইভ ক্যাশ থেকে ডেটা সংগ্রহ
+  function collectDriveData() {
+    const roots = [...window.__sfDriveData];
+    // অ্যাপের সম্ভাব্য গ্লোবাল ভেরিয়েবল চেক
+    ['state','db','data','appData','fundData','staffData','allData','records','transactions','incomes','contributions'].forEach(k => {
+      try {
+        const v = (k in window) ? window[k] : eval(`typeof ${k} !== 'undefined' ? ${k} : null`);
+        if (v && typeof v === 'object') roots.push(v);
+      } catch (e) {}
     });
-    return list;
+
+    const staffMap = {}, txList = [], seenTx = new Set(), visited = new Set();
+
+    function walk(obj, pKey = '') {
+      if (!obj || typeof obj !== 'object' || visited.has(obj)) return;
+      visited.add(obj);
+      if (Array.isArray(obj)) {
+        obj.forEach(item => {
+          if (item && typeof item === 'object' && !Array.isArray(item)) {
+            const sid = item.staffId || item.id || item.empId;
+            const sname = item.name || item.staffName;
+            if (sid && sname && (item.designation || item.phone || item.mobile || item.status || /staff|member/i.test(pKey))) {
+              staffMap[String(sid)] = String(sname).trim();
+            }
+            const amt = num(item.amount ?? item.tk ?? item.total ?? item.paid ?? item.credit ?? item.value);
+            const dt = item.date || item.createdAt || item.txDate || item.entryDate || item.month;
+            if (amt > 0 && (dt || sname || sid)) {
+              const key = `${dt}|${sid || sname || ''}|${amt}|${item.category || item.type || item.head || ''}`;
+              if (!seenTx.has(key)) {
+                seenTx.add(key);
+                txList.push({ ...item, _amt: amt, _pKey: pKey });
+              }
+            }
+          }
+          walk(item, pKey);
+        });
+      } else {
+        Object.keys(obj).forEach(k => walk(obj[k], k));
+      }
+    }
+
+    roots.forEach(r => walk(r));
+    return { staffMap, txList };
   }
 
   function showModal(id, title, html) {
@@ -14610,26 +14651,23 @@ body.night-mode .vch-meta-bar {
 
   // ১. সবার অবদান (সিরিয়াল অনুযায়ী)
   function openRank() {
-    const map = {}, staffNames = {};
-    getAllDataSources().forEach(src => {
-      const staffs = src && (src.staff || src.staffList || src.members);
-      if (Array.isArray(staffs)) {
-        staffs.forEach(s => { if (s && (s.id || s.staffId)) staffNames[String(s.id || s.staffId)] = s.name || s.staffName; });
+    const { staffMap, txList } = collectDriveData();
+    const totals = {};
+    txList.forEach(t => {
+      const pKey = String(t._pKey || '').toLowerCase();
+      const typeStr = String(t.type || t.category || t.head || '').toLowerCase();
+      if (/exp|ব্যয়|খরচ/.test(pKey) || /exp|ব্যয়|খরচ/.test(typeStr)) return;
+      const sid = String(t.staffId || t.memberId || t.empId || '').trim();
+      const name = String(t.staffName || t.name || staffMap[sid] || '').trim();
+      if (name && !/^office$/i.test(name) && t._amt > 0) {
+        totals[name] = (totals[name] || 0) + t._amt;
       }
     });
 
-    getTxList().forEach(t => {
-      const typeStr = String(t.type || t.category || t.head || '').toLowerCase();
-      if (/exp|ব্যয়|খরচ/.test(typeStr)) return;
-      const name = String(t.staffName || t.name || staffNames[String(t.staffId || t.memberId || '')] || '').trim();
-      const amt = num(t.amount ?? t.tk ?? t.total ?? t.paid);
-      if (name && !/^office$/i.test(name) && amt > 0) map[name] = (map[name] || 0) + amt;
-    });
-
-    const rows = Object.entries(map).sort((a, b) => b[1] - a[1]);
+    const rows = Object.entries(totals).sort((a, b) => b[1] - a[1]);
     const html = rows.length
       ? rows.map(([n, t], i) => `<div class="sf-rk-row"><span><b>${i + 1}.</b> ${n}</span><span style="color:#34d399;font-weight:700">৳ ${t.toLocaleString('en-IN')}</span></div>`).join('')
-      : '<div style="text-align:center;padding:16px;color:#94a3b8">কোনো অবদানকারীর তথ্য পাওয়া যায়নি।</div>';
+      : '<div style="text-align:center;padding:16px;color:#94a3b8">তথ্য লোড হয়নি। মেনু থেকে একবার <b>Sync Now</b> বাটনে ক্লিক করে আবার চেষ্টা করুন।</div>';
     showModal('sfRankM', '🏆 সকল অবদানকারীর তালিকা', html);
   }
 
@@ -14646,31 +14684,35 @@ body.night-mode .vch-meta-bar {
       <div id="sfBlkSt" style="text-align:center;font-size:12px;margin-top:8px;color:#38bdf8"></div>
     `);
     document.getElementById('sfGoBlk').onclick = async () => {
-      const f = new Date(document.getElementById('sfF').value).setHours(0,0,0,0);
-      const t = new Date(document.getElementById('sfT').value).setHours(23,59,59,999);
+      const f = new Date(document.getElementById('sfF').value).setHours(0, 0, 0, 0);
+      const t = new Date(document.getElementById('sfT').value).setHours(23, 59, 59, 999);
       const st = document.getElementById('sfBlkSt');
-      const items = getTxList().filter(x => {
-        const d = Date.parse(x.date || x.createdAt || '');
-        return !isNaN(d) && d >= f && d <= t;
+      const { staffMap, txList } = collectDriveData();
+      const items = txList.filter(x => {
+        const ms = parseDateMs(x.date || x.createdAt || x.txDate || x.entryDate);
+        return ms > 0 && ms >= f && ms <= t;
       });
-      if (!items.length) return st.textContent = 'এই তারিখে কোনো রিসিট পাওয়া যায়নি।';
+
+      if (!items.length) return st.textContent = 'এই তারিখে কোনো রিসিট পাওয়া যায়নি (প্রয়োজনে একবার Sync Now চাপুন)।';
       if (typeof html2canvas !== 'function') return st.textContent = 'html2canvas লোড হয়নি।';
+
       const host = document.createElement('div');
       host.style.cssText = 'position:fixed;left:-9999px;top:0';
       document.body.appendChild(host);
       for (let i = 0; i < items.length; i++) {
         const r = items[i];
+        const sName = r.staffName || r.name || staffMap[String(r.staffId || '')] || 'Staff';
         st.textContent = `ডাউনলোড হচ্ছে: ${i + 1}/${items.length}`;
         host.innerHTML = `<div style="width:340px;padding:18px;background:#fff;color:#111;border:3px solid #059669;border-radius:12px;font-family:sans-serif">
           <div style="font-weight:800;font-size:16px">DMCB স্টাফ ফান্ড</div>
-          <div style="font-size:12px;color:#555;margin-bottom:8px">তারিখ: ${r.date || ''}</div>
-          <div style="font-size:14px;font-weight:700">${r.staffName || r.name || 'Staff'}</div>
-          <div style="font-size:12px;margin:6px 0">খাত: ${r.category || r.type || '-'}</div>
-          <div style="font-size:16px;font-weight:800;color:#059669;margin-top:8px">মোট: ৳ ${num(r.amount ?? r.tk ?? r.total).toLocaleString('en-IN')}</div>
+          <div style="font-size:12px;color:#555;margin-bottom:8px">তারিখ: ${r.date || r.createdAt || ''}</div>
+          <div style="font-size:14px;font-weight:700">${sName}</div>
+          <div style="font-size:12px;margin:6px 0">খাত: ${r.category || r.type || r.head || '-'}</div>
+          <div style="font-size:16px;font-weight:800;color:#059669;margin-top:8px">মোট: ৳ ${r._amt.toLocaleString('en-IN')}</div>
         </div>`;
         const cv = await html2canvas(host.firstElementChild, { scale: 2, backgroundColor: '#fff' });
         const a = document.createElement('a');
-        a.download = `Receipt_${i + 1}_${String(r.staffName || r.name || 'Staff').slice(0, 15)}.jpg`;
+        a.download = `Receipt_${i + 1}_${String(sName).slice(0, 15)}.jpg`;
         a.href = cv.toDataURL('image/jpeg', 0.92);
         a.click();
         await new Promise(res => setTimeout(res, 450));
@@ -14680,9 +14722,7 @@ body.night-mode .vch-meta-bar {
     };
   }
 
-  // ৩. একটাই বাটন ও সঠিক মেনু পজিশন
   function inject() {
-    // একটাই ছোট বাটন বসানো
     if (!document.getElementById('sfSingleRankBtn')) {
       for (const el of document.querySelectorAll('div, span, p, h3, h4')) {
         if (el.children.length === 0 && el.textContent.trim() === 'সর্বোচ্চ অবদানকারী স্টাফ') {
@@ -14695,8 +14735,6 @@ body.night-mode .vch-meta-bar {
         }
       }
     }
-
-    // মেনুতে M. C. S. P-এর ঠিক নিচে বাল্ক রিসিট বাটন (শুধু Master Admin)
     if (isMaster() && !document.getElementById('sfMenuBlk')) {
       for (const el of document.querySelectorAll('button, div, a')) {
         if (el.textContent.trim().includes('M. C. S. P') && el.offsetHeight > 25 && el.offsetHeight < 80) {
