@@ -14307,5 +14307,236 @@ body.night-mode .vch-meta-bar {
   runAllEnhancements();
 })();
 </script>
+<script id="sf-addon-sort-share">
+(function () {
+  if (window.__sfAddonSortShareLoaded) return;
+  window.__sfAddonSortShareLoaded = true;
+
+  const style = document.createElement('style');
+  style.textContent = `
+    th.sf-sortable-th {
+      cursor: pointer !important;
+      user-select: none;
+      white-space: nowrap;
+      transition: filter 0.15s ease;
+    }
+    th.sf-sortable-th:hover {
+      filter: brightness(1.15);
+    }
+    .sf-sort-icon {
+      display: inline-block;
+      margin-left: 5px;
+      font-size: 11px;
+      opacity: 0.75;
+      vertical-align: middle;
+    }
+    th.sf-sortable-th.sf-sort-active .sf-sort-icon {
+      opacity: 1;
+      color: #38bdf8;
+    }
+  `;
+  document.head.appendChild(style);
+
+  function bnToEn(str) {
+    if (!str) return '';
+    const map = { '০':'0','১':'1','২':'2','৩':'3','৪':'4','৫':'5','৬':'6','৭':'7','৮':'8','৯':'9' };
+    return String(str).replace(/[০-৯]/g, d => map[d]);
+  }
+
+  function parseSerial(str) {
+    const m = bnToEn(str).trim().match(/\d+/);
+    return m ? parseInt(m[0], 10) : 0;
+  }
+
+  function parseDateVal(str) {
+    const en = bnToEn(str).replace(/\s+/g, ' ').trim();
+    if (!en) return 0;
+
+    // YYYY-MM-DD বা YYYY/MM/DD
+    let m = en.match(/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3]).getTime();
+
+    // DD/MM/YYYY বা DD-MM-YYYY (সময়সহ বা ছাড়া)
+    m = en.match(/(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})(?:[,\s]+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
+    if (m) return new Date(+m[3], +m[2] - 1, +m[1], +(m[4]||0), +(m[5]||0), +(m[6]||0)).getTime();
+
+    const fb = Date.parse(en);
+    return isNaN(fb) ? 0 : fb;
+  }
+
+  // ১. সব টেবিলে SL এবং তারিখ সর্টিং
+  function sortTable(table, th, colIndex, sortType) {
+    const tbody = table.querySelector('tbody');
+    if (!tbody) return;
+
+    const nextDir = th.dataset.sfSortDir === 'asc' ? 'desc' : 'asc';
+    table.querySelectorAll('thead th.sf-sortable-th').forEach(h => {
+      h.classList.remove('sf-sort-active');
+      h.dataset.sfSortDir = '';
+      const ic = h.querySelector('.sf-sort-icon');
+      if (ic) ic.textContent = '⇅';
+    });
+
+    th.classList.add('sf-sort-active');
+    th.dataset.sfSortDir = nextDir;
+    const activeIcon = th.querySelector('.sf-sort-icon');
+    if (activeIcon) activeIcon.textContent = nextDir === 'asc' ? '▲' : '▼';
+
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+    const sortable = [];
+    const fixed = [];
+
+    rows.forEach(tr => {
+      if (tr.children.length <= 1 || (tr.children[0] && tr.children[0].colSpan > 1)) {
+        fixed.push(tr);
+      } else {
+        sortable.push(tr);
+      }
+    });
+
+    sortable.sort((a, b) => {
+      const tA = a.children[colIndex] ? a.children[colIndex].textContent : '';
+      const tB = b.children[colIndex] ? b.children[colIndex].textContent : '';
+      const vA = sortType === 'date' ? parseDateVal(tA) : parseSerial(tA);
+      const vB = sortType === 'date' ? parseDateVal(tB) : parseSerial(tB);
+      return nextDir === 'asc' ? (vA - vB) : (vB - vA);
+    });
+
+    const frag = document.createDocumentFragment();
+    sortable.forEach(tr => frag.appendChild(tr));
+    fixed.forEach(tr => frag.appendChild(tr));
+    tbody.appendChild(frag);
+  }
+
+  function applyTableSorting() {
+    document.querySelectorAll('table').forEach(table => {
+      const headerRow = table.querySelector('thead tr');
+      if (!headerRow) return;
+
+      Array.from(headerRow.children).forEach(th => {
+        if (th.dataset.sfSortable === '1') return;
+        const txt = (th.textContent || '').trim();
+        let sortType = null;
+
+        if (/^(SL|SL\.|ক্রমিক|নং|#)$/i.test(txt)) sortType = 'sl';
+        else if (/^(তারিখ|Date|তারিখ\s*\(Date\))$/i.test(txt)) sortType = 'date';
+        if (!sortType) return;
+
+        th.dataset.sfSortable = '1';
+        th.classList.add('sf-sortable-th');
+        th.title = sortType === 'date' ? 'তারিখ অনুযায়ী সর্ট করুন' : 'সিরিয়াল অনুযায়ী সর্ট করুন';
+
+        const icon = document.createElement('span');
+        icon.className = 'sf-sort-icon';
+        icon.textContent = '⇅';
+        th.appendChild(icon);
+
+        th.addEventListener('click', e => {
+          e.stopPropagation();
+          const idx = Array.from(headerRow.children).indexOf(th);
+          sortTable(table, th, idx, sortType);
+        });
+      });
+    });
+  }
+
+  // ২. ডিজিটাল রিসিটের WhatsApp বাটনকে শেয়ার বাটনে রূপান্তর
+  function fixReceiptShareButton() {
+    let receiptCard = null;
+    document.querySelectorAll('div, section').forEach(el => {
+      const txt = el.textContent || '';
+      if (txt.includes('অফিসিয়াল ডিজিটাল মানি রিসিট') && txt.includes('পোস্টিংকারী:')) {
+        if (!receiptCard || txt.length < receiptCard.textContent.length) receiptCard = el;
+      }
+    });
+    if (!receiptCard) return;
+
+    let cardEl = receiptCard;
+    while (cardEl.parentElement && cardEl.parentElement !== document.body) {
+      const bg = getComputedStyle(cardEl).backgroundColor;
+      if (bg && (bg.includes('255, 255, 255') || bg.includes('248, 250, 252'))) break;
+      cardEl = cardEl.parentElement;
+    }
+    receiptCard = cardEl;
+
+    let modal = receiptCard.parentElement;
+    while (modal && modal !== document.body && !modal.textContent.includes('প্রিন্ট রিসিট')) {
+      modal = modal.parentElement;
+    }
+    if (!modal) return;
+
+    const waEl = Array.from(modal.querySelectorAll('button, a')).find(
+      el => /(whatsapp|হোয়াটসঅ্যাপ)/i.test(el.textContent) && !el.dataset.sfShareFixed
+    );
+    if (!waEl) return;
+
+    const shareBtn = document.createElement('button');
+    shareBtn.type = 'button';
+    shareBtn.className = waEl.className;
+    shareBtn.style.cssText = waEl.style.cssText;
+    shareBtn.dataset.sfShareFixed = '1';
+    shareBtn.innerHTML = '📤 শেয়ার করুন';
+
+    shareBtn.onclick = async function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      const oldHtml = shareBtn.innerHTML;
+      shareBtn.innerHTML = '⏳ প্রস্তুত হচ্ছে...';
+      shareBtn.disabled = true;
+      try {
+        if (typeof window.html2canvas !== 'function') {
+          throw new Error('html2canvas লোড হয়নি।');
+        }
+        const canvas = await window.html2canvas(receiptCard, {
+          scale: 2.5,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+          logging: false
+        });
+        const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.95));
+        const noMatch = (modal.textContent || '').match(/#SF-\d+/);
+        const fileName = noMatch ? `Receipt_${noMatch[0].replace('#', '')}.jpg` : 'Staff_Fund_Receipt.jpg';
+        const file = new File([blob], fileName, { type: 'image/jpeg' });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: 'DMCB স্টাফ ফান্ড ডিজিটাল রিসিট',
+            text: 'অফিসিয়াল ডিজিটাল মানি রিসিট - DMCB স্টাফ ফান্ড ভৈরব বাজার শাখা'
+          });
+        } else {
+          const link = document.createElement('a');
+          link.download = fileName;
+          link.href = URL.createObjectURL(blob);
+          link.click();
+        }
+      } catch (err) {
+        if (err && err.name !== 'AbortError') alert('শেয়ার করতে সমস্যা হয়েছে: ' + err.message);
+      } finally {
+        shareBtn.innerHTML = oldHtml;
+        shareBtn.disabled = false;
+      }
+    };
+
+    waEl.replaceWith(shareBtn);
+  }
+
+  let pending = false;
+  function runAddon() {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(() => {
+      pending = false;
+      applyTableSorting();
+      fixReceiptShareButton();
+    });
+  }
+
+  new MutationObserver(runAddon).observe(document.body, { childList: true, subtree: true });
+  window.addEventListener('load', () => setTimeout(runAddon, 400));
+  runAddon();
+})();
+</script>
+  
   
 </body></html>
