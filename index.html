@@ -13570,6 +13570,742 @@ body.night-mode .vch-meta-bar {
   }
 })();
   </script>
-             
+
+  <!-- ডিজিটাল রিসিট JPG তৈরির লাইব্রেরি -->
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+<script id="sf-complete-upgrade">
+(function () {
+  if (window.__sfCompleteUpgradeLoaded) return;
+  window.__sfCompleteUpgradeLoaded = true;
+
+  /* =========================================================
+     ১. স্টাইল (ভাউচার আইকন, ওয়াটারমার্ক, প্রিভিউ মোডাল, টোস্ট)
+     ========================================================= */
+  const style = document.createElement('style');
+  style.id = 'sf-complete-upgrade-style';
+  style.textContent = `
+    .sf-vch-eye-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.14);
+      color: #34d399;
+      cursor: pointer;
+      font-size: 16px;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .sf-vch-eye-btn:hover {
+      background: rgba(16, 185, 129, 0.28);
+      transform: scale(1.06);
+    }
+    .sf-vch-eye-empty {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      color: rgba(148, 163, 184, 0.4);
+      font-size: 14px;
+      user-select: none;
+    }
+    #sfVoucherEyeModal {
+      position: fixed;
+      inset: 0;
+      z-index: 999999;
+      background: rgba(2, 6, 23, 0.85);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    #sfVoucherEyeModal.open {
+      display: flex;
+    }
+    .sf-eye-modal-box {
+      background: #0f172a;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 14px;
+      max-width: 92vw;
+      max-height: 90vh;
+      width: 460px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+    .sf-eye-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      color: #f8fafc;
+      font-weight: 600;
+      font-size: 15px;
+    }
+    .sf-eye-modal-close {
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      border-radius: 8px;
+      width: 32px;
+      height: 32px;
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+    }
+    .sf-eye-modal-body {
+      padding: 14px;
+      overflow: auto;
+      text-align: center;
+      background: #020617;
+    }
+    .sf-eye-modal-body img {
+      max-width: 100%;
+      max-height: 65vh;
+      border-radius: 8px;
+      object-fit: contain;
+    }
+    .sf-eye-modal-foot {
+      padding: 10px 16px;
+      border-top: 1px solid rgba(148, 163, 184, 0.18);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    /* কাস্টম ডিজিটাল রিসিট ওয়াটারমার্ক */
+    .sf-receipt-wm-hide::before,
+    .sf-receipt-wm-hide::after {
+      content: none !important;
+      display: none !important;
+      background-image: none !important;
+    }
+    .sf-custom-watermark {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      user-select: none;
+      z-index: 1;
+      opacity: 0.085;
+      transform: rotate(-22deg);
+      text-align: center;
+      padding: 20px;
+    }
+    .sf-custom-watermark img {
+      width: 96px;
+      height: 96px;
+      object-fit: contain;
+      margin-bottom: 6px;
+      border-radius: 16px;
+    }
+    .sf-custom-watermark .sf-wm-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: #064e3b;
+      letter-spacing: 0.5px;
+      line-height: 1.25;
+    }
+    .sf-custom-watermark .sf-wm-sub {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f766e;
+      margin-top: 2px;
+    }
+    /* ব্যাক বাটন টোস্ট */
+    #sfBackToast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(15, 23, 42, 0.94);
+      color: #f8fafc;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+      z-index: 9999999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    #sfBackToast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  `;
+  document.head.appendChild(style);
+
+  /* =========================================================
+     ২. সহায়ক ফাংশন (বাংলা সংখ্যা কনভার্সন ও ভাউচার স্টোরেজ)
+     ========================================================= */
+  function bnToEn(str) {
+    if (!str) return '';
+    const map = { '০':'0','১':'1','২':'2','৩':'3','৪':'4','৫':'5','৬':'6','৭':'7','৮':'8','৯':'9' };
+    return String(str).replace(/[০-৯]/g, d => map[d]);
+  }
+
+  function normalizeAmount(str) {
+    const cleaned = bnToEn(str).replace(/[^\d.]/g, '');
+    const num = parseFloat(cleaned);
+    return isNaN(num) ? null : Math.round(num);
+  }
+
+  function getSavedVoucherMap() {
+    try { return JSON.parse(localStorage.getItem('sf_central_voucher_map') || '{}'); }
+    catch (e) { return {}; }
+  }
+
+  function saveVoucherToMap(key, dataUrl) {
+    if (!key || !dataUrl) return;
+    try {
+      const map = getSavedVoucherMap();
+      map[key] = dataUrl;
+      localStorage.setItem('sf_central_voucher_map', JSON.stringify(map));
+    } catch (e) {}
+  }
+
+  // নতুন ডাটা এন্ট্রি করার সময় ভাউচার ব্যাকআপ ম্যাপেও সেভ রাখা
+  if (typeof window._executePostFundEntry === 'function' && !window.__sfVoucherMapWrapped) {
+    window.__sfVoucherMapWrapped = true;
+    const _origPost = window._executePostFundEntry;
+    window._executePostFundEntry = function (payload) {
+      const thumb = document.querySelector('#deVoucherPreview img.vch-thumb, #deVoucherPreview img');
+      const vData = thumb && thumb.getAttribute('src') ? thumb.getAttribute('src') : '';
+      const res = _origPost.apply(this, arguments);
+      if (vData && payload) {
+        const amt = normalizeAmount(payload.amount || payload.tk || '');
+        const desc = String(payload.description || payload.desc || '').trim().slice(0, 30);
+        if (amt !== null) saveVoucherToMap(amt + '|' + desc, vData);
+      }
+      setTimeout(enhanceCentralLogTable, 250);
+      return res;
+    };
+  }
+
+  /* =========================================================
+     ৩. ভাউচার প্রিভিউ মোডাল ও সেন্ট্রাল লগ টেবিলে চোখের আইকন
+     ========================================================= */
+  function ensureEyeModal() {
+    let modal = document.getElementById('sfVoucherEyeModal');
+    if (modal) return modal;
+    modal = document.createElement('div');
+    modal.id = 'sfVoucherEyeModal';
+    modal.innerHTML = `
+      <div class="sf-eye-modal-box">
+        <div class="sf-eye-modal-head">
+          <span>👁️ আপলোড করা ভাউচার প্রিভিউ</span>
+          <button type="button" class="sf-eye-modal-close" id="sfEyeModalCloseBtn">✕</button>
+        </div>
+        <div class="sf-eye-modal-body">
+          <img id="sfEyeModalImg" src="" alt="Voucher Preview" />
+        </div>
+        <div class="sf-eye-modal-foot">
+          <a id="sfEyeModalDownload" download="voucher.jpg" style="padding:7px 14px;border-radius:8px;background:#059669;color:#fff;text-decoration:none;font-size:13px;font-weight:600;">⬇ ডাউনলোড</a>
+          <button type="button" id="sfEyeModalCloseBtn2" style="padding:7px 14px;border-radius:8px;background:#334155;color:#fff;border:none;font-size:13px;cursor:pointer;">বন্ধ করুন</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+    const closeFn = () => modal.classList.remove('open');
+    modal.querySelector('#sfEyeModalCloseBtn').onclick = closeFn;
+    modal.querySelector('#sfEyeModalCloseBtn2').onclick = closeFn;
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeFn(); });
+    return modal;
+  }
+
+  function openVoucherPreview(imgSrc) {
+    const modal = ensureEyeModal();
+    modal.querySelector('#sfEyeModalImg').src = imgSrc;
+    modal.querySelector('#sfEyeModalDownload').href = imgSrc;
+    modal.classList.add('open');
+  }
+
+  function findVoucherForRow(rowText, amountNum) {
+    // ১) state.expenses এবং অন্যান্য অ্যারে থেকে খোঁজা
+    const st = (typeof state !== 'undefined' && state) || window.state || {};
+    const pools = [];
+    if (Array.isArray(st.expenses)) pools.push(...st.expenses);
+    if (Array.isArray(st.centralLog)) pools.push(...st.centralLog);
+    if (Array.isArray(st.postingLog)) pools.push(...st.postingLog);
+    if (Array.isArray(st.transactions)) pools.push(...st.transactions);
+    if (Array.isArray(st.incomes)) pools.push(...st.incomes);
+
+    const normalizedRow = bnToEn(rowText).replace(/\s+/g, ' ').trim();
+
+    for (let i = pools.length - 1; i >= 0; i--) {
+      const item = pools[i];
+      if (!item) continue;
+      const vSrc = item.voucher || item.voucherData || item.voucherImg || item.receiptImg;
+      if (!vSrc) continue;
+
+      const itemAmt = normalizeAmount(item.amount ?? item.tk ?? item.total ?? '');
+      const itemDesc = bnToEn(item.description || item.desc || item.details || item.purpose || '').trim();
+      const itemDate = bnToEn(item.date || '').trim();
+
+      if (amountNum !== null && itemAmt === amountNum) {
+        if (itemDesc && normalizedRow.includes(itemDesc.slice(0, 15))) return vSrc;
+        if (itemDate && normalizedRow.includes(itemDate)) return vSrc;
+      }
+    }
+
+    // ২) শুধু অ্যামাউন্ট মিলে এমন একটাই ভাউচার থাকলে সেটি রিটার্ন করা
+    if (amountNum !== null) {
+      const amtMatches = pools.filter(item => {
+        const vSrc = item && (item.voucher || item.voucherData || item.voucherImg);
+        return vSrc && normalizeAmount(item.amount ?? item.tk ?? item.total ?? '') === amountNum;
+      });
+      if (amtMatches.length === 1) {
+        return amtMatches[0].voucher || amtMatches[0].voucherData || amtMatches[0].voucherImg;
+      }
+    }
+
+    // ৩) localStorage ব্যাকআপ ম্যাপ থেকে খোঁজা
+    const map = getSavedVoucherMap();
+    for (const [k, v] of Object.entries(map)) {
+      const [kAmt, kDesc] = k.split('|');
+      if (amountNum !== null && Number(kAmt) === amountNum) {
+        if (!kDesc || normalizedRow.includes(bnToEn(kDesc).slice(0, 12))) return v;
+      }
+    }
+    return null;
+  }
+
+  function enhanceCentralLogTable() {
+    const tables = document.querySelectorAll('table');
+    tables.forEach(table => {
+      const headerRow = table.querySelector('thead tr');
+      if (!headerRow) return;
+      const ths = Array.from(headerRow.children);
+
+      const amountIdx = ths.findIndex(th => th.textContent.includes('টাকার পরিমাণ'));
+      const postedByIdx = ths.findIndex(th => th.textContent.includes('পোস্টিংকারী'));
+      if (amountIdx === -1 || postedByIdx === -1) return;
+
+      // হেডারে "ভাউচার" কলাম যুক্ত করা (টাকার পরিমাণ ও পোস্টিংকারীর মাঝখানে)
+      let vchColIdx = ths.findIndex(th => th.dataset.sfVchHeader === '1');
+      if (vchColIdx === -1) {
+        const th = document.createElement('th');
+        th.dataset.sfVchHeader = '1';
+        th.textContent = 'ভাউচার';
+        th.style.textAlign = 'center';
+        th.style.whiteSpace = 'nowrap';
+        headerRow.insertBefore(th, ths[postedByIdx]);
+        vchColIdx = postedByIdx;
+      }
+
+      // প্রতিটি রো-তে চোখের আইকন সেল যুক্ত করা
+      const bodyRows = table.querySelectorAll('tbody tr');
+      bodyRows.forEach(tr => {
+        if (tr.querySelector('td[data-sf-vch-cell="1"]')) return;
+        const tds = Array.from(tr.children);
+        if (tds.length < 3 || (tds.length === 1 && tds[0].colSpan > 1)) return;
+
+        const targetBefore = tds[vchColIdx] || tds[tds.length - 1];
+        const amtCell = tds[amountIdx];
+        const amtNum = amtCell ? normalizeAmount(amtCell.textContent) : null;
+        const voucherSrc = findVoucherForRow(tr.textContent, amtNum);
+
+        const td = document.createElement('td');
+        td.dataset.sfVchCell = '1';
+        td.style.textAlign = 'center';
+        td.style.verticalAlign = 'middle';
+
+        if (voucherSrc) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'sf-vch-eye-btn';
+          btn.title = 'আপলোড করা ভাউচার দেখুন';
+          btn.innerHTML = '👁️';
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            openVoucherPreview(voucherSrc);
+          };
+          td.appendChild(btn);
+        } else {
+          const span = document.createElement('span');
+          span.className = 'sf-vch-eye-empty';
+          span.title = 'কোনো ভাউচার আপলোড করা হয়নি';
+          span.textContent = '—';
+          td.appendChild(span);
+        }
+        tr.insertBefore(td, targetBefore);
+      });
+    });
+  }
+
+  /* =========================================================
+     ৪. ডিজিটাল মানি রিসিট আপগ্রেড
+        - ওয়াটারমার্ক (লোগো + স্টাফ ফান্ডের নাম)
+        - মোট খরচ / মোট জমা বা গৃহীত টাকা
+        - প্রফেশনাল সিস্টেম জেনারেটেড নোট
+        - সেভ (JPG) ও শেয়ার বাটন (প্রিন্ট অপরিবর্তিত)
+     ========================================================= */
+  function getAppLogoSrc(receiptCard) {
+    const headerImg = receiptCard ? receiptCard.querySelector('img') : null;
+    if (headerImg && headerImg.src) return headerImg.src;
+    const iconLink = document.querySelector('link[rel="icon"]');
+    return iconLink ? iconLink.href : '';
+  }
+
+  async function captureReceiptAsCanvas(card) {
+    if (typeof window.html2canvas !== 'function') {
+      throw new Error('html2canvas লোড হয়নি। ইন্টারনেট সংযোগ চেক করুন।');
+    }
+    return await window.html2canvas(card, {
+      scale: 2.5,
+      useCORS: true,
+      allowTaint: false,
+      backgroundColor: '#ffffff',
+      logging: false
+    });
+  }
+
+  function enhanceDigitalReceipt() {
+    // রিসিট মোডাল বা কন্টেইনার খুঁজে বের করা
+    const allElements = document.querySelectorAll('div, section');
+    let receiptModal = null;
+    let receiptCard = null;
+
+    for (const el of allElements) {
+      const txt = el.textContent || '';
+      if (txt.includes('অফিসিয়াল ডিজিটাল মানি রিসিট') && txt.includes('পোস্টিংকারী:')) {
+        if (!receiptCard || el.textContent.length < receiptCard.textContent.length) {
+          receiptCard = el;
+        }
+      }
+    }
+    if (!receiptCard) return;
+
+    // রিসিট কার্ডের মূল সাদা বক্সটি নিশ্চিত করা
+    let cardEl = receiptCard;
+    while (cardEl.parentElement && cardEl.parentElement !== document.body) {
+      const bg = getComputedStyle(cardEl).backgroundColor;
+      if (bg && (bg.includes('255, 255, 255') || bg.includes('248, 250, 252'))) {
+        break;
+      }
+      cardEl = cardEl.parentElement;
+    }
+    receiptCard = cardEl;
+
+    // মোডালের বাটন বার খোঁজা
+    receiptModal = receiptCard.parentElement;
+    while (receiptModal && receiptModal !== document.body && !receiptModal.textContent.includes('প্রিন্ট রিসিট')) {
+      receiptModal = receiptModal.parentElement;
+    }
+
+    // ক) পুরনো "PAID / VERIFIED" ওয়াটারমার্ক লুকানো ও নতুন লোগো+নাম ওয়াটারমার্ক বসানো
+    receiptCard.style.position = 'relative';
+    receiptCard.style.overflow = 'hidden';
+    receiptCard.classList.add('sf-receipt-wm-hide');
+
+    receiptCard.querySelectorAll('*').forEach(node => {
+      if (node.closest('.sf-custom-watermark')) return;
+      const directText = Array.from(node.childNodes)
+        .filter(n => n.nodeType === 3)
+        .map(n => n.textContent.trim())
+        .join(' ');
+      if (/PAID\s*\/?\s*VERIFIED/i.test(directText)) {
+        node.style.display = 'none';
+      }
+    });
+
+    if (!receiptCard.querySelector('.sf-custom-watermark')) {
+      const logoSrc = getAppLogoSrc(receiptCard);
+      const wm = document.createElement('div');
+      wm.className = 'sf-custom-watermark';
+      wm.innerHTML = `
+        ${logoSrc ? `<img src="${logoSrc}" crossorigin="anonymous" alt="Logo">` : ''}
+        <div class="sf-wm-title">DMCB স্টাফ ফান্ড ভৈরব বাজার শাখা</div>
+        <div class="sf-wm-sub">Staff Fund 2026</div>
+      `;
+      receiptCard.insertBefore(wm, receiptCard.firstChild);
+    }
+
+    // খ) খরচ বনাম জমা/গৃহীত লেবেল ঠিক করা
+    const cardText = receiptCard.textContent || '';
+    const isExpenditure = /লেনদেনের ধরন[\s\S]{0,40}(Expenditure|খরচ|Expense)/i.test(cardText);
+
+    const walker = document.createTreeWalker(receiptCard, NodeFilter.SHOW_TEXT, null, false);
+    let textNode;
+    while ((textNode = walker.nextNode())) {
+      const val = textNode.nodeValue.trim();
+      if (!val) continue;
+
+      // অ্যামাউন্ট বক্সের লেবেল পরিবর্তন
+      if (
+        val.includes('মোট গৃহীত / সমন্বয়কৃত টাকা') ||
+        val.includes('মোট গৃহীত') ||
+        val === 'মোট খরচ' ||
+        val === 'মোট জমা / গৃহীত টাকা'
+      ) {
+        const desiredLabel = isExpenditure ? 'মোট খরচ' : 'মোট জমা / গৃহীত টাকা';
+        if (textNode.nodeValue.trim() !== desiredLabel) {
+          textNode.nodeValue = desiredLabel;
+        }
+      }
+
+      // সিস্টেম জেনারেটেড প্রফেশনাল লেখা
+      if (val.includes('সিস্টেম জেনারেটেড রিসিট') && !val.includes('স্বাক্ষরের প্রয়োজন নেই')) {
+        textNode.nodeValue = 'এটি সিস্টেম জেনারেটেড রিসিট, স্বাক্ষরের প্রয়োজন নেই।';
+        if (textNode.parentElement) {
+          textNode.parentElement.style.fontSize = '11px';
+          textNode.parentElement.style.lineHeight = '1.3';
+          textNode.parentElement.style.textAlign = 'right';
+        }
+      }
+    }
+
+    // গ) নিচের বাটনগুলো আপডেট করা (কপি -> সেভ JPG, WhatsApp -> শেয়ার, প্রিন্ট অপরিবর্তিত)
+    if (receiptModal) {
+      const buttons = Array.from(receiptModal.querySelectorAll('button'));
+      const copyBtn = buttons.find(b => b.textContent.includes('কপি') && !b.dataset.sfUpgraded);
+      const waBtn = buttons.find(b => b.textContent.includes('WhatsApp') && !b.dataset.sfUpgraded);
+
+      if (copyBtn) {
+        const newSaveBtn = copyBtn.cloneNode(true);
+        newSaveBtn.dataset.sfUpgraded = '1';
+        newSaveBtn.innerHTML = '🖼️ সেভ (JPG)';
+        newSaveBtn.onclick = async function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          const oldHtml = newSaveBtn.innerHTML;
+          newSaveBtn.innerHTML = '⏳ তৈরি হচ্ছে...';
+          newSaveBtn.disabled = true;
+          try {
+            const canvas = await captureReceiptAsCanvas(receiptCard);
+            const link = document.createElement('a');
+            const receiptNoMatch = (receiptModal.textContent || '').match(/#SF-\d+/);
+            const fileName = receiptNoMatch ? `Receipt_${receiptNoMatch[0].replace('#','')}.jpg` : `Staff_Fund_Receipt_${Date.now()}.jpg`;
+            link.download = fileName;
+            link.href = canvas.toDataURL('image/jpeg', 0.95);
+            link.click();
+            showToast('রিসিট JPG হিসেবে সেভ হয়েছে');
+          } catch (err) {
+            alert('রিসিট JPG তৈরি করতে সমস্যা হয়েছে: ' + err.message);
+          } finally {
+            newSaveBtn.innerHTML = oldHtml;
+            newSaveBtn.disabled = false;
+          }
+        };
+        copyBtn.replaceWith(newSaveBtn);
+      }
+
+      if (waBtn) {
+        const newShareBtn = waBtn.cloneNode(true);
+        newShareBtn.dataset.sfUpgraded = '1';
+        newShareBtn.innerHTML = '📤 শেয়ার করুন';
+        newShareBtn.onclick = async function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          const oldHtml = newShareBtn.innerHTML;
+          newShareBtn.innerHTML = '⏳ প্রস্তুত হচ্ছে...';
+          newShareBtn.disabled = true;
+          try {
+            const canvas = await captureReceiptAsCanvas(receiptCard);
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.95));
+            const receiptNoMatch = (receiptModal.textContent || '').match(/#SF-\d+/);
+            const fileName = receiptNoMatch ? `Receipt_${receiptNoMatch[0].replace('#','')}.jpg` : `Staff_Fund_Receipt.jpg`;
+            const file = new File([blob], fileName, { type: 'image/jpeg' });
+
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              await navigator.share({
+                files: [file],
+                title: 'DMCB স্টাফ ফান্ড ডিজিটাল রিসিট',
+                text: 'অফিসিয়াল ডিজিটাল মানি রিসিট - DMCB স্টাফ ফান্ড ভৈরব বাজার শাখা'
+              });
+            } else {
+              // যেসব ব্রাউজারে ফাইল শেয়ার সাপোর্ট করে না সেখানে অটো ডাউনলোড
+              const link = document.createElement('a');
+              link.download = fileName;
+              link.href = URL.createObjectURL(blob);
+              link.click();
+              showToast('সরাসরি শেয়ার সাপোর্ট না করায় ইমেজটি সেভ করা হয়েছে');
+            }
+          } catch (err) {
+            if (err && err.name !== 'AbortError') {
+              alert('শেয়ার করতে সমস্যা হয়েছে: ' + err.message);
+            }
+          } finally {
+            newShareBtn.innerHTML = oldHtml;
+            newShareBtn.disabled = false;
+          }
+        };
+        waBtn.replaceWith(newShareBtn);
+      }
+    }
+  }
+
+  /* =========================================================
+     ৫. অ্যান্ড্রয়েড / ব্রাউজার ব্যাক বাটন হ্যান্ডলিং
+        - পপ-আপ খোলা থাকলে আগে পপ-আপ বন্ধ হবে
+        - অন্য ট্যাবে থাকলে ড্যাশবোর্ডে ফিরে আসবে
+        - ড্যাশবোর্ডে ডাবল-ব্যাক ছাড়া অ্যাপ থেকে বের হবে না
+     ========================================================= */
+  let lastBackPress = 0;
+
+  function showToast(msg) {
+    let toast = document.getElementById('sfBackToast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'sfBackToast';
+      document.body.appendChild(toast);
+    }
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => toast.classList.remove('show'), 2200);
+  }
+
+  function pushBackGuard() {
+    try {
+      history.pushState({ sfGuard: true, ts: Date.now() }, '');
+    } catch (e) {}
+  }
+
+  function closeTopmostPopup() {
+    // ১) আমাদের ভাউচার আই মোডাল খোলা থাকলে বন্ধ করা
+    const eyeModal = document.getElementById('sfVoucherEyeModal');
+    if (eyeModal && eyeModal.classList.contains('open')) {
+      eyeModal.classList.remove('open');
+      return true;
+    }
+
+    // ২) অ্যাপের যেকোনো খোলা মোডাল / পপ-আপ / সাইডবার খোঁজা
+    const candidates = Array.from(document.querySelectorAll(
+      '.modal.open, .modal.show, .modal.active, .popup.open, .overlay.open, .drawer.open, .sidebar.open, [id*="Modal"], [id*="modal"], [class*="modal"]'
+    )).filter(el => {
+      if (el.id === 'sfVoucherEyeModal') return false;
+      const st = getComputedStyle(el);
+      return st.display !== 'none' && st.visibility !== 'hidden' && parseFloat(st.opacity) > 0.1 && el.offsetWidth > 0;
+    });
+
+    if (candidates.length > 0) {
+      // সবচেয়ে উপরের (সর্বোচ্চ z-index) মোডালটি নেওয়া
+      candidates.sort((a, b) => (parseInt(getComputedStyle(b).zIndex) || 0) - (parseInt(getComputedStyle(a).zIndex) || 0));
+      const topModal = candidates[0];
+
+      // মোডালের ভেতরের Close বাটন ক্লিক করা
+      const closeBtn = Array.from(topModal.querySelectorAll('button, .close, [onclick*="close"], [onclick*="Close"], [onclick*="hide"]'))
+        .find(b => {
+          const t = (b.textContent || '').trim();
+          return t === '×' || t === '✕' || t === 'X' || t === 'বন্ধ করুন' || /close|hide/i.test(b.getAttribute('onclick') || b.className || b.id || '');
+        });
+
+      if (closeBtn) {
+        closeBtn.click();
+        return true;
+      }
+      topModal.classList.remove('open', 'show', 'active');
+      topModal.style.display = 'none';
+      return true;
+    }
+    return false;
+  }
+
+  function isOnDashboard() {
+    const activeSheet = document.querySelector('.sheet.active');
+    if (activeSheet) {
+      const id = (activeSheet.id || '').toLowerCase();
+      if (id.includes('dash') || id.includes('home') || id.includes('summary')) return true;
+      return false;
+    }
+    // বিকল্প চেক: হেডার বা পেজে "Dashboard & Summary" অ্যাক্টিভ আছে কি না
+    const bodyText = document.body.innerText || '';
+    return bodyText.includes('মোট স্টাফ সংখ্যা') && bodyText.includes('সর্বমোট আয়');
+  }
+
+  function navigateToDashboard() {
+    if (typeof window.switchTab === 'function') {
+      try { window.switchTab('dashboard'); return true; } catch (e) {}
+    }
+    if (typeof window.showSheet === 'function') {
+      try { window.showSheet('dashboard'); return true; } catch (e) {}
+    }
+    // মেনু বা ট্যাব বাটন থেকে ড্যাশবোর্ড খুঁজে ক্লিক করা
+    const dashBtn = Array.from(document.querySelectorAll('button, a, .tab-btn, .menu-item, [onclick*="dash"], [data-tab*="dash"]'))
+      .find(el => {
+        const txt = (el.textContent || '').toLowerCase();
+        const oc = (el.getAttribute('onclick') || '').toLowerCase();
+        return txt.includes('dashboard') || txt.includes('ড্যাশবোর্ড') || oc.includes('dashboard');
+      });
+
+    if (dashBtn) {
+      dashBtn.click();
+      return true;
+    }
+    return false;
+  }
+  // শুরুতে হিস্ট্রি গার্ড সেট করা
+  pushBackGuard();
+
+  // যেকোনো ক্লিকে গার্ড নিশ্চিত রাখা
+  document.addEventListener('click', () => {
+    if (!history.state || !history.state.sfGuard) {
+      pushBackGuard();
+    }
+  }, true);
+
+  window.addEventListener('popstate', function () {
+    // ১. কোনো পপ-আপ খোলা থাকলে আগে সেটি বন্ধ হবে
+    if (closeTopmostPopup()) {
+      pushBackGuard();
+      return;
+    }
+
+    // ২. ড্যাশবোর্ডে না থাকলে ড্যাশবোর্ডে ফিরে আসবে
+    if (!isOnDashboard()) {
+      navigateToDashboard();
+      pushBackGuard();
+      return;
+    }
+
+    // ৩. ড্যাশবোর্ডে থাকলে প্রথম ব্যাক চাপে বের হবে না, ২ সেকেন্ডের মধ্যে আবার চাপলে বের হবে
+    const now = Date.now();
+    if (now - lastBackPress < 2000) {
+      history.back();
+    } else {
+      lastBackPress = now;
+      showToast('অ্যাপ থেকে বের হতে আবার ব্যাক চাপুন');
+      pushBackGuard();
+    }
+  });
+
+  /* =========================================================
+     ৬. অটো-অবজার্ভার (পেজ বা মোডাল বদলালেই অটো আপডেট)
+     ========================================================= */
+  let rafPending = false;
+  function runAllEnhancements() {
+    if (rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(() => {
+      rafPending = false;
+      enhanceCentralLogTable();
+      enhanceDigitalReceipt();
+    });
+  }
+
+  const observer = new MutationObserver(runAllEnhancements);
+  observer.observe(document.body, { childList: true, subtree: true });
+
+  window.addEventListener('load', () => {
+    setTimeout(runAllEnhancements, 400);
+    setTimeout(runAllEnhancements, 1200);
+  });
+  runAllEnhancements();
+})();
+</script>
   
 </body></html>
