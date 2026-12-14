@@ -14843,11 +14843,10 @@ body.night-mode .vch-meta-bar {
   setTimeout(inject, 600);
 })();
     </script>
-  
-  <script id="sf-statement-rank-fix">
+  <script id="sf-rank-auto">
 (function () {
-  if (window.__sfStatementRankFix) return;
-  window.__sfStatementRankFix = true;
+  if (window.__sfRankAutoV2) return;
+  window.__sfRankAutoV2 = true;
 
   const bn2en = s => String(s || '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
   const num = v => Math.round(parseFloat(bn2en(v).replace(/[^\d.-]/g, '')) || 0);
@@ -14860,122 +14859,108 @@ body.night-mode .vch-meta-bar {
     return {};
   }
 
-  function buildStatementRanking() {
-    const st = getRoot();
-    const staffList = Array.isArray(st.staff) ? st.staff
-      : Array.isArray(st.staffList) ? st.staffList
-      : Array.isArray(st.members) ? st.members : [];
-
-    // স্টাফ ID ও নামের ম্যাপ তৈরি
+  function calculateAllStaffTotals() {
+    const root = getRoot();
     const byId = {};
     const byName = {};
     const stats = {};
+    const seen = new Set();
+    const visited = new Set();
 
-    const ensure = (id, name) => {
-      const cleanId = String(id || '').trim();
-      const cleanName = String(name || '').trim();
-      const key = cleanId || cleanName.toLowerCase();
-      if (!key || /^office$/i.test(cleanName)) return null;
-      if (!stats[key]) {
-        stats[key] = {
-          id: cleanId,
-          name: cleanName || byId[cleanId] || cleanId,
-          monthly: 0,
-          other: 0
-        };
-      } else if (!stats[key].name && cleanName) {
-        stats[key].name = cleanName;
-      }
-      return stats[key];
-    };
-
-    staffList.forEach(s => {
-      if (!s) return;
-      const id = String(s.id || s.staffId || s.empId || s.memberId || '').trim();
-      const nm = String(s.name || s.staffName || s.memberName || '').trim();
-      if (id && nm) {
-        byId[id] = nm;
-        byName[nm.toLowerCase()] = id;
-      }
-      ensure(id, nm);
-    });
-
-    const resolveStaff = (rawId, rawName) => {
+    const ensure = (rawId, rawName) => {
       let id = String(rawId || '').trim();
       let nm = String(rawName || '').trim();
       if (!id && nm && byName[nm.toLowerCase()]) id = byName[nm.toLowerCase()];
       if (!nm && id && byId[id]) nm = byId[id];
-      return ensure(id, nm);
+      const key = id || nm.toLowerCase();
+      if (!key || /^office$|^অফিস$/i.test(nm)) return null;
+      if (!stats[key]) stats[key] = { id, name: nm || id, monthly: 0, other: 0 };
+      else if (!stats[key].name && nm) stats[key].name = nm;
+      return stats[key];
     };
 
-    // ১. আলাদা Monthly Subscription এবং Other Income অ্যারে থাকলে সেগুলো থেকে হিসাব
-    const mArr = st.monthlySubscriptions || st.subscriptions || st.monthly || st.contributions;
-    const oArr = st.otherIncomes || st.otherIncome || st.incomes;
-
-    let gotMonthly = false;
-    if (Array.isArray(mArr) && mArr.length) {
-      mArr.forEach(x => {
-        if (!x || typeof x !== 'object') return;
-        const rec = resolveStaff(x.staffId || x.memberId || x.empId, x.staffName || x.name || x.memberName);
-        if (!rec) return;
-        if (x.months && typeof x.months === 'object') {
-          Object.values(x.months).forEach(v => {
-            const a = num(typeof v === 'object' ? (v.amount ?? v.tk ?? v.paid) : v);
-            if (a > 0) { rec.monthly += a; gotMonthly = true; }
-          });
-        } else {
-          const a = num(x.amount ?? x.tk ?? x.total ?? x.paid);
-          if (a > 0) { rec.monthly += a; gotMonthly = true; }
-        }
-      });
-    } else if (mArr && typeof mArr === 'object') {
-      Object.entries(mArr).forEach(([k, v]) => {
-        const rec = resolveStaff(k, byId[k] || k);
-        if (!rec) return;
-        if (v && typeof v === 'object') {
-          Object.values(v).forEach(mv => {
-            const a = num(typeof mv === 'object' ? (mv.amount ?? mv.tk ?? mv.paid) : mv);
-            if (a > 0) { rec.monthly += a; gotMonthly = true; }
-          });
-        } else {
-          const a = num(v);
-          if (a > 0) { rec.monthly += a; gotMonthly = true; }
-        }
-      });
+    // ১ম ধাপ: সব স্টাফের ID ও নাম খুঁজে বের করা
+    function findStaff(obj, pKey = '') {
+      if (!obj || typeof obj !== 'object' || visited.has(obj)) return;
+      visited.add(obj);
+      if (Array.isArray(obj)) {
+        obj.forEach(item => {
+          if (item && typeof item === 'object' && !Array.isArray(item)) {
+            const id = String(item.staffId || item.id || item.empId || item.memberId || '').trim();
+            const nm = String(item.name || item.staffName || item.memberName || '').trim();
+            if (id && nm && (item.designation || item.phone || item.mobile || item.status || /staff|member/i.test(pKey))) {
+              byId[id] = nm;
+              byName[nm.toLowerCase()] = id;
+              ensure(id, nm);
+            }
+          }
+          findStaff(item, pKey);
+        });
+      } else {
+        Object.keys(obj).forEach(k => findStaff(obj[k], k));
+      }
     }
+    findStaff(root);
 
-    let gotOther = false;
-    if (Array.isArray(oArr) && oArr.length) {
-      oArr.forEach(x => {
-        if (!x || typeof x !== 'object') return;
-        const tStr = String(x.type || x.category || x.head || '').toLowerCase();
-        if (/exp|ব্যয়|খরচ|withdraw/.test(tStr)) return;
-        const rec = resolveStaff(x.staffId || x.memberId || x.empId, x.staffName || x.name || x.memberName);
-        const a = num(x.amount ?? x.tk ?? x.total ?? x.paid);
-        if (rec && a > 0) { rec.other += a; gotOther = true; }
-      });
+    // ২য় ধাপ: মূল state-এর ভেতর থেকে সব আয় (মাসিক + অন্যান্য) যোগ করা, খরচ ও ডুপ্লিকেট বাদ দিয়ে
+    visited.clear();
+    const addAmt = (rawId, rawName, amt, isMonthly, uid) => {
+      const a = num(amt);
+      if (a <= 0) return;
+      if (seen.has(uid)) return;
+      seen.add(uid);
+      const rec = ensure(rawId, rawName);
+      if (!rec) return;
+      if (isMonthly) rec.monthly += a;
+      else rec.other += a;
+    };
+
+    function walk(obj, pKey = '') {
+      if (!obj || typeof obj !== 'object' || visited.has(obj)) return;
+      visited.add(obj);
+      const lowKey = String(pKey).toLowerCase();
+      if (/exp|expense|ব্যয়|খরচ|withdraw|mcsp|audit|setting|config|notice|auth|user|password|backup/.test(lowKey)) return;
+
+      if (Array.isArray(obj)) {
+        obj.forEach((item, idx) => {
+          if (!item || typeof item !== 'object' || Array.isArray(item)) return;
+          const tStr = String(item.type || item.category || item.head || item.sheet || item.entryType || '').toLowerCase();
+          if (/exp|expense|ব্যয়|খরচ|withdraw|mcsp/.test(tStr)) return;
+
+          const rId = item.staffId || item.memberId || item.empId || '';
+          const rNm = item.staffName || item.name || item.memberName || '';
+          const isM = /month|sub|কন্ট্রিবিউশন|মাসিক/.test(lowKey + ' ' + tStr);
+
+          if (item.months && typeof item.months === 'object') {
+            Object.entries(item.months).forEach(([mKey, mVal]) => {
+              const mAmt = typeof mVal === 'object' ? (mVal.amount ?? mVal.tk ?? mVal.paid ?? 0) : mVal;
+              addAmt(rId, rNm, mAmt, true, `M|${rId || rNm}|${mKey}|${num(mAmt)}`);
+            });
+          } else {
+            const amt = num(item.amount ?? item.tk ?? item.total ?? item.paid ?? item.credit ?? 0);
+            const hasTx = item.date || item.paidDate || item.paymentDate || item.postingDate || item.createdAt || item.receiptNo || item.month || item.category || item.type;
+            if (amt > 0 && hasTx && (rId || rNm)) {
+              const rNo = String(item.receiptNo || item.voucherNo || item.id || '').trim();
+              const uid = rNo ? `R:${rNo}` : `T|${item.date || item.month || idx}|${rId || rNm}|${amt}|${isM ? 'M' : 'O'}`;
+              addAmt(rId, rNm, amt, isM, uid);
+            }
+          }
+        });
+      } else {
+        Object.keys(obj).forEach(k => {
+          const val = obj[k];
+          if (byId[k] && val && typeof val === 'object' && !Array.isArray(val)) {
+            Object.entries(val).forEach(([mKey, mVal]) => {
+              const mAmt = typeof mVal === 'object' ? (mVal.amount ?? mVal.tk ?? mVal.paid ?? 0) : mVal;
+              addAmt(k, byId[k], mAmt, true, `SM|${k}|${mKey}|${num(mAmt)}`);
+            });
+          } else {
+            walk(val, k);
+          }
+        });
+      }
     }
-
-    // ২. যদি আলাদা অ্যারে না থাকে, তবে মূল লেনদেন (centralLog / transactions / entries) থেকে মাসিক + অন্যান্য হিসাব
-    if (!gotMonthly && !gotOther) {
-      const mainLog = [st.centralLog, st.postingLog, st.transactions, st.entries, st.records, st.ledger]
-        .find(arr => Array.isArray(arr) && arr.length > 0) || [];
-
-      mainLog.forEach(x => {
-        if (!x || typeof x !== 'object') return;
-        const tStr = String(x.type || x.category || x.head || x.sheet || '').toLowerCase();
-        if (/exp|ব্যয়|খরচ|withdraw/.test(tStr)) return;
-        const rec = resolveStaff(x.staffId || x.memberId || x.empId, x.staffName || x.name || x.memberName);
-        const a = num(x.amount ?? x.tk ?? x.total ?? x.paid ?? x.credit);
-        if (!rec || a <= 0) return;
-
-        if (/month|sub|কন্ট্রিবিউশন|মাসিক/.test(tStr)) {
-          rec.monthly += a;
-        } else {
-          rec.other += a;
-        }
-      });
-    }
+    walk(root);
 
     return Object.values(stats)
       .map(r => ({ ...r, total: r.monthly + r.other }))
@@ -14983,8 +14968,8 @@ body.night-mode .vch-meta-bar {
       .sort((a, b) => b.total - a.total);
   }
 
-  function openStatementRankModal() {
-    const list = buildStatementRanking();
+  function openAutoRank() {
+    const list = calculateAllStaffTotals();
     const html = list.length
       ? list.map((r, i) => {
           const badge = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}.`;
@@ -14997,7 +14982,7 @@ body.night-mode .vch-meta-bar {
               <div style="color:#34d399;font-weight:800;font-size:14px;white-space:nowrap">৳ ${r.total.toLocaleString('en-IN')}</div>
             </div>`;
         }).join('')
-      : '<div style="text-align:center;padding:16px;color:#94a3b8">কোনো স্টেটমেন্ট তথ্য পাওয়া যায়নি।</div>';
+      : '<div style="text-align:center;padding:16px;color:#94a3b8">তথ্য পাওয়া যায়নি।</div>';
 
     let m = document.getElementById('sfRankM');
     if (!m) {
@@ -15006,7 +14991,7 @@ body.night-mode .vch-meta-bar {
       m.onclick = e => { if (e.target === m) m.classList.remove('open'); };
       document.body.appendChild(m);
     }
-    m.innerHTML = `<div class="sf-m-box"><div class="sf-m-hd"><span>🏆 সকল অবদানকারীর তালিকা (স্টেটমেন্ট অনুযায়ী)</span><button onclick="document.getElementById('sfRankM').classList.remove('open')">✕</button></div><div class="sf-m-bd">${html}</div></div>`;
+    m.innerHTML = `<div class="sf-m-box"><div class="sf-m-hd"><span>🏆 সকল অবদানকারীর মোট জমা</span><button onclick="document.getElementById('sfRankM').classList.remove('open')">✕</button></div><div class="sf-m-bd">${html}</div></div>`;
     m.classList.add('open');
   }
 
@@ -15015,11 +15000,12 @@ body.night-mode .vch-meta-bar {
     if (btn) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      openStatementRankModal();
+      openAutoRank();
     }
   }, true);
 })();
-  </script>
+    </script>
+  
   
   
 </body></html>
