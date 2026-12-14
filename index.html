@@ -15227,6 +15227,334 @@ body.night-mode .vch-meta-bar {
   }, true);
 })();
   </script>
+
+  <script id="sf-fast-speed-boost">
+(function () {
+  if (window.__sfFastSpeedBoost) return;
+  window.__sfFastSpeedBoost = true;
+
+  const stEl = document.createElement('style');
+  stEl.textContent = `
+    .sf-fb-bg{
+      position:fixed;inset:0;z-index:9999999;background:rgba(2,6,23,.84);
+      backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:10px
+    }
+    .sf-fb-bg.open{display:flex}
+    .sf-fb-box{
+      background:#0f172a;color:#f8fafc;border-radius:14px;width:100%;max-width:560px;
+      max-height:88vh;display:flex;flex-direction:column;overflow:hidden;
+      border:1px solid #334155;box-shadow:0 24px 60px rgba(0,0,0,.65)
+    }
+    .sf-fb-hd{
+      display:flex;justify-content:space-between;align-items:center;gap:8px;
+      padding:11px 14px;background:#1e293b;font-weight:700;font-size:14px;border-bottom:1px solid #334155
+    }
+    .sf-fb-hd-acts{display:flex;align-items:center;gap:6px;flex-shrink:0}
+    .sf-fb-ref{
+      background:#0284c7;color:#fff;border:none;border-radius:7px;padding:0 9px;height:28px;
+      font-size:12px;font-weight:700;cursor:pointer
+    }
+    .sf-fb-cls{
+      background:#ef4444;color:#fff;border:none;border-radius:7px;width:28px;height:28px;
+      font-size:14px;font-weight:700;cursor:pointer
+    }
+    .sf-fb-bd{padding:12px;overflow-y:auto;flex:1}
+    .sf-fb-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+    .sf-fb-card{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:8px;text-align:center}
+    .sf-fb-lbl{font-size:10.5px;color:#94a3b8;font-weight:600}
+    .sf-fb-val{font-size:13.5px;font-weight:800;margin-top:2px;white-space:nowrap}
+    .sf-fb-wrap{overflow-x:auto;border:1px solid #334155;border-radius:10px}
+    .sf-fb-tbl{width:100%;border-collapse:collapse;font-size:12.5px;background:#0f172a !important;color:#f8fafc !important}
+    .sf-fb-tbl th{background:#1e293b !important;color:#e2e8f0 !important;padding:8px 7px;border-bottom:1px solid #334155;font-size:11.5px;white-space:nowrap}
+    body:not(.night-mode) .sf-fb-tbl tbody tr:nth-child(odd),
+    body.night-mode .sf-fb-tbl tbody tr:nth-child(odd){background:#0f172a !important}
+    body:not(.night-mode) .sf-fb-tbl tbody tr:nth-child(even),
+    body.night-mode .sf-fb-tbl tbody tr:nth-child(even){background:#162033 !important}
+    body:not(.night-mode) .sf-fb-tbl tbody tr:hover,
+    body.night-mode .sf-fb-tbl tbody tr:hover{background:#1e3a5f !important}
+    .sf-fb-tbl td{padding:7.5px 7px;border-bottom:1px solid #1e293b !important;color:#f8fafc !important;vertical-align:middle}
+    .sf-fb-tbl tfoot tr,
+    .sf-fb-tbl tfoot td{background:#1e293b !important;color:#ffffff !important;font-weight:800;border-top:2px solid #38bdf8 !important}
+    .sf-fb-num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
+    .sf-fb-id{display:block;font-size:10px;color:#94a3b8 !important;font-weight:600;margin-top:1px}
+  `;
+  document.head.appendChild(stEl);
+
+  const bn2en = s => String(s || '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+  const num = v => Math.round(parseFloat(bn2en(v).replace(/[^\d.-]/g, '')) || 0);
+  const fmtTk = n => (n < 0 ? '-৳ ' : '৳ ') + Math.abs(Math.round(n)).toLocaleString('en-IN');
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+
+  window.__sfFastCache = null;
+
+  // কোনো ডেটা আপডেট, সেভ বা সিঙ্ক হলে ক্যাশ ক্লিয়ার করা
+  function clearFastCache() {
+    window.__sfFastCache = null;
+  }
+  ['manualSaveAll', 'postFundEntry', 'syncFromCloud', 'refreshAppData', 'deleteLogEntry', 'editLogEntry'].forEach(fn => {
+    if (typeof window[fn] === 'function') {
+      const orig = window[fn];
+      window[fn] = function (...args) {
+        clearFastCache();
+        return orig.apply(this, args);
+      };
+    }
+  });
+  document.addEventListener('click', e => {
+    const btn = e.target.closest && e.target.closest('button');
+    if (btn && /POST ENTRY|Save|Sync|Refresh|Restore|Reset|🗑/i.test(btn.textContent || '')) {
+      clearFastCache();
+    }
+  }, true);
+
+  // আল্ট্রা-ফাস্ট ব্যাকগ্রাউন্ড ডেটা রিডার (স্ক্রিন রেন্ডার ছাড়াই)
+  async function getFastStaffStats(forceRefresh = false) {
+    if (!forceRefresh && Array.isArray(window.__sfFastCache) && window.__sfFastCache.length) {
+      return window.__sfFastCache;
+    }
+
+    const stmtSheet = document.getElementById('sheet-staffStmt');
+    const deSel = document.getElementById('de-staffid');
+    if (!stmtSheet || !deSel) return [];
+
+    const prevSheet = document.querySelector('.sheet.active');
+    const prevTab = prevSheet ? prevSheet.id.replace('sheet-', '') : 'dashboard';
+    const prevScrollY = window.scrollY;
+
+    // লুপ চলাকালীন স্টেটমেন্ট শিটটি হাইড রাখা যাতে ব্রাউজার ২৪ বার পেজ আঁকতে গিয়ে স্লো না হয়
+    const hideStyle = document.createElement('style');
+    hideStyle.id = 'sfFastHideStmt';
+    hideStyle.textContent = '#sheet-staffStmt{display:none !important;}';
+    document.head.appendChild(hideStyle);
+
+    const staffList = Array.from(deSel.options)
+      .map(o => {
+        const id = String(o.value || '').trim();
+        const raw = o.textContent.trim();
+        const name = raw.replace(/^\d+\s*[—–-]\s*/, '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+        return { id, name: name || raw };
+      })
+      .filter(s => s.id && s.id !== '46' && !/নির্বাচন|select/i.test(s.name));
+
+    const stmtSel = stmtSheet.querySelector('select');
+    const stmtIn = stmtSheet.querySelector('input[type="text"], input[type="number"], input:not([type])');
+    const rows = [];
+
+    for (let i = 0; i < staffList.length; i++) {
+      const s = staffList[i];
+
+      if (typeof window.v2JumpToStaffStatement === 'function') {
+        try { window.v2JumpToStaffStatement(s.id); } catch (e) {}
+      }
+      if (stmtSel && stmtSel.value !== s.id) {
+        stmtSel.value = s.id;
+        stmtSel.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (stmtIn && stmtIn.value !== s.id) {
+        stmtIn.value = s.id;
+        stmtIn.dispatchEvent(new Event('input', { bubbles: true }));
+        stmtIn.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+
+      // সিনক্রোনাসভাবে আপডেট না হলেই কেবল সামান্য অপেক্ষা করবে
+      let hdrTxt = (stmtSheet.querySelector('#stmt-header-info')?.textContent || stmtSheet.textContent);
+      if (!hdrTxt.includes(s.id)) {
+        for (let t = 0; t < 10; t++) {
+          await wait(10);
+          hdrTxt = (stmtSheet.querySelector('#stmt-header-info')?.textContent || stmtSheet.textContent);
+          if (hdrTxt.includes(s.id)) break;
+        }
+      }
+
+      let income = 0, expense = 0, balance = null;
+      stmtSheet.querySelectorAll('.kpi-card').forEach(card => {
+        const lbl = (card.querySelector('.kpi-label')?.textContent || '').toLowerCase();
+        const val = num(card.querySelector('.kpi-value')?.textContent || '0');
+        if (lbl.includes('total income') || lbl.includes('সর্বমোট আয়') || lbl.includes('মোট আয়')) {
+          income = val;
+        } else if (lbl.includes('expenditure') || lbl.includes('expense') || lbl.includes('ব্যয়') || lbl.includes('খরচ')) {
+          expense = val;
+        } else if (lbl.includes('balance') || lbl.includes('স্থিতি')) {
+          balance = val;
+        }
+      });
+
+      if (income === 0) {
+        const mt = stmtSheet.textContent.replace(/\s+/g, ' ').match(/সর্বমোট\s*[:：]?\s*৳\s*([0-9০-৯,]+)/);
+        if (mt) income = num(mt[1]);
+      }
+      if (balance === null) balance = income - expense;
+
+      rows.push({ id: s.id, name: s.name, income, expense, balance });
+    }
+
+    if (typeof window.switchTabByName === 'function') {
+      try { window.switchTabByName(prevTab); } catch (e) {}
+    }
+    hideStyle.remove();
+    window.scrollTo(0, prevScrollY);
+
+    rows.sort((a, b) => b.income - a.income);
+    window.__sfFastCache = rows;
+    return rows;
+  }
+
+  function getOrCreateModal(id, maxWidth) {
+    let m = document.getElementById(id);
+    if (!m) {
+      m = document.createElement('div');
+      m.id = id;
+      m.className = 'sf-fb-bg';
+      m.onclick = e => { if (e.target === m) m.classList.remove('open'); };
+      document.body.appendChild(m);
+    }
+    m.dataset.maxw = maxWidth || '560px';
+    return m;
+  }
+
+  // ১. থ্রি-লাইন মেনুর "স্টাফদের জমা, খরচ ও স্থিতি চার্ট" (ফাস্ট ভার্সন)
+  async function renderFastChartModal(forceRefresh = false) {
+    const m = getOrCreateModal('sfFastChartModal', '560px');
+    m.innerHTML = `
+      <div class="sf-fb-box" style="max-width:560px">
+        <div class="sf-fb-hd">
+          <span>📊 স্টাফদের জমা, খরচ ও স্থিতি চার্ট</span>
+          <div class="sf-fb-hd-acts">
+            <button type="button" class="sf-fb-ref" id="sfFbRefChart" title="হিসাব রিফ্রেশ করুন">🔄</button>
+            <button type="button" class="sf-fb-cls" onclick="document.getElementById('sfFastChartModal').classList.remove('open')">✕</button>
+          </div>
+        </div>
+        <div class="sf-fb-bd"><div style="text-align:center;padding:20px;color:#38bdf8;font-weight:600">⚡ লোড হচ্ছে...</div></div>
+      </div>`;
+    m.classList.add('open');
+    m.querySelector('#sfFbRefChart').onclick = () => renderFastChartModal(true);
+
+    await wait(5);
+    const rows = await getFastStaffStats(forceRefresh);
+    const bd = m.querySelector('.sf-fb-bd');
+
+    const sumInc = rows.reduce((a, r) => a + r.income, 0);
+    const sumExp = rows.reduce((a, r) => a + r.expense, 0);
+    const sumBal = rows.reduce((a, r) => a + r.balance, 0);
+
+    bd.innerHTML = `
+      <div class="sf-fb-sum">
+        <div class="sf-fb-card"><div class="sf-fb-lbl">সবার মোট জমা</div><div class="sf-fb-val" style="color:#34d399">${fmtTk(sumInc)}</div></div>
+        <div class="sf-fb-card"><div class="sf-fb-lbl">সবার মোট খরচ</div><div class="sf-fb-val" style="color:#f87171">${fmtTk(sumExp)}</div></div>
+        <div class="sf-fb-card"><div class="sf-fb-lbl">মোট বর্তমান স্থিতি</div><div class="sf-fb-val" style="color:#fbbf24">${fmtTk(sumBal)}</div></div>
+      </div>
+      <div class="sf-fb-wrap">
+        <table class="sf-fb-tbl">
+          <thead>
+            <tr>
+              <th style="text-align:center">#</th>
+              <th>স্টাফের নাম</th>
+              <th class="sf-fb-num">মোট জমা</th>
+              <th class="sf-fb-num">মোট খরচ</th>
+              <th class="sf-fb-num">বর্তমান স্থিতি</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((r, i) => {
+              const rank = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1);
+              const balColor = r.balance < 0 ? '#f87171' : '#fbbf24';
+              return `
+                <tr>
+                  <td style="text-align:center;font-weight:800">${rank}</td>
+                  <td><div style="font-weight:700;color:#ffffff !important">${r.name}</div><span class="sf-fb-id">ID: ${r.id}</span></td>
+                  <td class="sf-fb-num" style="color:#34d399 !important">${fmtTk(r.income)}</td>
+                  <td class="sf-fb-num" style="color:#f87171 !important">${fmtTk(r.expense)}</td>
+                  <td class="sf-fb-num" style="color:${balColor} !important">${fmtTk(r.balance)}</td>
+                </tr>`;
+            }).join('')}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="2">সর্বমোট (${rows.length} জন)</td>
+              <td class="sf-fb-num" style="color:#34d399 !important">${fmtTk(sumInc)}</td>
+              <td class="sf-fb-num" style="color:#f87171 !important">${fmtTk(sumExp)}</td>
+              <td class="sf-fb-num" style="color:#fbbf24 !important">${fmtTk(sumBal)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>`;
+  }
+
+  // ২. "সর্বোচ্চ অবদানকারী স্টাফ" কার্ডে ক্লিক করলে শুধু নাম ও মোট জমার তালিকা (ফাস্ট ভার্সন)
+  async function renderFastTopListModal(forceRefresh = false) {
+    const m = getOrCreateModal('sfFastTopModal', '440px');
+    m.innerHTML = `
+      <div class="sf-fb-box" style="max-width:440px">
+        <div class="sf-fb-hd">
+          <span>🏆 সকল অবদানকারীর তালিকা (মোট জমা)</span>
+          <div class="sf-fb-hd-acts">
+            <button type="button" class="sf-fb-ref" id="sfFbRefTop" title="হিসাব রিফ্রেশ করুন">🔄</button>
+            <button type="button" class="sf-fb-cls" onclick="document.getElementById('sfFastTopModal').classList.remove('open')">✕</button>
+          </div>
+        </div>
+        <div class="sf-fb-bd"><div style="text-align:center;padding:20px;color:#38bdf8;font-weight:600">⚡ লোড হচ্ছে...</div></div>
+      </div>`;
+    m.classList.add('open');
+    m.querySelector('#sfFbRefTop').onclick = () => renderFastTopListModal(true);
+
+    await wait(5);
+    const rows = await getFastStaffStats(forceRefresh);
+    const bd = m.querySelector('.sf-fb-bd');
+    const sumInc = rows.reduce((a, r) => a + r.income, 0);
+
+    bd.innerHTML = `
+      <div class="sf-fb-wrap">
+        <table class="sf-fb-tbl">
+          <thead>
+            <tr>
+              <th style="text-align:center;width:42px">#</th>
+              <th>স্টাফের নাম</th>
+              <th class="sf-fb-num">মোট জমা</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((r, i) => {
+              const rank = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1);
+              return `
+                <tr>
+                  <td style="text-align:center;font-weight:800">${rank}</td>
+                  <td><div style="font-weight:700;color:#ffffff !important">${r.name}</div><span class="sf-fb-id">ID: ${r.id}</span></td>
+                  <td class="sf-fb-num" style="color:#34d399 !important">${fmtTk(r.income)}</td>
+                </tr>`;
+            }).join('')}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="2">সর্বমোট (${rows.length} জন)</td>
+              <td class="sf-fb-num" style="color:#34d399 !important">${fmtTk(sumInc)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>`;
+  }
+
+  // আগের স্লো ইভেন্টগুলো ব্লক করে এই ফাস্ট ভার্সন চালু করা
+  window.addEventListener('click', function (e) {
+    const chartBtn = e.target.closest && e.target.closest('#sfDrawerChartBtn3L, #sfDrawerChartBtn');
+    if (chartBtn) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (typeof window.closeSheetDrawer === 'function') window.closeSheetDrawer();
+      renderFastChartModal(false);
+      return;
+    }
+    const topCard = e.target.closest && e.target.closest('.v2-insight-card');
+    if (topCard && topCard.textContent.includes('সর্বোচ্চ অবদানকারী স্টাফ')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      renderFastTopListModal(false);
+    }
+  }, true);
+
+  // অ্যাপ লোড হওয়ার ২ সেকেন্ড পর ব্যাকগ্রাউন্ডে একবার ক্যাশ তৈরি করে রাখা
+  setTimeout(() => { getFastStaffStats(false).catch(() => {}); }, 2000);
+})();
+  </script>
   
 
   
