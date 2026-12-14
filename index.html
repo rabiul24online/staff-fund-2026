@@ -15039,6 +15039,194 @@ body.night-mode .vch-meta-bar {
   setTimeout(injectChartBtn, 400);
 })();
 </script>
+
+  <script id="sf-top-contributor-list">
+(function () {
+  if (window.__sfTopContributorList) return;
+  window.__sfTopContributorList = true;
+
+  const stEl = document.createElement('style');
+  stEl.textContent = `
+    #sfTopListModal{
+      position:fixed;inset:0;z-index:999999;background:rgba(2,6,23,.82);
+      backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:10px
+    }
+    #sfTopListModal.open{display:flex}
+    #sfTopListModal .sf-tl-box{
+      background:#0f172a;color:#f8fafc;border-radius:14px;width:100%;max-width:440px;
+      max-height:88vh;display:flex;flex-direction:column;overflow:hidden;
+      border:1px solid #334155;box-shadow:0 24px 60px rgba(0,0,0,.65)
+    }
+    #sfTopListModal .sf-tl-hd{
+      display:flex;justify-content:space-between;align-items:center;gap:8px;
+      padding:12px 14px;background:#1e293b;font-weight:700;font-size:14px;border-bottom:1px solid #334155
+    }
+    #sfTopListModal .sf-tl-hd button{
+      background:#ef4444;color:#fff;border:none;border-radius:7px;width:28px;height:28px;
+      font-size:14px;font-weight:700;cursor:pointer;flex-shrink:0
+    }
+    #sfTopListModal .sf-tl-bd{padding:12px;overflow-y:auto;flex:1}
+    #sfTopListModal .sf-tl-wrap{overflow-x:auto;border:1px solid #334155;border-radius:10px}
+    #sfTopListModal table{width:100%;border-collapse:collapse;font-size:12.5px;background:#0f172a !important;color:#f8fafc !important}
+    #sfTopListModal th{background:#1e293b !important;color:#e2e8f0 !important;padding:9px 8px;border-bottom:1px solid #334155;font-size:12px;white-space:nowrap}
+    body:not(.night-mode) #sfTopListModal tbody tr:nth-child(odd),
+    body.night-mode #sfTopListModal tbody tr:nth-child(odd){background:#0f172a !important}
+    body:not(.night-mode) #sfTopListModal tbody tr:nth-child(even),
+    body.night-mode #sfTopListModal tbody tr:nth-child(even){background:#162033 !important}
+    body:not(.night-mode) #sfTopListModal tbody tr:hover,
+    body.night-mode #sfTopListModal tbody tr:hover{background:#1e3a5f !important}
+    #sfTopListModal td{padding:8px;border-bottom:1px solid #1e293b !important;color:#f8fafc !important;vertical-align:middle}
+    #sfTopListModal tfoot tr,
+    #sfTopListModal tfoot td{background:#1e293b !important;color:#ffffff !important;font-weight:800;border-top:2px solid #38bdf8 !important}
+    #sfTopListModal .sf-num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:800}
+    #sfTopListModal .sf-sub-id{display:block;font-size:10.5px;color:#94a3b8 !important;font-weight:600;margin-top:1px}
+  `;
+  document.head.appendChild(stEl);
+
+  const bn2en = s => String(s || '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+  const num = v => Math.round(parseFloat(bn2en(v).replace(/[^\d.-]/g, '')) || 0);
+  const fmtTk = n => '৳ ' + Math.round(n).toLocaleString('en-IN');
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+
+  async function openTopListModal() {
+    let m = document.getElementById('sfTopListModal');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'sfTopListModal';
+      m.onclick = e => { if (e.target === m) m.classList.remove('open'); };
+      document.body.appendChild(m);
+    }
+    m.innerHTML = `
+      <div class="sf-tl-box">
+        <div class="sf-tl-hd">
+          <span>🏆 সকল অবদানকারীর তালিকা (মোট জমা)</span>
+          <button type="button" onclick="document.getElementById('sfTopListModal').classList.remove('open')">✕</button>
+        </div>
+        <div class="sf-tl-bd">
+          <div id="sfTlLoad" style="text-align:center;padding:24px;color:#38bdf8;font-weight:600">
+            ⏳ সবার মোট জমার তালিকা লোড হচ্ছে...
+          </div>
+        </div>
+      </div>`;
+    m.classList.add('open');
+
+    const stmtSheet = document.getElementById('sheet-staffStmt');
+    const deSel = document.getElementById('de-staffid');
+    const bd = m.querySelector('.sf-tl-bd');
+    const loadEl = m.querySelector('#sfTlLoad');
+
+    if (!stmtSheet || !deSel) {
+      bd.innerHTML = '<div style="text-align:center;padding:18px;color:#f87171">তথ্য পাওয়া যায়নি।</div>';
+      return;
+    }
+
+    const prevSheet = document.querySelector('.sheet.active');
+    const prevTab = prevSheet ? prevSheet.id.replace('sheet-', '') : 'dashboard';
+
+    const staffList = Array.from(deSel.options)
+      .map(o => {
+        const id = String(o.value || '').trim();
+        const raw = o.textContent.trim();
+        const name = raw.replace(/^\d+\s*[—–-]\s*/, '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+        return { id, name: name || raw };
+      })
+      .filter(s => s.id && s.id !== '46' && !/নির্বাচন|select/i.test(s.name));
+
+    const rows = [];
+    for (let i = 0; i < staffList.length; i++) {
+      const s = staffList[i];
+      if (loadEl) loadEl.textContent = `⏳ তালিকা লোড হচ্ছে... (${i + 1}/${staffList.length})`;
+
+      if (typeof window.v2JumpToStaffStatement === 'function') {
+        try { window.v2JumpToStaffStatement(s.id); } catch (e) {}
+      }
+      const stmtSel = stmtSheet.querySelector('select');
+      const stmtIn = stmtSheet.querySelector('input[type="text"], input[type="number"], input:not([type])');
+      if (stmtSel && stmtSel.value !== s.id) {
+        stmtSel.value = s.id;
+        stmtSel.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (stmtIn && stmtIn.value !== s.id) {
+        stmtIn.value = s.id;
+        stmtIn.dispatchEvent(new Event('input', { bubbles: true }));
+        stmtIn.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+
+      for (let t = 0; t < 20; t++) {
+        const hdr = stmtSheet.querySelector('#stmt-header-info');
+        const hdrTxt = hdr ? hdr.textContent : stmtSheet.textContent;
+        if (hdrTxt.includes('Staff ID: ' + s.id) || hdrTxt.includes(s.id)) break;
+        await wait(15);
+      }
+
+      let income = 0;
+      stmtSheet.querySelectorAll('.kpi-card').forEach(card => {
+        const lbl = (card.querySelector('.kpi-label')?.textContent || '').toLowerCase();
+        if (lbl.includes('total income') || lbl.includes('সর্বমোট আয়') || lbl.includes('মোট আয়')) {
+          income = num(card.querySelector('.kpi-value')?.textContent || '0');
+        }
+      });
+      if (income === 0) {
+        const mt = stmtSheet.textContent.replace(/\s+/g, ' ').match(/সর্বমোট\s*[:：]?\s*৳\s*([0-9০-৯,]+)/);
+        if (mt) income = num(mt[1]);
+      }
+
+      rows.push({ id: s.id, name: s.name, income });
+    }
+
+    if (typeof window.switchTabByName === 'function') {
+      try { window.switchTabByName(prevTab); } catch (e) {}
+    }
+
+    rows.sort((a, b) => b.income - a.income);
+    const sumInc = rows.reduce((a, r) => a + r.income, 0);
+
+    bd.innerHTML = `
+      <div class="sf-tl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="text-align:center;width:42px">#</th>
+              <th>স্টাফের নাম</th>
+              <th class="sf-num">মোট জমা</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((r, i) => {
+              const rank = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1);
+              return `
+                <tr>
+                  <td style="text-align:center;font-weight:800">${rank}</td>
+                  <td>
+                    <div style="font-weight:700;color:#ffffff !important">${r.name}</div>
+                    <span class="sf-sub-id">ID: ${r.id}</span>
+                  </td>
+                  <td class="sf-num" style="color:#34d399 !important">${fmtTk(r.income)}</td>
+                </tr>`;
+            }).join('')}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="2">সর্বমোট (${rows.length} জন)</td>
+              <td class="sf-num" style="color:#34d399 !important">${fmtTk(sumInc)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    `;
+  }
+
+  // "সর্বোচ্চ অবদানকারী স্টাফ" কার্ডে ক্লিক করলে স্টেটমেন্টে না গিয়ে শুধু এই তালিকা খুলবে
+  window.addEventListener('click', function (e) {
+    const card = e.target.closest && e.target.closest('.v2-insight-card');
+    if (card && card.textContent.includes('সর্বোচ্চ অবদানকারী স্টাফ')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      openTopListModal();
+    }
+  }, true);
+})();
+  </script>
   
 
   
