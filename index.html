@@ -14811,6 +14811,142 @@ body.night-mode .vch-meta-bar {
     };
   }
   </script>
+
+  <script id="sf-exact-rank-fixed">
+(function () {
+  if (window.__sfExactRankFixed) return;
+  window.__sfExactRankFixed = true;
+
+  const stEl = document.createElement('style');
+  stEl.textContent = `
+    #sfExactRankBtn{display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding:3px 9px;border-radius:6px;border:1px solid #f59e0b;background:#fef3c7;color:#92400e;font-size:11px;font-weight:700;cursor:pointer;vertical-align:middle;line-height:1.4}
+    #sfExactRankBtn:hover{background:#fde68a}
+    .sf-er-bg{position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;padding:12px}
+    .sf-er-bg.open{display:flex}
+    .sf-er-box{background:#0f172a;color:#f8fafc;border-radius:14px;width:100%;max-width:430px;max-height:84vh;display:flex;flex-direction:column;overflow:hidden;border:1px solid #334155;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+    .sf-er-hd{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#1e293b;font-weight:700;font-size:14px;border-bottom:1px solid #334155}
+    .sf-er-hd button{background:#ef4444;color:#fff;border:none;border-radius:6px;width:28px;height:28px;font-size:14px;cursor:pointer}
+    .sf-er-bd{padding:12px 14px;overflow-y:auto}
+    .sf-er-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 11px;margin-bottom:7px;border-radius:10px;background:#1e293b;border:1px solid rgba(148,163,184,.15);font-size:13px}
+    .sf-er-row.top1{border-color:rgba(250,204,21,.5);background:rgba(250,204,21,.1)}
+    .sf-er-row.top2{border-color:rgba(203,213,225,.45);background:rgba(203,213,225,.08)}
+    .sf-er-row.top3{border-color:rgba(251,146,60,.45);background:rgba(251,146,60,.08)}
+  `;
+  document.head.appendChild(stEl);
+
+  const bn2en = s => String(s || '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+  const parseTk = s => Math.round(parseFloat(bn2en(s).replace(/[^\d.]/g, '')) || 0);
+
+  // সরাসরি #sheet-staffStmt থেকে প্রতিটি স্টাফের আসল স্টেটমেন্ট পড়া
+  function getRankingsFromStaffStatement() {
+    const stmtSheet = document.getElementById('sheet-staffStmt');
+    if (!stmtSheet) return [];
+
+    const sel = stmtSheet.querySelector('select');
+    if (!sel || !sel.options || sel.options.length === 0) return [];
+
+    const prevVal = sel.value;
+    const list = [];
+
+    for (const opt of Array.from(sel.options)) {
+      const val = String(opt.value || '').trim();
+      const label = opt.textContent.trim();
+      // ফাঁকা অপশন বা Office (ID 46) বাদ দেওয়া
+      if (!val || val === '46' || /নির্বাচন|select|office/i.test(label)) continue;
+
+      sel.value = val;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+
+      const txt = stmtSheet.textContent.replace(/\s+/g, ' ');
+
+      // শুধুমাত্র ৳ চিহ্নসহ আসল টাকার অঙ্ক ধরা (সাল 2026 আর ধরবে না)
+      const mTotal = txt.match(/সর্বমোট\s*[:：]?\s*৳\s*([0-9০-৯,]+)/)
+                  || txt.match(/Total\s*Income\s*৳\s*([0-9০-৯,]+)/i);
+      const mMonthly = txt.match(/মাসিক\s*কন্ট্রিবিউশন\s*[:：]?\s*৳\s*([0-9০-৯,]+)/)
+                    || txt.match(/Monthly\s*Subscription\s*Income\s*৳\s*([0-9০-৯,]+)/i);
+      const mOther = txt.match(/অন্যান্য\s*জমা\s*[:：]?\s*৳\s*([0-9০-৯,]+)/)
+                  || txt.match(/Other\s*Income\s*৳\s*([0-9০-৯,]+)/i);
+
+      const monthly = mMonthly ? parseTk(mMonthly[1]) : 0;
+      const other = mOther ? parseTk(mOther[1]) : 0;
+      const total = mTotal ? parseTk(mTotal[1]) : (monthly + other);
+
+      if (total > 0) {
+        list.push({ label, monthly, other, total });
+      }
+    }
+
+    // আগের সিলেক্ট করা স্টাফ ফিরিয়ে আনা
+    sel.value = prevVal;
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+
+    return list.sort((a, b) => b.total - a.total);
+  }
+
+  function openExactRankModal() {
+    const list = getRankingsFromStaffStatement();
+    const html = list.length
+      ? list.map((r, i) => {
+          const badge = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}.`;
+          const cls = i < 3 ? ` top${i + 1}` : '';
+          return `
+            <div class="sf-er-row${cls}">
+              <div style="min-width:0">
+                <div style="font-weight:700;color:#f8fafc">${badge} ${r.label}</div>
+                <div style="font-size:11px;color:#94a3b8;margin-top:2px">মাসিক: ৳${r.monthly.toLocaleString('en-IN')} • অন্যান্য: ৳${r.other.toLocaleString('en-IN')}</div>
+              </div>
+              <div style="color:#34d399;font-weight:800;font-size:14px;white-space:nowrap">৳ ${r.total.toLocaleString('en-IN')}</div>
+            </div>`;
+        }).join('')
+      : '<div style="text-align:center;padding:18px;color:#94a3b8">কোনো জমার তথ্য পাওয়া যায়নি।</div>';
+
+    let m = document.getElementById('sfExactRankModal');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'sfExactRankModal';
+      m.className = 'sf-er-bg';
+      m.onclick = e => { if (e.target === m) m.classList.remove('open'); };
+      document.body.appendChild(m);
+    }
+    m.innerHTML = `
+      <div class="sf-er-box">
+        <div class="sf-er-hd">
+          <span>🏆 সকল অবদানকারীর মোট জমা</span>
+          <button type="button" onclick="document.getElementById('sfExactRankModal').classList.remove('open')">✕</button>
+        </div>
+        <div class="sf-er-bd">${html}</div>
+      </div>`;
+    m.classList.add('open');
+  }
+
+  function ensureButton() {
+    if (document.getElementById('sfExactRankBtn')) return;
+    for (const el of document.querySelectorAll('.v2-insight-lbl')) {
+      if (el.textContent.includes('সর্বোচ্চ অবদানকারী স্টাফ')) {
+        const btn = document.createElement('button');
+        btn.id = 'sfExactRankBtn';
+        btn.type = 'button';
+        btn.textContent = '👁️ সবার অবদান দেখুন';
+        el.appendChild(btn);
+        break;
+      }
+    }
+  }
+
+  // বাটনে ক্লিক করলে সরাসরি নতুন ফাংশন চালু হবে (আগের কোড ব্লক করে)
+  window.addEventListener('click', function (e) {
+    const btn = e.target.closest && e.target.closest('#sfExactRankBtn');
+    if (btn) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      openExactRankModal();
+    }
+  }, true);
+
+  new MutationObserver(ensureButton).observe(document.body, { childList: true, subtree: true });
+  setTimeout(ensureButton, 400);
+})();
+  </script>
   
   
   
