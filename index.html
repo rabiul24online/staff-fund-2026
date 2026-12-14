@@ -14844,5 +14844,112 @@ body.night-mode .vch-meta-bar {
 })();
       </script>
   
+  <script id="sf-rank-hotfix">
+(function () {
+  if (window.__sfRankHotfix) return;
+  window.__sfRankHotfix = true;
+
+  const bn2en = s => String(s || '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+  const num = v => Math.round(parseFloat(bn2en(v).replace(/[^\d.-]/g, '')) || 0);
+
+  function getSt() {
+    try { if (typeof state !== 'undefined' && state && typeof state === 'object') return state; } catch (e) {}
+    return window.state || window.__sfLatestDrive || {};
+  }
+
+  function showFixedRank() {
+    const st = getSt();
+    const staffMap = {};
+    const staffs = st.staff || st.staffList || st.members || [];
+    if (Array.isArray(staffs)) {
+      staffs.forEach(s => {
+        const id = String(s.id || s.staffId || s.memberId || '').trim();
+        const nm = String(s.name || s.staffName || '').trim();
+        if (id && nm) staffMap[id] = nm;
+      });
+    }
+
+    const totals = {};
+    const seen = new Set();
+    const add = (who, amt, uid) => {
+      const a = num(amt);
+      if (a <= 0) return;
+      if (uid) {
+        if (seen.has(uid)) return;
+        seen.add(uid);
+      }
+      const key = String(who || '').trim();
+      const name = staffMap[key] || key;
+      if (!name || /^office$/i.test(name)) return;
+      totals[name] = (totals[name] || 0) + a;
+    };
+
+    // সব লিস্ট একসাথে চেক করে ডুপ্লিকেট বাদ দিয়ে মোট আয় যোগ করা
+    const allLogs = [
+      ...(Array.isArray(st.centralLog) ? st.centralLog : []),
+      ...(Array.isArray(st.postingLog) ? st.postingLog : []),
+      ...(Array.isArray(st.transactions) ? st.transactions : []),
+      ...(Array.isArray(st.incomes) ? st.incomes : []),
+      ...(Array.isArray(st.otherIncomes) ? st.otherIncomes : []),
+      ...(Array.isArray(st.contributions) ? st.contributions : []),
+      ...(Array.isArray(st.monthlySubscriptions) ? st.monthlySubscriptions : [])
+    ];
+
+    allLogs.forEach((x, i) => {
+      if (!x || typeof x !== 'object') return;
+      const typeStr = String(x.type || x.category || x.head || x.entryType || '').toLowerCase();
+      if (/exp|ব্যয়|খরচ|withdraw/.test(typeStr)) return;
+
+      const who = x.staffName || x.name || x.memberName || x.staffId || x.memberId || '';
+      if (x.months && typeof x.months === 'object') {
+        Object.entries(x.months).forEach(([m, v]) => add(who, v, `M|${who}|${m}|${num(v)}`));
+      } else {
+        const amt = x.amount ?? x.tk ?? x.total ?? x.paid ?? 0;
+        const rNo = String(x.receiptNo || x.id || '').trim();
+        const uid = rNo ? `R:${rNo}` : `T|${x.date || ''}|${who}|${num(amt)}|${typeStr}`;
+        add(who, amt, uid);
+      }
+    });
+
+    // যদি monthlySubscriptions অবজেক্ট আকারে থাকে
+    const mObj = st.monthlySubscriptions || st.subscriptions;
+    if (mObj && !Array.isArray(mObj) && typeof mObj === 'object') {
+      Object.entries(mObj).forEach(([k, v]) => {
+        if (v && typeof v === 'object') {
+          Object.entries(v).forEach(([m, amt]) => add(k, amt, `MO|${k}|${m}|${num(amt)}`));
+        } else {
+          add(k, v, `MO|${k}|${num(v)}`);
+        }
+      });
+    }
+
+    const rows = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+    const html = rows.length
+      ? rows.map(([n, t], i) => `<div class="sf-rk-row"><span><b>${i + 1}.</b> ${n}</span><span style="color:#34d399;font-weight:700">৳ ${t.toLocaleString('en-IN')}</span></div>`).join('')
+      : '<div style="text-align:center;padding:16px;color:#94a3b8">কোনো অবদানকারীর তথ্য পাওয়া যায়নি।</div>';
+
+    let m = document.getElementById('sfRankM');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'sfRankM'; m.className = 'sf-m-bg';
+      m.onclick = e => { if (e.target === m) m.classList.remove('open'); };
+      document.body.appendChild(m);
+    }
+    m.innerHTML = `<div class="sf-m-box"><div class="sf-m-hd"><span>🏆 সকল অবদানকারীর মোট জমা</span><button onclick="document.getElementById('sfRankM').classList.remove('open')">✕</button></div><div class="sf-m-bd">${html}</div></div>`;
+    m.classList.add('open');
+  }
+
+  // আগের বাটনের ক্লিক ওভাররাইড করা (কোনো কোড না মুছেই)
+  document.addEventListener('click', function (e) {
+    const btn = e.target.closest && e.target.closest('#sfSingleRankBtn');
+    if (btn) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      showFixedRank();
+    }
+  }, true);
+})();
+  </script>
+  
   
 </body></html>
