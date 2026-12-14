@@ -15105,6 +15105,98 @@ body.night-mode .vch-meta-bar {
   }, true);
 })();
   </script>
+
+  <script id="sf-rank-final-override">
+(function () {
+  if (window.__sfRankFinalOverride) return;
+  window.__sfRankFinalOverride = true;
+
+  const bn2en = s => String(s || '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+  const parseTk = s => Math.round(parseFloat(bn2en(s).replace(/[^\d.]/g, '')) || 0);
+
+  function readAllFromStatement() {
+    let sel = null;
+    for (const s of document.querySelectorAll('select')) {
+      const opts = Array.from(s.options || []);
+      if (opts.length >= 3 && opts.some(o => /\d{2,}\s*[—–-]\s*.+/.test(o.textContent.trim()))) {
+        sel = s;
+        break;
+      }
+    }
+    if (!sel) return [];
+
+    const container = sel.closest('section, .sheet, .tab-content, [id*="statement" i]') || sel.parentElement.parentElement.parentElement;
+    const prevVal = sel.value;
+    const results = [];
+
+    for (const opt of Array.from(sel.options)) {
+      const val = opt.value;
+      const label = opt.textContent.trim();
+      if (!val || /নির্বাচন|select|all|সব/i.test(label)) continue;
+
+      sel.value = val;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+
+      const txt = container ? container.textContent : '';
+      const mTotal = txt.match(/সর্বমোট\s*[:：]?\s*৳?\s*([0-9০-৯,]+)/) || txt.match(/Total\s*Income\s*৳?\s*([0-9০-৯,]+)/i);
+      const mMonthly = txt.match(/মাসিক\s*কন্ট্রিবিউশন\s*[:：]?\s*৳?\s*([0-9০-৯,]+)/) || txt.match(/Monthly\s*Subscription\s*Income\s*৳?\s*([0-9০-৯,]+)/i);
+      const mOther = txt.match(/অন্যান্য\s*জমা\s*[:：]?\s*৳?\s*([0-9০-৯,]+)/) || txt.match(/Other\s*Income\s*৳?\s*([0-9০-৯,]+)/i);
+
+      const monthly = mMonthly ? parseTk(mMonthly[1]) : 0;
+      const other = mOther ? parseTk(mOther[1]) : 0;
+      const total = mTotal ? parseTk(mTotal[1]) : (monthly + other);
+
+      if (total > 0) {
+        results.push({ label, total, monthly, other });
+      }
+    }
+
+    sel.value = prevVal;
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+
+    return results.sort((a, b) => b.total - a.total);
+  }
+
+  function showExactModal() {
+    const list = readAllFromStatement();
+    const html = list.length
+      ? list.map((r, i) => {
+          const badge = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}.`;
+          return `
+            <div class="sf-rk-row" style="align-items:center;gap:8px">
+              <div style="min-width:0">
+                <div style="font-weight:700;color:#f8fafc">${badge} ${r.label}</div>
+                <div style="font-size:11px;color:#94a3b8;margin-top:2px">মাসিক: ৳${r.monthly.toLocaleString('en-IN')} • অন্যান্য: ৳${r.other.toLocaleString('en-IN')}</div>
+              </div>
+              <div style="color:#34d399;font-weight:800;font-size:14px;white-space:nowrap">৳ ${r.total.toLocaleString('en-IN')}</div>
+            </div>`;
+        }).join('')
+      : '<div style="text-align:center;padding:16px;color:#94a3b8">তথ্য পাওয়া যায়নি।</div>';
+
+    let m = document.getElementById('sfRankM');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'sfRankM';
+      m.className = 'sf-m-bg';
+      m.onclick = e => { if (e.target === m) m.classList.remove('open'); };
+      document.body.appendChild(m);
+    }
+    m.innerHTML = `<div class="sf-m-box"><div class="sf-m-hd"><span>🏆 সকল অবদানকারীর মোট জমা</span><button onclick="document.getElementById('sfRankM').classList.remove('open')">✕</button></div><div class="sf-m-bd">${html}</div></div>`;
+    m.classList.add('open');
+  }
+
+  // window লেভেলে ক্লিক ধরা যাতে পুরোনো কোনো কোড আর কাজ করতে না পারে
+  window.addEventListener('click', function (e) {
+    const btn = e.target.closest && e.target.closest('#sfSingleRankBtn');
+    if (btn) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      showExactModal();
+    }
+  }, true);
+})();
+          
+  </script>
   
   
 </body></html>
