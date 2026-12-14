@@ -14538,6 +14538,261 @@ body.night-mode .vch-meta-bar {
 })();
 </script>
 
+  <script id="sf-all-in-one">
+(function () {
+  if (window.__sfAllInOne) return;
+  window.__sfAllInOne = true;
+
+  const stEl = document.createElement('style');
+  stEl.textContent = `
+    .sf-m-bg{position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:12px}
+    .sf-m-bg.open{display:flex}
+    .sf-m-box{background:#0f172a;color:#f8fafc;border-radius:14px;width:100%;max-width:420px;max-height:82vh;display:flex;flex-direction:column;overflow:hidden;border:1px solid #334155}
+    .sf-m-hd{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#1e293b;font-weight:700;font-size:14px}
+    .sf-m-hd button{background:#ef4444;color:#fff;border:none;border-radius:6px;width:26px;height:26px;cursor:pointer}
+    .sf-m-bd{padding:12px 14px;overflow-y:auto}
+    .sf-blk-btn{width:100%;padding:11px 14px;margin:8px 0;border:none;border-radius:12px;background:linear-gradient(135deg,#059669,#047857);color:#fff;font-weight:700;font-size:13.5px;cursor:pointer;text-align:left}
+    .sf-blk-in{width:100%;padding:8px;margin:4px 0 10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;box-sizing:border-box}
+  `;
+  document.head.appendChild(stEl);
+
+  const isMaster = () => /Master Admin|Full Access Login/i.test(document.body.innerText);
+  const bn2en = s => String(s || '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+  const num = v => Math.round(parseFloat(bn2en(v).replace(/[^\d.-]/g, '')) || 0);
+
+  // যেকোনো ফরম্যাটের তারিখ (YYYY-MM-DD, DD/MM/YYYY, DD-MM-YYYY, ISO, timestamp) পড়া
+  function parseDateMs(raw) {
+    if (!raw) return 0;
+    if (typeof raw === 'number' && raw > 100000000000) return raw;
+    const s = bn2en(raw).trim();
+    let m = s.match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3]).getTime();
+    m = s.match(/(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/);
+    if (m) return new Date(+m[3], +m[2] - 1, +m[1]).getTime();
+    const d = Date.parse(s);
+    return isNaN(d) ? 0 : d;
+  }
+
+  function getLogo() {
+    const img = document.querySelector('img[src*="logo"], img[src*="icon"], header img');
+    if (img && img.src) return img.src;
+    const link = document.querySelector('link[rel*="icon"]');
+    return link ? link.href : '';
+  }
+
+  // অ্যাপের মূল state খুঁজে বের করা
+  function getAppRoot() {
+    try { if (typeof state !== 'undefined' && state && typeof state === 'object') return state; } catch (e) {}
+    for (const k of ['state', 'appState', 'appData', 'db', 'data', 'fundData', 'sheetData']) {
+      if (window[k] && typeof window[k] === 'object') return window[k];
+    }
+    return {};
+  }
+
+  // state-এর ভেতরের সব অ্যারে ও অবজেক্ট থেকে স্টাফ ও রিসিট সংগ্রহ
+  function extractAllData() {
+    const root = getAppRoot();
+    const staffMap = {};
+    const receipts = [];
+    const seenRec = new Set();
+    const visited = new Set();
+
+    // ১ম ধাপ: আগে সব স্টাফের ID -> Name ম্যাপ তৈরি
+    function findStaff(obj, key = '') {
+      if (!obj || typeof obj !== 'object' || visited.has(obj)) return;
+      visited.add(obj);
+      if (Array.isArray(obj)) {
+        obj.forEach(item => {
+          if (item && typeof item === 'object' && !Array.isArray(item)) {
+            const id = String(item.id || item.staffId || item.empId || item.memberId || '').trim();
+            const nm = String(item.name || item.staffName || item.memberName || '').trim();
+            if (id && nm && (item.designation || item.phone || item.mobile || item.status || /staff|member/i.test(key))) {
+              staffMap[id] = nm;
+            }
+          }
+          findStaff(item, key);
+        });
+      } else {
+        Object.keys(obj).forEach(k => findStaff(obj[k], k));
+      }
+    }
+    findStaff(root);
+
+    // ২য় ধাপ: সব পোস্টিং ও রিসিট সংগ্রহ
+    visited.clear();
+    const addReceipt = (item, pKey, fallbackName, fallbackAmt) => {
+      const amt = num(fallbackAmt ?? item.amount ?? item.tk ?? item.total ?? item.paid ?? item.credit ?? 0);
+      if (amt <= 0) return;
+      const rawDate = item.date || item.paidDate || item.paymentDate || item.postingDate || item.entryDate || item.txDate || item.createdAt || item.updatedAt || item.timestamp || item.time || '';
+      const ms = parseDateMs(rawDate);
+      const who = String(fallbackName || item.staffName || item.name || item.memberName || staffMap[String(item.staffId || item.memberId || '')] || 'Office').trim();
+      const rNo = String(item.receiptNo || item.voucherNo || '').trim();
+      const cat = String(item.category || item.type || item.head || item.purpose || pKey || '-').trim();
+      const recKey = rNo ? `R:${rNo}` : `${ms}|${who.toLowerCase()}|${amt}|${cat.toLowerCase()}`;
+      if (seenRec.has(recKey)) return;
+      seenRec.add(recKey);
+      receipts.push({
+        ms, rawDate, amt, name: who,
+        staffId: item.staffId || item.memberId || '',
+        rNo: rNo || ('#SF-' + (1000 + receipts.length)),
+        cat,
+        desc: item.description || item.desc || item.note || item.remarks || '',
+        postedBy: item.postedBy || item.by || 'Master Admin',
+        isExp: /exp|ব্যয়|খরচ|withdraw/i.test(cat + ' ' + pKey)
+      });
+    };
+
+    function walk(obj, pKey = '') {
+      if (!obj || typeof obj !== 'object' || visited.has(obj)) return;
+      visited.add(obj);
+
+      if (Array.isArray(obj)) {
+        obj.forEach((item) => {
+          if (!item || typeof item !== 'object' || Array.isArray(item)) return;
+          const who = item.staffName || item.name || item.memberName || item.staffId || item.memberId || '';
+
+          if (item.months && typeof item.months === 'object') {
+            Object.entries(item.months).forEach(([mKey, mVal]) => {
+              const mAmt = typeof mVal === 'object' ? (mVal.amount ?? mVal.tk ?? mVal.paid ?? 0) : mVal;
+              if (typeof mVal === 'object') addReceipt(mVal, 'Monthly Subscription', staffMap[String(who)] || who, mAmt);
+            });
+          } else {
+            const amt = num(item.amount ?? item.tk ?? item.total ?? item.paid ?? item.credit ?? 0);
+            const hasDateOrTx = item.date || item.paidDate || item.paymentDate || item.postingDate || item.createdAt || item.receiptNo || item.month || item.category || item.type;
+            if (amt > 0 && hasDateOrTx) {
+              addReceipt(item, pKey);
+            }
+          }
+        });
+      } else {
+        Object.keys(obj).forEach(k => {
+          const val = obj[k];
+          if (staffMap[k] && val && typeof val === 'object' && !Array.isArray(val)) {
+            Object.entries(val).forEach(([mKey, mVal]) => {
+              const mAmt = typeof mVal === 'object' ? (mVal.amount ?? mVal.tk ?? mVal.paid ?? 0) : mVal;
+              if (typeof mVal === 'object') addReceipt(mVal, pKey, staffMap[k], mAmt);
+            });
+          } else {
+            walk(val, k);
+          }
+        });
+      }
+    }
+    walk(root);
+
+    return { receipts };
+  }
+
+  function showModal(id, title, html) {
+    let m = document.getElementById(id);
+    if (!m) {
+      m = document.createElement('div');
+      m.id = id; m.className = 'sf-m-bg';
+      m.onclick = e => { if (e.target === m) m.classList.remove('open'); };
+      document.body.appendChild(m);
+    }
+    m.innerHTML = `<div class="sf-m-box"><div class="sf-m-hd"><span>${title}</span><button onclick="document.getElementById('${id}').classList.remove('open')">✕</button></div><div class="sf-m-bd">${html}</div></div>`;
+    m.classList.add('open');
+  }
+
+  // তারিখ অনুযায়ী বাল্ক রিসিট ডাউনলোড
+  function openBulk() {
+    const today = new Date().toISOString().slice(0, 10);
+    const first = today.slice(0, 8) + '01';
+    showModal('sfBulkM', '📥 তারিখ অনুযায়ী রিসিট ডাউনলোড', `
+      <label style="font-size:12px">শুরুর তারিখ</label>
+      <input type="date" id="sfF" class="sf-blk-in" value="${first}">
+      <label style="font-size:12px">শেষ তারিখ</label>
+      <input type="date" id="sfT" class="sf-blk-in" value="${today}">
+      <button id="sfGoBlk" class="sf-blk-btn" style="text-align:center">সব রিসিট ডাউনলোড করুন</button>
+      <div id="sfBlkSt" style="text-align:center;font-size:12px;margin-top:8px;color:#38bdf8"></div>
+    `);
+
+    document.getElementById('sfGoBlk').onclick = async () => {
+      const f = new Date(document.getElementById('sfF').value).setHours(0, 0, 0, 0);
+      const t = new Date(document.getElementById('sfT').value).setHours(23, 59, 59, 999);
+      const stMsg = document.getElementById('sfBlkSt');
+      const { receipts } = extractAllData();
+
+      const filtered = receipts.filter(r => r.ms > 0 && r.ms >= f && r.ms <= t).sort((a, b) => a.ms - b.ms);
+      if (!filtered.length) return stMsg.textContent = 'এই তারিখের মধ্যে কোনো রিসিট পাওয়া যায়নি।';
+      if (typeof html2canvas !== 'function') return stMsg.textContent = 'html2canvas লোড হয়নি।';
+
+      const logo = getLogo();
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed;left:-9999px;top:0;width:420px;z-index:-1';
+      document.body.appendChild(host);
+
+      for (let i = 0; i < filtered.length; i++) {
+        const r = filtered[i];
+        stMsg.textContent = `ডাউনলোড হচ্ছে: ${i + 1}/${filtered.length}`;
+        host.innerHTML = `
+          <div style="width:420px;background:#ffffff;color:#0f172a;border:3px solid #059669;border-radius:14px;padding:22px;box-sizing:border-box;font-family:Arial,sans-serif">
+            <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #e2e8f0;padding-bottom:12px;margin-bottom:14px">
+              <div style="display:flex;align-items:center;gap:10px">
+                ${logo ? `<img src="${logo}" crossorigin="anonymous" style="width:46px;height:46px;border-radius:10px;object-fit:cover">` : ''}
+                <div>
+                  <div style="font-size:17px;font-weight:800;color:#0f172a">DMCB স্টাফ ফান্ড</div>
+                  <div style="font-size:11px;color:#64748b">অফিসিয়াল ডিজিটাল মানি রিসিট</div>
+                </div>
+              </div>
+              <div style="text-align:right">
+                <div style="font-size:10px;color:#64748b">রিসিট নং</div>
+                <div style="font-size:13px;font-weight:800;color:#059669">${r.rNo}</div>
+              </div>
+            </div>
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:12px">
+              <div style="font-size:15px;font-weight:700;color:#0f172a">${r.name}</div>
+              ${r.staffId ? `<div style="font-size:11px;color:#64748b">Staff ID: ${r.staffId}</div>` : ''}
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px;margin-bottom:12px">
+              <div><span style="color:#64748b">তারিখ:</span><div style="font-weight:600">${new Date(r.ms).toLocaleDateString('en-GB')}</div></div>
+              <div><span style="color:#64748b">খাত / ধরন:</span><div style="font-weight:600">${r.cat}</div></div>
+            </div>
+            ${r.desc ? `<div style="font-size:12px;margin-bottom:12px"><span style="color:#64748b">বিবরণ:</span> <span style="font-weight:600">${r.desc}</span></div>` : ''}
+            <div style="display:flex;justify-content:space-between;align-items:center;background:#ecfdf5;border:1px solid #a7f3d0;padding:12px 14px;border-radius:10px;margin-bottom:12px">
+              <span style="font-size:13px;font-weight:700;color:#065f46">${r.isExp ? 'মোট খরচ' : 'মোট জমা / গৃহীত টাকা'}</span>
+              <span style="font-size:19px;font-weight:800;color:#047857">৳ ${r.amt.toLocaleString('en-IN')}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:10px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:8px">
+              <span>পোস্টিং: ${r.postedBy}</span>
+              <span>সিস্টেম জেনারেটেড রিসিট</span>
+            </div>
+          </div>`;
+        const cv = await html2canvas(host.firstElementChild, { scale: 2, useCORS: true, backgroundColor: '#ffffff', width: 420, windowWidth: 420 });
+        const a = document.createElement('a');
+        a.download = `Receipt_${r.rNo.replace('#', '')}_${r.name.replace(/[^a-zA-Z0-9]/g, '_').slice(0, 15)}.jpg`;
+        a.href = cv.toDataURL('image/jpeg', 0.94);
+        a.click();
+        await new Promise(res => setTimeout(res, 450));
+      }
+      host.remove();
+      stMsg.textContent = `✅ মোট ${filtered.length}টি রিসিট ডাউনলোড সম্পন্ন!`;
+    };
+  }
+
+  // মেনুতে শুধু বাল্ক রিসিট বাটন বসানো
+  function inject() {
+    if (isMaster() && !document.getElementById('sfMenuBlk')) {
+      for (const el of document.querySelectorAll('button, div, a')) {
+        if (el.textContent.trim().includes('M. C. S. P') && el.offsetHeight > 25 && el.offsetHeight < 80) {
+          const b = document.createElement('button');
+          b.id = 'sfMenuBlk'; b.type = 'button'; b.className = 'sf-blk-btn';
+          b.textContent = '📥 তারিখ অনুযায়ী রিসিট ডাউনলোড';
+          b.onclick = e => { e.stopPropagation(); openBulk(); };
+          el.insertAdjacentElement('afterend', b);
+          break;
+        }
+      }
+    }
+  }
+
+  new MutationObserver(inject).observe(document.body, { childList: true, subtree: true });
+  setTimeout(inject, 600);
+})();
+  </script>
+  
+
 
   
 </body></html>
