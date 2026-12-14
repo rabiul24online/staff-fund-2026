@@ -14540,32 +14540,58 @@ body.night-mode .vch-meta-bar {
 
 <script id="sf-mini-addon">
 (function () {
-  if (window.__sfMiniAddon) return;
-  window.__sfMiniAddon = true;
+  if (window.__sfMiniAddonV2) return;
+  window.__sfMiniAddonV2 = true;
 
   const stEl = document.createElement('style');
   stEl.textContent = `
-    .sf-rk-btn{margin-left:auto;padding:6px 10px;border-radius:8px;border:none;background:#f59e0b;color:#fff;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
-    .sf-m-bg{position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:12px}
+    #sfSingleRankBtn{display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding:3px 8px;border-radius:6px;border:1px solid #f59e0b;background:#fef3c7;color:#92400e;font-size:11px;font-weight:700;cursor:pointer;vertical-align:middle}
+    .sf-m-bg{position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:12px}
     .sf-m-bg.open{display:flex}
     .sf-m-box{background:#0f172a;color:#f8fafc;border-radius:14px;width:100%;max-width:420px;max-height:82vh;display:flex;flex-direction:column;overflow:hidden;border:1px solid #334155}
     .sf-m-hd{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#1e293b;font-weight:700;font-size:14px}
     .sf-m-hd button{background:#ef4444;color:#fff;border:none;border-radius:6px;width:26px;height:26px;cursor:pointer}
     .sf-m-bd{padding:12px 14px;overflow-y:auto}
-    .sf-rk-row{display:flex;justify-content:space-between;padding:8px 10px;margin-bottom:6px;border-radius:8px;background:#1e293b;font-size:13px}
-    .sf-blk-btn{width:100%;padding:10px;margin-top:8px;border:none;border-radius:10px;background:#059669;color:#fff;font-weight:700;font-size:13px;cursor:pointer}
+    .sf-rk-row{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;margin-bottom:6px;border-radius:8px;background:#1e293b;font-size:13px}
+    .sf-blk-btn{width:100%;padding:11px 14px;margin:8px 0;border:none;border-radius:12px;background:linear-gradient(135deg,#059669,#047857);color:#fff;font-weight:700;font-size:13.5px;cursor:pointer;text-align:left}
     .sf-blk-in{width:100%;padding:8px;margin:4px 0 10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;box-sizing:border-box}
   `;
   document.head.appendChild(stEl);
 
   const isMaster = () => /Master Admin|Full Access Login/i.test(document.body.innerText);
   const num = v => Math.round(parseFloat(String(v || 0).replace(/[^\d.-]/g, '')) || 0);
-  const getState = () => (typeof state !== 'undefined' && state) || window.state || {};
+
+  // অ্যাপের মেমোরি ও localStorage থেকে ডেটা সংগ্রহ
+  function getAllDataSources() {
+    const sources = [];
+    if (typeof state !== 'undefined' && state) sources.push(state);
+    if (window.state) sources.push(window.state);
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const val = localStorage.getItem(localStorage.key(i));
+        if (val && (val.startsWith('{') || val.startsWith('['))) {
+          try { sources.push(JSON.parse(val)); } catch (e) {}
+        }
+      }
+    } catch (e) {}
+    return sources;
+  }
 
   function getTxList() {
-    const s = getState(), list = [];
-    ['centralLog','postingLog','transactions','incomes','contributions','monthlySubscriptions','otherIncomes','expenses'].forEach(k => {
-      if (Array.isArray(s[k])) list.push(...s[k]);
+    const list = [], seen = new Set();
+    const pushArr = arr => {
+      if (!Array.isArray(arr)) return;
+      arr.forEach(x => {
+        if (!x || typeof x !== 'object') return;
+        const key = x.id || x.receiptNo || JSON.stringify([x.date, x.staffId || x.staffName || x.name, x.amount || x.tk || x.total]);
+        if (!seen.has(key)) { seen.add(key); list.push(x); }
+      });
+    };
+    getAllDataSources().forEach(src => {
+      if (Array.isArray(src)) pushArr(src);
+      else if (src && typeof src === 'object') {
+        ['centralLog','postingLog','transactions','incomes','contributions','monthlySubscriptions','otherIncomes','expenses','entries','records','ledger'].forEach(k => pushArr(src[k]));
+      }
     });
     return list;
   }
@@ -14582,20 +14608,29 @@ body.night-mode .vch-meta-bar {
     m.classList.add('open');
   }
 
-  // ১. সবার অবস্থান (র‍্যাঙ্কিং)
+  // ১. সবার অবদান (সিরিয়াল অনুযায়ী)
   function openRank() {
-    const map = {};
+    const map = {}, staffNames = {};
+    getAllDataSources().forEach(src => {
+      const staffs = src && (src.staff || src.staffList || src.members);
+      if (Array.isArray(staffs)) {
+        staffs.forEach(s => { if (s && (s.id || s.staffId)) staffNames[String(s.id || s.staffId)] = s.name || s.staffName; });
+      }
+    });
+
     getTxList().forEach(t => {
-      if (!t || /exp/i.test(t.type || t.category || '')) return;
-      const name = String(t.staffName || t.name || '').trim();
-      const amt = num(t.amount ?? t.tk ?? t.total);
+      const typeStr = String(t.type || t.category || t.head || '').toLowerCase();
+      if (/exp|ব্যয়|খরচ/.test(typeStr)) return;
+      const name = String(t.staffName || t.name || staffNames[String(t.staffId || t.memberId || '')] || '').trim();
+      const amt = num(t.amount ?? t.tk ?? t.total ?? t.paid);
       if (name && !/^office$/i.test(name) && amt > 0) map[name] = (map[name] || 0) + amt;
     });
+
     const rows = Object.entries(map).sort((a, b) => b[1] - a[1]);
     const html = rows.length
-      ? rows.map(([n, t], i) => `<div class="sf-rk-row"><span>${i + 1}. <b>${n}</b></span><span style="color:#34d399;font-weight:700">৳ ${t.toLocaleString('en-IN')}</span></div>`).join('')
+      ? rows.map(([n, t], i) => `<div class="sf-rk-row"><span><b>${i + 1}.</b> ${n}</span><span style="color:#34d399;font-weight:700">৳ ${t.toLocaleString('en-IN')}</span></div>`).join('')
       : '<div style="text-align:center;padding:16px;color:#94a3b8">কোনো অবদানকারীর তথ্য পাওয়া যায়নি।</div>';
-    showModal('sfRankM', '🏆 সকল অবদানকারীর অবস্থান', html);
+    showModal('sfRankM', '🏆 সকল অবদানকারীর তালিকা', html);
   }
 
   // ২. তারিখ অনুযায়ী বাল্ক রিসিট ডাউনলোড
@@ -14607,7 +14642,7 @@ body.night-mode .vch-meta-bar {
       <input type="date" id="sfF" class="sf-blk-in" value="${first}">
       <label style="font-size:12px">শেষ তারিখ</label>
       <input type="date" id="sfT" class="sf-blk-in" value="${today}">
-      <button id="sfGoBlk" class="sf-blk-btn">সব রিসিট ডাউনলোড করুন</button>
+      <button id="sfGoBlk" class="sf-blk-btn" style="text-align:center">সব রিসিট ডাউনলোড করুন</button>
       <div id="sfBlkSt" style="text-align:center;font-size:12px;margin-top:8px;color:#38bdf8"></div>
     `);
     document.getElementById('sfGoBlk').onclick = async () => {
@@ -14631,7 +14666,7 @@ body.night-mode .vch-meta-bar {
           <div style="font-size:12px;color:#555;margin-bottom:8px">তারিখ: ${r.date || ''}</div>
           <div style="font-size:14px;font-weight:700">${r.staffName || r.name || 'Staff'}</div>
           <div style="font-size:12px;margin:6px 0">খাত: ${r.category || r.type || '-'}</div>
-          <div style="font-size:16px;font-weight:800;color:#059669;margin-top:8px">মোট: ৳ ${num(r.amount ?? r.tk).toLocaleString('en-IN')}</div>
+          <div style="font-size:16px;font-weight:800;color:#059669;margin-top:8px">মোট: ৳ ${num(r.amount ?? r.tk ?? r.total).toLocaleString('en-IN')}</div>
         </div>`;
         const cv = await html2canvas(host.firstElementChild, { scale: 2, backgroundColor: '#fff' });
         const a = document.createElement('a');
@@ -14645,34 +14680,31 @@ body.night-mode .vch-meta-bar {
     };
   }
 
-  // ৩. সঠিক জায়গায় বাটন বসানো (মোবাইল ভিউ নষ্ট না করে)
+  // ৩. একটাই বাটন ও সঠিক মেনু পজিশন
   function inject() {
-    // সর্বোচ্চ অবদানকারী কার্ডের ভেতরে বাটন
-    document.querySelectorAll('div').forEach(el => {
-      if (el.children.length <= 4 && el.textContent.includes('সর্বোচ্চ অবদানকারী স্টাফ') && el.textContent.length < 110 && el.offsetHeight < 130) {
-        if (!el.querySelector('.sf-rk-btn')) {
-          el.style.display = 'flex';
-          el.style.flexWrap = 'wrap';
-          el.style.alignItems = 'center';
-          el.style.justifyContent = 'space-between';
-          el.style.gap = '8px';
+    // একটাই ছোট বাটন বসানো
+    if (!document.getElementById('sfSingleRankBtn')) {
+      for (const el of document.querySelectorAll('div, span, p, h3, h4')) {
+        if (el.children.length === 0 && el.textContent.trim() === 'সর্বোচ্চ অবদানকারী স্টাফ') {
           const b = document.createElement('button');
-          b.type = 'button'; b.className = 'sf-rk-btn'; b.textContent = '🏆 সবার অবস্থান';
+          b.id = 'sfSingleRankBtn'; b.type = 'button';
+          b.textContent = '👁️ সবার অবদান দেখুন';
           b.onclick = e => { e.stopPropagation(); openRank(); };
           el.appendChild(b);
+          break;
         }
       }
-    });
+    }
 
-    // থ্রি-লাইন মেনুতে বাল্ক রিসিট বাটন (শুধু Master Admin)
+    // মেনুতে M. C. S. P-এর ঠিক নিচে বাল্ক রিসিট বাটন (শুধু Master Admin)
     if (isMaster() && !document.getElementById('sfMenuBlk')) {
-      for (const el of document.querySelectorAll('div, aside, nav')) {
-        if (el.textContent.includes('Dashboard & Summary') && el.textContent.includes('Staff Statement') && el.offsetWidth > 180 && el.offsetWidth < 420) {
+      for (const el of document.querySelectorAll('button, div, a')) {
+        if (el.textContent.trim().includes('M. C. S. P') && el.offsetHeight > 25 && el.offsetHeight < 80) {
           const b = document.createElement('button');
           b.id = 'sfMenuBlk'; b.type = 'button'; b.className = 'sf-blk-btn';
           b.textContent = '📥 তারিখ অনুযায়ী রিসিট ডাউনলোড';
           b.onclick = e => { e.stopPropagation(); openBulk(); };
-          el.appendChild(b);
+          el.insertAdjacentElement('afterend', b);
           break;
         }
       }
@@ -14683,6 +14715,7 @@ body.night-mode .vch-meta-bar {
   setTimeout(inject, 600);
 })();
 </script>
+  
   
   
 </body></html>
