@@ -14537,622 +14537,152 @@ body.night-mode .vch-meta-bar {
   runAddon();
 })();
 </script>
- <script id="sf-addon-leaderboard-bulk-receipt">
+
+<script id="sf-mini-addon">
 (function () {
-  if (window.__sfLeaderboardBulkLoaded) return;
-  window.__sfLeaderboardBulkLoaded = true;
+  if (window.__sfMiniAddon) return;
+  window.__sfMiniAddon = true;
 
-  /* =========================================================
-     ১. স্টাইল
-     ========================================================= */
-  const style = document.createElement('style');
-  style.textContent = `
-    .sf-top-rank-btn {
-      margin-left: auto;
-      padding: 8px 12px;
-      border-radius: 10px;
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      background: linear-gradient(135deg, #f59e0b, #d97706);
-      color: #ffffff;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-      box-shadow: 0 4px 12px rgba(217, 119, 6, 0.28);
-      transition: transform 0.15s ease, filter 0.15s ease;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      flex-shrink: 0;
-    }
-    .sf-top-rank-btn:hover {
-      filter: brightness(1.08);
-      transform: translateY(-1px);
-    }
-    .sf-custom-modal-bg {
-      position: fixed;
-      inset: 0;
-      z-index: 999998;
-      background: rgba(2, 6, 23, 0.82);
-      backdrop-filter: blur(4px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 14px;
-    }
-    .sf-custom-modal-bg.open {
-      display: flex;
-    }
-    .sf-custom-modal-card {
-      background: #0f172a;
-      color: #f8fafc;
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      border-radius: 16px;
-      width: 100%;
-      max-width: 480px;
-      max-height: 86vh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      box-shadow: 0 24px 60px rgba(0,0,0,0.6);
-    }
-    .sf-custom-modal-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 14px 16px;
-      background: rgba(30, 41, 59, 0.85);
-      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
-      font-weight: 700;
-      font-size: 15px;
-    }
-    .sf-custom-modal-close {
-      background: rgba(239, 68, 68, 0.16);
-      color: #f87171;
-      border: 1px solid rgba(239, 68, 68, 0.35);
-      border-radius: 8px;
-      width: 30px;
-      height: 30px;
-      cursor: pointer;
-      font-size: 15px;
-      line-height: 1;
-    }
-    .sf-custom-modal-body {
-      padding: 14px 16px;
-      overflow-y: auto;
-      flex: 1;
-    }
-    .sf-rank-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 12px;
-      margin-bottom: 8px;
-      border-radius: 12px;
-      background: rgba(30, 41, 59, 0.65);
-      border: 1px solid rgba(148, 163, 184, 0.15);
-    }
-    .sf-rank-row.top-1 { border-color: rgba(250, 204, 21, 0.55); background: rgba(250, 204, 21, 0.1); }
-    .sf-rank-row.top-2 { border-color: rgba(203, 213, 225, 0.45); background: rgba(203, 213, 225, 0.08); }
-    .sf-rank-row.top-3 { border-color: rgba(251, 146, 60, 0.45); background: rgba(251, 146, 60, 0.08); }
-    .sf-rank-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .sf-rank-badge {
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      background: rgba(15, 23, 42, 0.8);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 13px;
-      color: #e2e8f0;
-      flex-shrink: 0;
-    }
-    .sf-rank-name { font-weight: 700; font-size: 14px; color: #f8fafc; }
-    .sf-rank-sub { font-size: 11px; color: #94a3b8; }
-    .sf-rank-amt { font-weight: 800; font-size: 14px; color: #34d399; white-space: nowrap; }
-    .sf-bulk-input-group { margin-bottom: 12px; }
-    .sf-bulk-input-group label { display: block; font-size: 13px; color: #cbd5e1; margin-bottom: 5px; font-weight: 600; }
-    .sf-bulk-input-group input[type="date"] {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid rgba(148, 163, 184, 0.3);
-      background: #1e293b;
-      color: #f8fafc;
-      font-size: 14px;
-      box-sizing: border-box;
-    }
-    .sf-bulk-btn {
-      width: 100%;
-      padding: 12px;
-      border-radius: 10px;
-      border: none;
-      background: linear-gradient(135deg, #10b981, #059669);
-      color: #fff;
-      font-weight: 700;
-      font-size: 14px;
-      cursor: pointer;
-    }
-    .sf-bulk-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .sf-bulk-status {
-      margin-top: 10px;
-      font-size: 13px;
-      color: #38bdf8;
-      text-align: center;
-      min-height: 20px;
-    }
-    .sf-menu-bulk-item {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      width: 100%;
-      padding: 11px 14px;
-      margin-top: 6px;
-      border-radius: 10px;
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      background: rgba(16, 185, 129, 0.14);
-      color: #10b981;
-      font-weight: 700;
-      font-size: 13.5px;
-      cursor: pointer;
-      text-align: left;
-    }
-    .sf-menu-bulk-item:hover { background: rgba(16, 185, 129, 0.24); }
+  const stEl = document.createElement('style');
+  stEl.textContent = `
+    .sf-rk-btn{margin-left:auto;padding:6px 10px;border-radius:8px;border:none;background:#f59e0b;color:#fff;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
+    .sf-m-bg{position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:12px}
+    .sf-m-bg.open{display:flex}
+    .sf-m-box{background:#0f172a;color:#f8fafc;border-radius:14px;width:100%;max-width:420px;max-height:82vh;display:flex;flex-direction:column;overflow:hidden;border:1px solid #334155}
+    .sf-m-hd{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#1e293b;font-weight:700;font-size:14px}
+    .sf-m-hd button{background:#ef4444;color:#fff;border:none;border-radius:6px;width:26px;height:26px;cursor:pointer}
+    .sf-m-bd{padding:12px 14px;overflow-y:auto}
+    .sf-rk-row{display:flex;justify-content:space-between;padding:8px 10px;margin-bottom:6px;border-radius:8px;background:#1e293b;font-size:13px}
+    .sf-blk-btn{width:100%;padding:10px;margin-top:8px;border:none;border-radius:10px;background:#059669;color:#fff;font-weight:700;font-size:13px;cursor:pointer}
+    .sf-blk-in{width:100%;padding:8px;margin:4px 0 10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;box-sizing:border-box}
   `;
-  document.head.appendChild(style);
+  document.head.appendChild(stEl);
 
-  /* =========================================================
-     ২. সহায়ক ফাংশন (মাস্টার অ্যাডমিন চেক ও ডেটা সংগ্রহ)
-     ========================================================= */
-  function isMasterAdminActive() {
-    const bodyTxt = document.body.innerText || '';
-    if (bodyTxt.includes('Master Admin') || bodyTxt.includes('Full Access Login')) return true;
-    const st = (typeof state !== 'undefined' && state) || window.state || {};
-    if (st.isMasterAdmin || st.role === 'master' || st.userRole === 'master') return true;
-    if (window.currentUser && /master/i.test(String(window.currentUser.role || window.currentUser.name || ''))) return true;
-    return false;
+  const isMaster = () => /Master Admin|Full Access Login/i.test(document.body.innerText);
+  const num = v => Math.round(parseFloat(String(v || 0).replace(/[^\d.-]/g, '')) || 0);
+  const getState = () => (typeof state !== 'undefined' && state) || window.state || {};
+
+  function getTxList() {
+    const s = getState(), list = [];
+    ['centralLog','postingLog','transactions','incomes','contributions','monthlySubscriptions','otherIncomes','expenses'].forEach(k => {
+      if (Array.isArray(s[k])) list.push(...s[k]);
+    });
+    return list;
   }
 
-  function bnToEn(str) {
-    if (!str) return '';
-    const map = { '০':'0','১':'1','২':'2','৩':'3','৪':'4','৫':'5','৬':'6','৭':'7','৮':'8','৯':'9' };
-    return String(str).replace(/[০-৯]/g, d => map[d]);
+  function showModal(id, title, html) {
+    let m = document.getElementById(id);
+    if (!m) {
+      m = document.createElement('div');
+      m.id = id; m.className = 'sf-m-bg';
+      m.onclick = e => { if (e.target === m) m.classList.remove('open'); };
+      document.body.appendChild(m);
+    }
+    m.innerHTML = `<div class="sf-m-box"><div class="sf-m-hd"><span>${title}</span><button onclick="document.getElementById('${id}').classList.remove('open')">✕</button></div><div class="sf-m-bd">${html}</div></div>`;
+    m.classList.add('open');
   }
 
-  function toRoundedTk(val) {
-    const n = parseFloat(bnToEn(String(val ?? '0')).replace(/[^\d.-]/g, ''));
-    return isNaN(n) ? 0 : Math.round(n);
+  // ১. সবার অবস্থান (র‍্যাঙ্কিং)
+  function openRank() {
+    const map = {};
+    getTxList().forEach(t => {
+      if (!t || /exp/i.test(t.type || t.category || '')) return;
+      const name = String(t.staffName || t.name || '').trim();
+      const amt = num(t.amount ?? t.tk ?? t.total);
+      if (name && !/^office$/i.test(name) && amt > 0) map[name] = (map[name] || 0) + amt;
+    });
+    const rows = Object.entries(map).sort((a, b) => b[1] - a[1]);
+    const html = rows.length
+      ? rows.map(([n, t], i) => `<div class="sf-rk-row"><span>${i + 1}. <b>${n}</b></span><span style="color:#34d399;font-weight:700">৳ ${t.toLocaleString('en-IN')}</span></div>`).join('')
+      : '<div style="text-align:center;padding:16px;color:#94a3b8">কোনো অবদানকারীর তথ্য পাওয়া যায়নি।</div>';
+    showModal('sfRankM', '🏆 সকল অবদানকারীর অবস্থান', html);
   }
 
-  function formatTk(num) {
-    return '৳ ' + Math.round(num).toLocaleString('en-IN');
-  }
-
-  function normalizeISODate(raw) {
-    const s = bnToEn(String(raw || '')).trim();
-    let m = s.match(/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
-    if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
-    m = s.match(/(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
-    if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
-    return '';
-  }
-
-  function getAppLogoUrl() {
-    const icon = document.querySelector('link[rel="icon"]');
-    if (icon && icon.href) return icon.href;
-    const img = document.querySelector('img[src*="icon"], img[src*="logo"]');
-    return img ? img.src : '';
-  }
-
-  /* =========================================================
-     ৩. সকল অবদানকারীর র‍্যাঙ্কিং ডেটা ও মোডাল
-     ========================================================= */
-  function collectContributorRankings() {
-    const st = (typeof state !== 'undefined' && state) || window.state || {};
-    const totals = new Map();
-
-    const addAmt = (name, id, amt) => {
-      const cleanName = String(name || '').trim();
-      if (!cleanName || /^office$/i.test(cleanName)) return;
-      const key = (id ? String(id).trim() + '|' : '') + cleanName.toLowerCase();
-      const prev = totals.get(key) || { name: cleanName, id: id ? String(id).trim() : '', total: 0 };
-      prev.total += toRoundedTk(amt);
-      if (!prev.id && id) prev.id = String(id).trim();
-      totals.set(key, prev);
+  // ২. তারিখ অনুযায়ী বাল্ক রিসিট ডাউনলোড
+  function openBulk() {
+    const today = new Date().toISOString().slice(0, 10);
+    const first = today.slice(0, 8) + '01';
+    showModal('sfBulkM', '📥 তারিখ অনুযায়ী রিসিট ডাউনলোড', `
+      <label style="font-size:12px">শুরুর তারিখ</label>
+      <input type="date" id="sfF" class="sf-blk-in" value="${first}">
+      <label style="font-size:12px">শেষ তারিখ</label>
+      <input type="date" id="sfT" class="sf-blk-in" value="${today}">
+      <button id="sfGoBlk" class="sf-blk-btn">সব রিসিট ডাউনলোড করুন</button>
+      <div id="sfBlkSt" style="text-align:center;font-size:12px;margin-top:8px;color:#38bdf8"></div>
+    `);
+    document.getElementById('sfGoBlk').onclick = async () => {
+      const f = new Date(document.getElementById('sfF').value).setHours(0,0,0,0);
+      const t = new Date(document.getElementById('sfT').value).setHours(23,59,59,999);
+      const st = document.getElementById('sfBlkSt');
+      const items = getTxList().filter(x => {
+        const d = Date.parse(x.date || x.createdAt || '');
+        return !isNaN(d) && d >= f && d <= t;
+      });
+      if (!items.length) return st.textContent = 'এই তারিখে কোনো রিসিট পাওয়া যায়নি।';
+      if (typeof html2canvas !== 'function') return st.textContent = 'html2canvas লোড হয়নি।';
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed;left:-9999px;top:0';
+      document.body.appendChild(host);
+      for (let i = 0; i < items.length; i++) {
+        const r = items[i];
+        st.textContent = `ডাউনলোড হচ্ছে: ${i + 1}/${items.length}`;
+        host.innerHTML = `<div style="width:340px;padding:18px;background:#fff;color:#111;border:3px solid #059669;border-radius:12px;font-family:sans-serif">
+          <div style="font-weight:800;font-size:16px">DMCB স্টাফ ফান্ড</div>
+          <div style="font-size:12px;color:#555;margin-bottom:8px">তারিখ: ${r.date || ''}</div>
+          <div style="font-size:14px;font-weight:700">${r.staffName || r.name || 'Staff'}</div>
+          <div style="font-size:12px;margin:6px 0">খাত: ${r.category || r.type || '-'}</div>
+          <div style="font-size:16px;font-weight:800;color:#059669;margin-top:8px">মোট: ৳ ${num(r.amount ?? r.tk).toLocaleString('en-IN')}</div>
+        </div>`;
+        const cv = await html2canvas(host.firstElementChild, { scale: 2, backgroundColor: '#fff' });
+        const a = document.createElement('a');
+        a.download = `Receipt_${i + 1}_${String(r.staffName || r.name || 'Staff').slice(0, 15)}.jpg`;
+        a.href = cv.toDataURL('image/jpeg', 0.92);
+        a.click();
+        await new Promise(res => setTimeout(res, 450));
+      }
+      host.remove();
+      st.textContent = `✅ মোট ${items.length}টি রিসিট ডাউনলোড সম্পন্ন!`;
     };
-
-    // ১) state.staff / contributions / incomes / postingLog থেকে হিসাব
-    const staffList = Array.isArray(st.staff) ? st.staff : (Array.isArray(st.members) ? st.members : []);
-    const staffById = {};
-    staffList.forEach(s => {
-      if (s && (s.id || s.staffId)) staffById[String(s.id || s.staffId)] = s;
-    });
-
-    const txPools = [];
-    if (Array.isArray(st.contributions)) txPools.push(...st.contributions);
-    if (Array.isArray(st.incomes)) txPools.push(...st.incomes);
-    if (Array.isArray(st.transactions)) txPools.push(...st.transactions);
-    if (Array.isArray(st.centralLog)) txPools.push(...st.centralLog);
-    if (Array.isArray(st.postingLog)) txPools.push(...st.postingLog);
-
-    const seen = new Set();
-    txPools.forEach(item => {
-      if (!item) return;
-      const typeStr = String(item.type || item.txType || item.category || '').toLowerCase();
-      if (typeStr.includes('expenditure') || typeStr.includes('expense') || typeStr.includes('খরচ')) return;
-
-      const uid = item.id || item.receiptNo || `${item.date}|${item.staffId || item.name}|${item.amount}`;
-      if (seen.has(uid)) return;
-      seen.add(uid);
-
-      const sId = item.staffId || item.memberId || '';
-      const sObj = staffById[String(sId)];
-      const sName = item.staffName || item.name || (sObj ? sObj.name : '');
-      const amt = item.amount ?? item.tk ?? item.total ?? 0;
-      if (toRoundedTk(amt) > 0) addAmt(sName, sId, amt);
-    });
-
-    // ২) যদি উপরের লিস্ট খালি হয় তবে staff অবজেক্টের মোট অবদান প্রোপার্টি চেক করা
-    if (totals.size === 0 && staffList.length > 0) {
-      staffList.forEach(s => {
-        const amt = s.totalContribution ?? s.totalPaid ?? s.total ?? 0;
-        if (toRoundedTk(amt) > 0) addAmt(s.name, s.id || s.staffId, amt);
-      });
-    }
-
-    return Array.from(totals.values())
-      .filter(x => x.total > 0)
-      .sort((a, b) => b.total - a.total);
   }
 
-  function openLeaderboardModal() {
-    let modal = document.getElementById('sfLeaderboardModal');
-    if (!modal) {
-      modal = document.createElement('div');
-      modal.id = 'sfLeaderboardModal';
-      modal.className = 'sf-custom-modal-bg';
-      modal.innerHTML = `
-        <div class="sf-custom-modal-card">
-          <div class="sf-custom-modal-head">
-            <span>🏆 সকল অবদানকারীর অবস্থান (র‍্যাঙ্কিং)</span>
-            <button type="button" class="sf-custom-modal-close" id="sfLbClose">✕</button>
-          </div>
-          <div class="sf-custom-modal-body" id="sfLbBody"></div>
-        </div>
-      `;
-      document.body.appendChild(modal);
-      modal.querySelector('#sfLbClose').onclick = () => modal.classList.remove('open');
-      modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('open'); });
-    }
-
-    const list = collectContributorRankings();
-    const body = modal.querySelector('#sfLbBody');
-
-    if (list.length === 0) {
-      body.innerHTML = `<div style="text-align:center;padding:24px;color:#94a3b8;">এখনো কোনো অবদানকারীর তথ্য পাওয়া যায়নি।</div>`;
-    } else {
-      body.innerHTML = list.map((item, idx) => {
-        const rank = idx + 1;
-        const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
-        const topClass = rank <= 3 ? `top-${rank}` : '';
-        return `
-          <div class="sf-rank-row ${topClass}">
-            <div class="sf-rank-left">
-              <div class="sf-rank-badge">${medal}</div>
-              <div>
-                <div class="sf-rank-name">${item.name}</div>
-                ${item.id ? `<div class="sf-rank-sub">ID: ${item.id}</div>` : ''}
-              </div>
-            </div>
-            <div class="sf-rank-amt">${formatTk(item.total)}</div>
-          </div>
-        `;
-      }).join('');
-    }
-    modal.classList.add('open');
-  }
-
-  function injectTopContributorButton() {
-    const allEls = document.querySelectorAll('div, section');
-    for (const el of allEls) {
-      const txt = el.textContent || '';
-      if (txt.includes('সর্বোচ্চ অবদানকারী স্টাফ') && txt.length < 180) {
-        // মূল কার্ডটি খুঁজে বের করা
-        let card = el;
-        while (card.parentElement && card.parentElement !== document.body) {
-          const styleObj = getComputedStyle(card);
-          if (parseFloat(styleObj.borderRadius) >= 8 && card.offsetWidth > 220) break;
-          card = card.parentElement;
+  // ৩. সঠিক জায়গায় বাটন বসানো (মোবাইল ভিউ নষ্ট না করে)
+  function inject() {
+    // সর্বোচ্চ অবদানকারী কার্ডের ভেতরে বাটন
+    document.querySelectorAll('div').forEach(el => {
+      if (el.children.length <= 4 && el.textContent.includes('সর্বোচ্চ অবদানকারী স্টাফ') && el.textContent.length < 110 && el.offsetHeight < 130) {
+        if (!el.querySelector('.sf-rk-btn')) {
+          el.style.display = 'flex';
+          el.style.flexWrap = 'wrap';
+          el.style.alignItems = 'center';
+          el.style.justifyContent = 'space-between';
+          el.style.gap = '8px';
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = 'sf-rk-btn'; b.textContent = '🏆 সবার অবস্থান';
+          b.onclick = e => { e.stopPropagation(); openRank(); };
+          el.appendChild(b);
         }
-        if (card.querySelector('.sf-top-rank-btn')) return;
+      }
+    });
 
-        card.style.display = 'flex';
-        card.style.alignItems = 'center';
-        card.style.justifyContent = 'space-between';
-        card.style.gap = '10px';
-
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'sf-top-rank-btn';
-        btn.innerHTML = '🏆 সবার অবস্থান দেখুন';
-        btn.onclick = (e) => {
-          e.stopPropagation();
-          openLeaderboardModal();
-        };
-        card.appendChild(btn);
-        break;
+    // থ্রি-লাইন মেনুতে বাল্ক রিসিট বাটন (শুধু Master Admin)
+    if (isMaster() && !document.getElementById('sfMenuBlk')) {
+      for (const el of document.querySelectorAll('div, aside, nav')) {
+        if (el.textContent.includes('Dashboard & Summary') && el.textContent.includes('Staff Statement') && el.offsetWidth > 180 && el.offsetWidth < 420) {
+          const b = document.createElement('button');
+          b.id = 'sfMenuBlk'; b.type = 'button'; b.className = 'sf-blk-btn';
+          b.textContent = '📥 তারিখ অনুযায়ী রিসিট ডাউনলোড';
+          b.onclick = e => { e.stopPropagation(); openBulk(); };
+          el.appendChild(b);
+          break;
+        }
       }
     }
   }
 
-  /* =========================================================
-     ৪. তারিখ অনুযায়ী সব ডিজিটাল রিসিট এক ক্লিকে ডাউনলোড
-        (শুধুমাত্র Master Admin এর জন্য)
-     ========================================================= */
-  function collectAllReceiptsForBulk() {
-    const st = (typeof state !== 'undefined' && state) || window.state || {};
-    const rawList = [];
-
-    if (Array.isArray(st.centralLog)) rawList.push(...st.centralLog);
-    if (Array.isArray(st.postingLog)) rawList.push(...st.postingLog);
-    if (Array.isArray(st.transactions)) rawList.push(...st.transactions);
-    if (Array.isArray(st.incomes)) rawList.push(...st.incomes);
-    if (Array.isArray(st.expenses)) rawList.push(...st.expenses);
-    if (Array.isArray(st.contributions)) rawList.push(...st.contributions);
-
-    const seen = new Set();
-    const results = [];
-
-    rawList.forEach((item, idx) => {
-      if (!item) return;
-      const isoDate = normalizeISODate(item.date || item.txDate || item.createdAt || '');
-      if (!isoDate) return;
-
-      const amt = toRoundedTk(item.amount ?? item.tk ?? item.total ?? 0);
-      const name = item.staffName || item.name || 'Office';
-      const rNo = item.receiptNo || item.sl || `SF-${idx + 1}`;
-      const uniq = `${isoDate}|${name}|${amt}|${item.description || item.desc || ''}`;
-      if (seen.has(uniq)) return;
-      seen.add(uniq);
-
-      results.push({
-        receiptNo: String(rNo).startsWith('#') ? rNo : `#${rNo}`,
-        date: isoDate,
-        month: item.month || '',
-        staffName: name,
-        staffId: item.staffId || item.id || '',
-        type: item.type || item.txType || 'Monthly Income',
-        category: item.category || item.head || '-',
-        source: item.source || item.basis || '-',
-        postedAt: item.postedAt || item.time || item.date || '',
-        description: item.description || item.desc || item.details || '-',
-        amount: amt,
-        postedBy: item.postedBy || 'Master Admin'
-      });
-    });
-
-    return results.sort((a, b) => a.date.localeCompare(b.date));
-  }
-
-  function buildReceiptHtmlForCapture(r) {
-    const logoUrl = getAppLogoUrl();
-    const isExp = /(expenditure|expense|খরচ)/i.test(String(r.type));
-    const amountLabel = isExp ? 'মোট খরচ' : 'মোট জমা / গৃহীত টাকা';
-
-    return `
-      <div style="width:420px;background:#ffffff;color:#0f172a;padding:22px;border-radius:16px;font-family:'Segoe UI',sans-serif;position:relative;overflow:hidden;border:1px solid #cbd5e1;box-sizing:border-box;">
-        <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0.08;transform:rotate(-22deg);pointer-events:none;text-align:center;">
-          ${logoUrl ? `<img src="${logoUrl}" crossorigin="anonymous" style="width:90px;height:90px;object-fit:contain;margin-bottom:6px;border-radius:14px;">` : ''}
-          <div style="font-size:19px;font-weight:800;color:#064e3b;">DMCB স্টাফ ফান্ড ভৈরব বাজার শাখা</div>
-          <div style="font-size:12px;font-weight:700;color:#0f766e;">Staff Fund 2026</div>
-        </div>
-        <div style="position:relative;z-index:2;">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1.5px dashed #cbd5e1;padding-bottom:12px;margin-bottom:12px;">
-            <div style="display:flex;gap:10px;align-items:center;">
-              ${logoUrl ? `<img src="${logoUrl}" crossorigin="anonymous" style="width:46px;height:46px;border-radius:10px;object-fit:contain;">` : ''}
-              <div>
-                <div style="font-size:15px;font-weight:800;color:#064e3b;">DMCB স্টাফ ফান্ড ভৈরব বাজার শাখা</div>
-                <div style="font-size:11.5px;color:#0f766e;font-weight:600;">অফিসিয়াল ডিজিটাল মানি রিসিট (Staff Fund 2026)</div>
-              </div>
-            </div>
-            <div style="text-align:right;font-size:11px;color:#475569;">
-              <div>রিসিট নং</div>
-              <div style="font-weight:800;font-size:13px;color:#0f172a;">${r.receiptNo}</div>
-            </div>
-          </div>
-
-          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:12px;">
-            <div style="font-size:15px;font-weight:700;color:#0f172a;">${r.staffName}</div>
-            ${r.staffId ? `<div style="font-size:12px;color:#64748b;">ID: ${r.staffId}</div>` : ''}
-          </div>
-
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12.5px;margin-bottom:12px;">
-            <div><div style="color:#64748b;font-size:11px;">তারিখ (Date)</div><div style="font-weight:700;">${r.date}</div></div>
-            <div><div style="color:#64748b;font-size:11px;">মাস (Month)</div><div style="font-weight:700;">${r.month || '-'}</div></div>
-            <div><div style="color:#64748b;font-size:11px;">লেনদেনের ধরন</div><div style="font-weight:700;">${r.type}</div></div>
-            <div><div style="color:#64748b;font-size:11px;">খাত / ক্যাটাগরি</div><div style="font-weight:700;">${r.category}</div></div>
-          </div>
-
-          <div style="margin-bottom:14px;font-size:12.5px;">
-            <div style="color:#64748b;font-size:11px;">বিবরণ (Description)</div>
-            <div style="font-weight:600;color:#1e293b;margin-top:2px;">${r.description}</div>
-          </div>
-
-          <div style="display:flex;justify-content:space-between;align-items:center;background:#ecfdf5;border:1.5px solid #10b981;border-radius:12px;padding:12px 14px;margin-bottom:12px;">
-            <div style="font-size:13.5px;font-weight:700;color:#065f46;">${amountLabel}</div>
-            <div style="font-size:20px;font-weight:800;color:#047857;">${formatTk(r.amount)}</div>
-          </div>
-
-          <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #e2e8f0;padding-top:8px;font-size:10.5px;color:#64748b;gap:8px;">
-            <div>পোস্টিংকারী: ${r.postedBy}</div>
-            <div style="text-align:right;">এটি সিস্টেম জেনারেটেড রিসিট, স্বাক্ষরের প্রয়োজন নেই।</div>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  function openBulkDownloadModal() {
-    if (!isMasterAdminActive()) {
-      alert('এই সুবিধাটি শুধুমাত্র Master Admin এর জন্য।');
-      return;
-    }
-
-    let modal = document.getElementById('sfBulkReceiptModal');
-    if (!modal) {
-      modal = document.createElement('div');
-      modal.id = 'sfBulkReceiptModal';
-      modal.className = 'sf-custom-modal-bg';
-      const today = new Date().toISOString().slice(0, 10);
-      const firstOfMonth = today.slice(0, 8) + '01';
-
-      modal.innerHTML = `
-        <div class="sf-custom-modal-card">
-          <div class="sf-custom-modal-head">
-            <span>📥 তারিখ অনুযায়ী রিসিট ডাউনলোড</span>
-            <button type="button" class="sf-custom-modal-close" id="sfBulkClose">✕</button>
-          </div>
-          <div class="sf-custom-modal-body">
-            <div class="sf-bulk-input-group">
-              <label>শুরুর তারিখ (From Date)</label>
-              <input type="date" id="sfBulkFromDate" value="${firstOfMonth}" />
-            </div>
-            <div class="sf-bulk-input-group">
-              <label>শেষ তারিখ (To Date)</label>
-              <input type="date" id="sfBulkToDate" value="${today}" />
-            </div>
-            <button type="button" class="sf-bulk-btn" id="sfBulkStartBtn">⬇️ সব রিসিট ডাউনলোড করুন (JPG)</button>
-            <div class="sf-bulk-status" id="sfBulkStatus"></div>
-          </div>
-        </div>
-      `;
-      document.body.appendChild(modal);
-      modal.querySelector('#sfBulkClose').onclick = () => modal.classList.remove('open');
-      modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('open'); });
-
-      modal.querySelector('#sfBulkStartBtn').onclick = async () => {
-        const fromD = modal.querySelector('#sfBulkFromDate').value;
-        const toD = modal.querySelector('#sfBulkToDate').value;
-        const statusEl = modal.querySelector('#sfBulkStatus');
-        const btn = modal.querySelector('#sfBulkStartBtn');
-
-        if (!fromD || !toD) {
-          statusEl.textContent = 'দয়া করে শুরুর এবং শেষ তারিখ নির্বাচন করুন।';
-          return;
-        }
-        if (typeof window.html2canvas !== 'function') {
-          statusEl.textContent = 'html2canvas লোড হয়নি। ইন্টারনেট সংযোগ চেক করুন।';
-          return;
-        }
-
-        const all = collectAllReceiptsForBulk();
-        const filtered = all.filter(r => r.date >= fromD && r.date <= toD);
-
-        if (filtered.length === 0) {
-          statusEl.textContent = 'এই তারিখের মধ্যে কোনো রিসিট পাওয়া যায়নি।';
-          return;
-        }
-
-        btn.disabled = true;
-        const host = document.createElement('div');
-        host.style.cssText = 'position:fixed;left:-9999px;top:0;z-index:-1;';
-        document.body.appendChild(host);
-
-        try {
-          for (let i = 0; i < filtered.length; i++) {
-            const r = filtered[i];
-            statusEl.textContent = `ডাউনলোড হচ্ছে: ${i + 1} / ${filtered.length} (${r.receiptNo})`;
-            host.innerHTML = buildReceiptHtmlForCapture(r);
-            const card = host.firstElementChild;
-
-            const canvas = await window.html2canvas(card, {
-              scale: 2,
-              useCORS: true,
-              backgroundColor: '#ffffff',
-              logging: false
-            });
-
-            const safeName = String(r.staffName || 'Receipt').replace(/[^a-zA-Z0-9\u0980-\u09FF_-]+/g, '_').slice(0, 20);
-            const link = document.createElement('a');
-            link.download = `Receipt_${r.date}_${r.receiptNo.replace('#','')}_${safeName}.jpg`;
-            link.href = canvas.toDataURL('image/jpeg', 0.92);
-            link.click();
-
-            // ব্রাউজার যাতে একাধিক ডাউনলোড ব্লক না করে সেজন্য ছোট বিরতি
-            await new Promise(res => setTimeout(res, 650));
-          }
-          statusEl.textContent = `✅ মোট ${filtered.length}টি রিসিট সফলভাবে ডাউনলোড হয়েছে।`;
-        } catch (err) {
-          statusEl.textContent = 'সমস্যা হয়েছে: ' + err.message;
-        } finally {
-          host.remove();
-          btn.disabled = false;
-        }
-      };
-    }
-
-    modal.querySelector('#sfBulkStatus').textContent = '';
-    modal.classList.add('open');
-  }
-
-  function injectMasterBulkMenuOption() {
-    const isMaster = isMasterAdminActive();
-    const existingBtn = document.getElementById('sfMasterBulkReceiptMenuBtn');
-
-    // মাস্টার অ্যাডমিন না হলে বাটন থাকলে লুকিয়ে/মুছে ফেলা
-    if (!isMaster) {
-      if (existingBtn) existingBtn.remove();
-      return;
-    }
-
-    if (existingBtn) return;
-
-    // শিট মেনু / সাইডবার ড্রয়ার খুঁজে বের করা
-    const drawers = document.querySelectorAll('.sidebar, .drawer, .sheet-menu, [id*="menu" i], [id*="drawer" i], [class*="sidebar" i], [class*="drawer" i]');
-    for (const drawer of drawers) {
-      const txt = drawer.textContent || '';
-      if (txt.includes('ডিজিটাল রিসিট') || txt.includes('অডিট') || txt.includes('ড্যাশবোর্ড') || txt.includes('Dashboard')) {
-        const btn = document.createElement('button');
-        btn.id = 'sfMasterBulkReceiptMenuBtn';
-        btn.type = 'button';
-        btn.className = 'sf-menu-bulk-item';
-        btn.innerHTML = '📥 তারিখ অনুযায়ী রিসিট ডাউনলোড';
-        btn.onclick = (e) => {
-          e.stopPropagation();
-          openBulkDownloadModal();
-        };
-        drawer.appendChild(btn);
-        break;
-      }
-    }
-   }
-   /* =========================================================
-     ৫. অটো-অবজার্ভার
-     ========================================================= */
-  let pending = false;
-  function runNewFeatures() {
-    if (pending) return;
-    pending = true;
-    requestAnimationFrame(() => {
-      pending = false;
-      injectTopContributorButton();
-      injectMasterBulkMenuOption();
-    });
-  }
-
-  new MutationObserver(runNewFeatures).observe(document.body, { childList: true, subtree: true });
-  window.addEventListener('load', () => {
-    setTimeout(runNewFeatures, 400);
-    setTimeout(runNewFeatures, 1200);
-  });
-  runNewFeatures();
+  new MutationObserver(inject).observe(document.body, { childList: true, subtree: true });
+  setTimeout(inject, 600);
 })();
 </script>
+  
   
 </body></html>
