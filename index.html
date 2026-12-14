@@ -14812,69 +14812,30 @@ body.night-mode .vch-meta-bar {
   }
   </script>
 
-<script id="sf-exact-rank-fixed">
+<script id="sf-exact-rank-v12">
 (function () {
-  if (window.__sfExactRankFixedV2) return;
-  window.__sfExactRankFixedV2 = true;
-
-  const stEl = document.createElement('style');
-  stEl.textContent = `
-    #sfExactRankBtn{display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding:3px 9px;border-radius:6px;border:1px solid #f59e0b;background:#fef3c7;color:#92400e;font-size:11px;font-weight:700;cursor:pointer;vertical-align:middle;line-height:1.4}
-    #sfExactRankBtn:hover{background:#fde68a}
-    .sf-er-bg{position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;padding:12px}
-    .sf-er-bg.open{display:flex}
-    .sf-er-box{background:#0f172a;color:#f8fafc;border-radius:14px;width:100%;max-width:430px;max-height:84vh;display:flex;flex-direction:column;overflow:hidden;border:1px solid #334155;box-shadow:0 20px 50px rgba(0,0,0,.6)}
-    .sf-er-hd{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#1e293b;font-weight:700;font-size:14px;border-bottom:1px solid #334155}
-    .sf-er-hd button{background:#ef4444;color:#fff;border:none;border-radius:6px;width:28px;height:28px;font-size:14px;cursor:pointer}
-    .sf-er-bd{padding:12px 14px;overflow-y:auto}
-    .sf-er-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 11px;margin-bottom:7px;border-radius:10px;background:#1e293b;border:1px solid rgba(148,163,184,.15);font-size:13px}
-    .sf-er-row.top1{border-color:rgba(250,204,21,.5);background:rgba(250,204,21,.1)}
-    .sf-er-row.top2{border-color:rgba(203,213,225,.45);background:rgba(203,213,225,.08)}
-    .sf-er-row.top3{border-color:rgba(251,146,60,.45);background:rgba(251,146,60,.08)}
-  `;
-  document.head.appendChild(stEl);
+  if (window.__sfExactRankV12) return;
+  window.__sfExactRankV12 = true;
 
   const bn2en = s => String(s || '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
   const parseTk = s => Math.round(parseFloat(bn2en(s).replace(/[^\d.]/g, '')) || 0);
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
-  async function getRankingsFromStaffStatement() {
+  async function collectExactRankings() {
+    const deSel = document.getElementById('de-staffid');
     const stmtSheet = document.getElementById('sheet-staffStmt');
-    if (!stmtSheet) return [];
+    if (!deSel || !stmtSheet || typeof window.v2JumpToStaffStatement !== 'function') return [];
 
-    // Staff Statement-এর স্টাফ ড্রপডাউন এবং Staff ID ইনপুট বক্স খোঁজা
-    const sel = Array.from(stmtSheet.querySelectorAll('select')).find(s =>
-      Array.from(s.options || []).some(o => /\d+\s*[—–-]\s*.+/.test(o.textContent.trim()))
-    );
-    if (!sel) return [];
+    const staffOpts = Array.from(deSel.options)
+      .map(o => ({ id: String(o.value || '').trim(), label: o.textContent.trim() }))
+      .filter(o => o.id && o.id !== '46' && !/নির্বাচন|select/i.test(o.label));
 
-    const idInput = stmtSheet.querySelector('input[type="text"], input[type="number"], input:not([type])');
-    const prevSelVal = sel.value;
-    const prevInVal = idInput ? idInput.value : '';
     const list = [];
 
-    for (const opt of Array.from(sel.options)) {
-      const val = String(opt.value || '').trim();
-      const label = opt.textContent.trim();
-      // শুধু ফাঁকা অপশন এবং Office (ID 46) বাদ দেওয়া (2nd Officer বাদ পড়বে না)
-      if (!val || val === '46' || /নির্বাচন|select/i.test(label)) continue;
-
-      // ড্রপডাউন এবং Staff ID বক্স—দুটিই আপডেট করা
-      sel.value = val;
-      if (idInput) idInput.value = val;
-
-      sel.dispatchEvent(new Event('change', { bubbles: true }));
-      sel.dispatchEvent(new Event('input', { bubbles: true }));
-      if (idInput) {
-        idInput.dispatchEvent(new Event('input', { bubbles: true }));
-        idInput.dispatchEvent(new Event('change', { bubbles: true }));
-      }
-      if (typeof window.renderStaffStatement === 'function') {
-        try { window.renderStaffStatement(val); } catch (e) {}
-      }
-
-      // স্টেটমেন্ট রেন্ডার হওয়ার জন্য সামান্য অপেক্ষা
-      await wait(12);
+    for (const s of staffOpts) {
+      // অ্যাপের নিজস্ব ফাংশন দিয়ে প্রতিটি স্টাফের স্টেটমেন্ট লোড করা
+      window.v2JumpToStaffStatement(s.id);
+      await wait(15);
 
       const txt = stmtSheet.textContent.replace(/\s+/g, ' ');
       const mTotal = txt.match(/সর্বমোট\s*[:：]?\s*৳\s*([0-9০-৯,]+)/)
@@ -14889,22 +14850,19 @@ body.night-mode .vch-meta-bar {
       const total = mTotal ? parseTk(mTotal[1]) : (monthly + other);
 
       if (total > 0) {
-        list.push({ label, monthly, other, total });
+        list.push({ label: s.label, monthly, other, total });
       }
     }
 
-    // আগের সিলেক্ট করা স্টাফ ফিরিয়ে আনা
-    sel.value = prevSelVal;
-    if (idInput) idInput.value = prevInVal;
-    sel.dispatchEvent(new Event('change', { bubbles: true }));
-    if (typeof window.renderStaffStatement === 'function') {
-      try { window.renderStaffStatement(prevSelVal); } catch (e) {}
+    // হিসাব শেষে আবার ড্যাশবোর্ডে ফিরিয়ে আনা
+    if (typeof window.switchTabByName === 'function') {
+      window.switchTabByName('dashboard');
     }
 
     return list.sort((a, b) => b.total - a.total);
   }
 
-  async function openExactRankModal() {
+  async function openV12Modal() {
     let m = document.getElementById('sfExactRankModal');
     if (!m) {
       m = document.createElement('div');
@@ -14919,11 +14877,11 @@ body.night-mode .vch-meta-bar {
           <span>🏆 সকল অবদানকারীর মোট জমা</span>
           <button type="button" onclick="document.getElementById('sfExactRankModal').classList.remove('open')">✕</button>
         </div>
-        <div class="sf-er-bd"><div style="text-align:center;padding:20px;color:#38bdf8">⏳ সবার স্টেটমেন্ট থেকে হিসাব করা হচ্ছে...</div></div>
+        <div class="sf-er-bd"><div style="text-align:center;padding:20px;color:#38bdf8">⏳ সবার স্টেটমেন্ট থেকে আসল হিসাব নেওয়া হচ্ছে...</div></div>
       </div>`;
     m.classList.add('open');
 
-    const list = await getRankingsFromStaffStatement();
+    const list = await collectExactRankings();
     const bd = m.querySelector('.sf-er-bd');
     bd.innerHTML = list.length
       ? list.map((r, i) => {
@@ -14941,33 +14899,17 @@ body.night-mode .vch-meta-bar {
       : '<div style="text-align:center;padding:18px;color:#94a3b8">কোনো জমার তথ্য পাওয়া যায়নি।</div>';
   }
 
-  function ensureButton() {
-    if (document.getElementById('sfExactRankBtn')) return;
-    for (const el of document.querySelectorAll('.v2-insight-lbl')) {
-      if (el.textContent.includes('সর্বোচ্চ অবদানকারী স্টাফ')) {
-        const btn = document.createElement('button');
-        btn.id = 'sfExactRankBtn';
-        btn.type = 'button';
-        btn.textContent = '👁️ সবার অবদান দেখুন';
-        el.appendChild(btn);
-        break;
-      }
-    }
-  }
-
+  // আগের বাটনের ক্লিক সম্পূর্ণ বদলে নতুন ফাংশন চালু করা
   window.addEventListener('click', function (e) {
     const btn = e.target.closest && e.target.closest('#sfExactRankBtn');
     if (btn) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      openExactRankModal();
+      openV12Modal();
     }
   }, true);
-
-  new MutationObserver(ensureButton).observe(document.body, { childList: true, subtree: true });
-  setTimeout(ensureButton, 400);
 })();
-  </script>
+</script>
   
   
   
