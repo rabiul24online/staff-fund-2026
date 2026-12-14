@@ -14812,10 +14812,10 @@ body.night-mode .vch-meta-bar {
   }
   </script>
 
-  <script id="sf-exact-rank-fixed">
+<script id="sf-exact-rank-fixed">
 (function () {
-  if (window.__sfExactRankFixed) return;
-  window.__sfExactRankFixed = true;
+  if (window.__sfExactRankFixedV2) return;
+  window.__sfExactRankFixedV2 = true;
 
   const stEl = document.createElement('style');
   stEl.textContent = `
@@ -14836,30 +14836,47 @@ body.night-mode .vch-meta-bar {
 
   const bn2en = s => String(s || '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
   const parseTk = s => Math.round(parseFloat(bn2en(s).replace(/[^\d.]/g, '')) || 0);
+  const wait = ms => new Promise(r => setTimeout(r, ms));
 
-  // সরাসরি #sheet-staffStmt থেকে প্রতিটি স্টাফের আসল স্টেটমেন্ট পড়া
-  function getRankingsFromStaffStatement() {
+  async function getRankingsFromStaffStatement() {
     const stmtSheet = document.getElementById('sheet-staffStmt');
     if (!stmtSheet) return [];
 
-    const sel = stmtSheet.querySelector('select');
-    if (!sel || !sel.options || sel.options.length === 0) return [];
+    // Staff Statement-এর স্টাফ ড্রপডাউন এবং Staff ID ইনপুট বক্স খোঁজা
+    const sel = Array.from(stmtSheet.querySelectorAll('select')).find(s =>
+      Array.from(s.options || []).some(o => /\d+\s*[—–-]\s*.+/.test(o.textContent.trim()))
+    );
+    if (!sel) return [];
 
-    const prevVal = sel.value;
+    const idInput = stmtSheet.querySelector('input[type="text"], input[type="number"], input:not([type])');
+    const prevSelVal = sel.value;
+    const prevInVal = idInput ? idInput.value : '';
     const list = [];
 
     for (const opt of Array.from(sel.options)) {
       const val = String(opt.value || '').trim();
       const label = opt.textContent.trim();
-      // ফাঁকা অপশন বা Office (ID 46) বাদ দেওয়া
-      if (!val || val === '46' || /নির্বাচন|select|office/i.test(label)) continue;
+      // শুধু ফাঁকা অপশন এবং Office (ID 46) বাদ দেওয়া (2nd Officer বাদ পড়বে না)
+      if (!val || val === '46' || /নির্বাচন|select/i.test(label)) continue;
 
+      // ড্রপডাউন এবং Staff ID বক্স—দুটিই আপডেট করা
       sel.value = val;
+      if (idInput) idInput.value = val;
+
       sel.dispatchEvent(new Event('change', { bubbles: true }));
+      sel.dispatchEvent(new Event('input', { bubbles: true }));
+      if (idInput) {
+        idInput.dispatchEvent(new Event('input', { bubbles: true }));
+        idInput.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (typeof window.renderStaffStatement === 'function') {
+        try { window.renderStaffStatement(val); } catch (e) {}
+      }
+
+      // স্টেটমেন্ট রেন্ডার হওয়ার জন্য সামান্য অপেক্ষা
+      await wait(12);
 
       const txt = stmtSheet.textContent.replace(/\s+/g, ' ');
-
-      // শুধুমাত্র ৳ চিহ্নসহ আসল টাকার অঙ্ক ধরা (সাল 2026 আর ধরবে না)
       const mTotal = txt.match(/সর্বমোট\s*[:：]?\s*৳\s*([0-9০-৯,]+)/)
                   || txt.match(/Total\s*Income\s*৳\s*([0-9০-৯,]+)/i);
       const mMonthly = txt.match(/মাসিক\s*কন্ট্রিবিউশন\s*[:：]?\s*৳\s*([0-9০-৯,]+)/)
@@ -14877,29 +14894,17 @@ body.night-mode .vch-meta-bar {
     }
 
     // আগের সিলেক্ট করা স্টাফ ফিরিয়ে আনা
-    sel.value = prevVal;
+    sel.value = prevSelVal;
+    if (idInput) idInput.value = prevInVal;
     sel.dispatchEvent(new Event('change', { bubbles: true }));
+    if (typeof window.renderStaffStatement === 'function') {
+      try { window.renderStaffStatement(prevSelVal); } catch (e) {}
+    }
 
     return list.sort((a, b) => b.total - a.total);
   }
 
-  function openExactRankModal() {
-    const list = getRankingsFromStaffStatement();
-    const html = list.length
-      ? list.map((r, i) => {
-          const badge = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}.`;
-          const cls = i < 3 ? ` top${i + 1}` : '';
-          return `
-            <div class="sf-er-row${cls}">
-              <div style="min-width:0">
-                <div style="font-weight:700;color:#f8fafc">${badge} ${r.label}</div>
-                <div style="font-size:11px;color:#94a3b8;margin-top:2px">মাসিক: ৳${r.monthly.toLocaleString('en-IN')} • অন্যান্য: ৳${r.other.toLocaleString('en-IN')}</div>
-              </div>
-              <div style="color:#34d399;font-weight:800;font-size:14px;white-space:nowrap">৳ ${r.total.toLocaleString('en-IN')}</div>
-            </div>`;
-        }).join('')
-      : '<div style="text-align:center;padding:18px;color:#94a3b8">কোনো জমার তথ্য পাওয়া যায়নি।</div>';
-
+  async function openExactRankModal() {
     let m = document.getElementById('sfExactRankModal');
     if (!m) {
       m = document.createElement('div');
@@ -14914,9 +14919,26 @@ body.night-mode .vch-meta-bar {
           <span>🏆 সকল অবদানকারীর মোট জমা</span>
           <button type="button" onclick="document.getElementById('sfExactRankModal').classList.remove('open')">✕</button>
         </div>
-        <div class="sf-er-bd">${html}</div>
+        <div class="sf-er-bd"><div style="text-align:center;padding:20px;color:#38bdf8">⏳ সবার স্টেটমেন্ট থেকে হিসাব করা হচ্ছে...</div></div>
       </div>`;
     m.classList.add('open');
+
+    const list = await getRankingsFromStaffStatement();
+    const bd = m.querySelector('.sf-er-bd');
+    bd.innerHTML = list.length
+      ? list.map((r, i) => {
+          const badge = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}.`;
+          const cls = i < 3 ? ` top${i + 1}` : '';
+          return `
+            <div class="sf-er-row${cls}">
+              <div style="min-width:0">
+                <div style="font-weight:700;color:#f8fafc">${badge} ${r.label}</div>
+                <div style="font-size:11px;color:#94a3b8;margin-top:2px">মাসিক: ৳${r.monthly.toLocaleString('en-IN')} • অন্যান্য: ৳${r.other.toLocaleString('en-IN')}</div>
+              </div>
+              <div style="color:#34d399;font-weight:800;font-size:14px;white-space:nowrap">৳ ${r.total.toLocaleString('en-IN')}</div>
+            </div>`;
+        }).join('')
+      : '<div style="text-align:center;padding:18px;color:#94a3b8">কোনো জমার তথ্য পাওয়া যায়নি।</div>';
   }
 
   function ensureButton() {
@@ -14933,7 +14955,6 @@ body.night-mode .vch-meta-bar {
     }
   }
 
-  // বাটনে ক্লিক করলে সরাসরি নতুন ফাংশন চালু হবে (আগের কোড ব্লক করে)
   window.addEventListener('click', function (e) {
     const btn = e.target.closest && e.target.closest('#sfExactRankBtn');
     if (btn) {
@@ -14947,6 +14968,7 @@ body.night-mode .vch-meta-bar {
   setTimeout(ensureButton, 400);
 })();
   </script>
+  
   
   
   
