@@ -14792,6 +14792,131 @@ body.night-mode .vch-meta-bar {
 })();
   </script>
 
+<script id="sf-fast-top-contributor">
+(function () {
+  if (window.__sfFastTopContributor) return;
+  window.__sfFastTopContributor = true;
+
+  const st = document.createElement('style');
+  st.textContent = `
+    #sfFastTopModal{
+      position:fixed;inset:0;z-index:9999999;background:rgba(2,6,23,.85);
+      backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:12px;font-family:sans-serif
+    }
+    #sfFastTopModal.open{display:flex}
+    #sfFastTopModal .box{
+      background:#0f172a;color:#f8fafc;border-radius:14px;width:100%;max-width:420px;
+      max-height:85vh;display:flex;flex-direction:column;overflow:hidden;
+      border:1px solid #334155;box-shadow:0 25px 60px rgba(0,0,0,.7)
+    }
+    #sfFastTopModal .hd{
+      display:flex;justify-content:space-between;align-items:center;
+      padding:12px 14px;background:#1e293b;font-weight:700;font-size:14px;border-bottom:1px solid #334155
+    }
+    #sfFastTopModal .hd button{
+      background:#ef4444;color:#fff;border:none;border-radius:7px;width:28px;height:28px;
+      font-size:14px;font-weight:700;cursor:pointer
+    }
+    #sfFastTopModal .bd{padding:12px;overflow-y:auto;flex:1}
+    #sfFastTopModal .wrap{overflow-x:auto;border:1px solid #334155;border-radius:10px}
+    #sfFastTopModal table{width:100%;border-collapse:collapse;font-size:12.5px;background:#0f172a !important;color:#f8fafc !important}
+    #sfFastTopModal th{background:#1e293b !important;color:#e2e8f0 !important;padding:8px;border-bottom:1px solid #334155;font-size:12px;white-space:nowrap}
+    #sfFastTopModal tbody tr:nth-child(even){background:#162033 !important}
+    #sfFastTopModal tbody tr:hover{background:#1e3a5f !important}
+    #sfFastTopModal td{padding:8px;border-bottom:1px solid #1e293b !important;color:#f8fafc !important;vertical-align:middle}
+    #sfFastTopModal tfoot tr,
+    #sfFastTopModal tfoot td{background:#1e293b !important;color:#ffffff !important;font-weight:800;border-top:2px solid #38bdf8 !important}
+    #sfFastTopModal .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700;color:#34d399 !important}
+    #sfFastTopModal .sub{display:block;font-size:10px;color:#94a3b8 !important;margin-top:1px}
+  `;
+  document.head.appendChild(st);
+
+  function fmtTk(n) {
+    return '৳ ' + Math.abs(Math.round(n || 0)).toLocaleString('en-IN');
+  }
+
+  function renderModal() {
+    let m = document.getElementById('sfFastTopModal');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'sfFastTopModal';
+      m.onclick = e => { if (e.target === m) m.classList.remove('open'); };
+      document.body.appendChild(m);
+    }
+
+    m.innerHTML = `
+      <div class="box">
+        <div class="hd">
+          <span>🏆 সকল অবদানকারীর নামের পাশে মোট জমা</span>
+          <button type="button" onclick="document.getElementById('sfFastTopModal').classList.remove('open')">✕</button>
+        </div>
+        <div class="bd">
+          <div class="wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="text-align:center;width:36px">#</th>
+                  <th>স্টাফের নাম</th>
+                  <th class="num">মোট জমা</th>
+                </tr>
+              </thead>
+              <tbody id="sfFastTopBody"></tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="2">সর্বমোট</td>
+                  <td class="num" id="sfFastTopTotal">৳ 0</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </div>`;
+
+    const root = typeof window.appState === 'object' ? window.appState : (typeof window.state === 'object' ? window.state : window);
+    let rawList = [];
+    if (Array.isArray(root.staffs)) rawList = root.staffs;
+    else if (Array.isArray(root.data)) rawList = root.data;
+
+    let totalSum = 0;
+    const rowsHtml = rawList
+      .map((item, idx) => {
+        const id = item.staffId || item.id || '';
+        const name = item.staffName || item.name || '';
+        const income = parseFloat(item.totalIncome || item.income || 0) || 0;
+        totalSum += income;
+        const rank = idx + 1;
+        return { rank, id, name, income };
+      })
+      .sort((a, b) => b.income - a.income)
+      .map((r, i) => {
+        const rankIcon = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1);
+        return `
+          <tr>
+            <td style="text-align:center;font-weight:800">${rankIcon}</td>
+            <td>
+              <div style="font-weight:600">${r.name || 'N/A'}</div>
+              <span class="sub">ID: ${r.id}</span>
+            </td>
+            <td class="num">${fmtTk(r.income)}</td>
+          </tr>`;
+      })
+      .join('');
+
+    m.querySelector('#sfFastTopBody').innerHTML = rowsHtml;
+    m.querySelector('#sfFastTopTotal').textContent = fmtTk(totalSum);
+    m.classList.add('open');
+  }
+
+  window.addEventListener('click', function (e) {
+    const card = e.target.closest && e.target.closest('.v2-insight-card');
+    if (card && card.textContent.includes('সর্বোচ্চ অবদানকারী স্টাফ')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      renderModal();
+    }
+  }, true);
+})();
+</script>
 
   
 </body></html>
