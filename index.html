@@ -14834,43 +14834,49 @@ body.night-mode .vch-meta-bar {
   }
 </style>
 
-<div id="google_translate_element"></div>
+ function googleTranslateElementInit() {
+  new google.translate.TranslateElement({
+    pageLanguage: 'bn',
+    includedLanguages: 'bn,en',
+    autoDisplay: false
+  }, 'google_translate_element');
+}
 
-<div class="sf-auto-lang-btn">
-  <button id="gt-btn-bn" class="active" onclick="changeAppLang('bn')">BN</button>
-  <button id="gt-btn-en" onclick="changeAppLang('en')">EN</button>
-</div>
-
-<script type="text/javascript">
-  function googleTranslateElementInit() {
-    new google.translate.TranslateElement({
-      pageLanguage: 'bn',
-      includedLanguages: 'bn,en',
-      autoDisplay: false
-    }, 'google_translate_element');
+function changeAppLang(lang) {
+  const select = document.querySelector('.goog-te-combo');
+  if (select) {
+    select.value = lang;
+    select.dispatchEvent(new Event('change'));
+  } else {
+    document.cookie = "googtrans=/bn/" + lang + "; path=/";
+    location.reload();
   }
+}
 
-  function changeAppLang(lang) {
-    // বাটনের অ্যাক্টিভ কালার পরিবর্তন
-    document.getElementById('gt-btn-bn').classList.toggle('active', lang === 'bn');
-    document.getElementById('gt-btn-en').classList.toggle('active', lang === 'en');
+// বিদ্যমান BN/EN বোতামে ক্লিক ইভেন্ট যুক্ত করা
+window.addEventListener('DOMContentLoaded', () => {
+  // আপনার অ্যাপের হেডার বাটনের উপর ভিত্তি করে এটি নির্বাচন করুন
+  // উদাহরণস্বরূপ, যদি বোতামটির টেক্সট বা ক্লাস নির্দিষ্ট থাকে
+  const bnBtn = Array.from(document.querySelectorAll('button')).find(btn => btn.textContent.trim() === 'BN');
+  const enBtn = Array.from(document.querySelectorAll('button')).find(btn => btn.textContent.trim() === 'EN');
 
-    // Google Translate-এর সিলেক্ট বক্স খুঁজে ভাষা পরিবর্তন
-    const select = document.querySelector('.goog-te-combo');
-    if (select) {
-      select.value = lang;
-      select.dispatchEvent(new Event('change'));
-    } else {
-      // কুকি সেট করে রিলোড (যদি স্ক্রিপ্ট লোড হতে দেরি হয়)
-      document.cookie = "googtrans=/bn/" + lang + "; path=/";
-      location.reload();
-    }
+  if (bnBtn) {
+    bnBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      changeAppLang('bn');
+    });
   }
+  if (enBtn) {
+    enBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      changeAppLang('en');
+    });
+  }
+});
 </script>
+<div id="google_translate_element" style="display:none;"></div>
 <script type="text/javascript" src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
-
-
-  
+ 
 
   
 </body></html>
