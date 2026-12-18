@@ -14791,6 +14791,83 @@ body.night-mode .vch-meta-bar {
   setTimeout(inject, 600);
 })();
   </script>
+<!-- Google Translate অটোমেটিক বাংলা/ইংরেজি বাটন -->
+<style>
+  /* Google Translate-এর ওপরের অপ্রয়োজনীয় বারটি লুকানোর জন্য */
+  .goog-te-banner-frame.skiptranslate,
+  iframe.skiptranslate {
+    display: none !important;
+  }
+  body {
+    top: 0px !important;
+  }
+  #google_translate_element {
+    display: none;
+  }
+  /* আপনার ফ্লোটিং BN/EN বাটন স্টাইল */
+  .sf-auto-lang-btn {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    z-index: 99999;
+    display: flex;
+    gap: 4px;
+    background: #1e293b;
+    padding: 4px;
+    border-radius: 999px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  }
+  .sf-auto-lang-btn button {
+    border: none;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 13px;
+    background: transparent;
+    color: #cbd5e1;
+    transition: 0.2s;
+  }
+  .sf-auto-lang-btn button.active {
+    background: #2563eb;
+    color: #ffffff;
+  }
+</style>
+
+<div id="google_translate_element"></div>
+
+<div class="sf-auto-lang-btn">
+  <button id="gt-btn-bn" class="active" onclick="changeAppLang('bn')">BN</button>
+  <button id="gt-btn-en" onclick="changeAppLang('en')">EN</button>
+</div>
+
+<script type="text/javascript">
+  function googleTranslateElementInit() {
+    new google.translate.TranslateElement({
+      pageLanguage: 'bn',
+      includedLanguages: 'bn,en',
+      autoDisplay: false
+    }, 'google_translate_element');
+  }
+
+  function changeAppLang(lang) {
+    // বাটনের অ্যাক্টিভ কালার পরিবর্তন
+    document.getElementById('gt-btn-bn').classList.toggle('active', lang === 'bn');
+    document.getElementById('gt-btn-en').classList.toggle('active', lang === 'en');
+
+    // Google Translate-এর সিলেক্ট বক্স খুঁজে ভাষা পরিবর্তন
+    const select = document.querySelector('.goog-te-combo');
+    if (select) {
+      select.value = lang;
+      select.dispatchEvent(new Event('change'));
+    } else {
+      // কুকি সেট করে রিলোড (যদি স্ক্রিপ্ট লোড হতে দেরি হয়)
+      document.cookie = "googtrans=/bn/" + lang + "; path=/";
+      location.reload();
+    }
+  }
+</script>
+<script type="text/javascript" src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 
 
   
