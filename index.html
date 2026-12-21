@@ -15643,6 +15643,58 @@ body.night-mode .vch-meta-bar {
 })();
 </script>
 
- 
+ <script>
+(function() {
+  function injectIntoThreeLineMenu() {
+    if (document.getElementById('menu-btn-tour')) return;
+
+    // স্ক্রিনে দৃশ্যমান সকল বাটন ও লিংক চেক করা
+    const candidates = document.querySelectorAll('button, a, div');
+    let targetEl = null;
+
+    for (const el of candidates) {
+      // শুধুমাত্র ছোট টেক্সট থাকা এলিমেন্ট (মূল মেনু আইটেম) ধরা
+      if (el.children.length > 3) continue;
+      const txt = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (txt === 'তারিখ অনুযায়ী রিসিট ডাউনলোড' || txt.includes('তারিখ অনুযায়ী রিসিট') || txt === 'M. C. S. P') {
+        targetEl = el;
+        break;
+      }
+    }
+
+    if (targetEl && targetEl.parentNode) {
+      const btn = document.createElement('button');
+      btn.id = 'menu-btn-tour';
+      btn.type = 'button';
+      btn.innerHTML = '🏖️ কক্সবাজার সেন্টমার্টিন ট্যুর';
+      btn.style.cssText = 'width:100%; box-sizing:border-box; text-align:left; padding:13px 16px; margin:8px 0; background:linear-gradient(135deg,#0284c7,#0369a1); color:#fff; border:none; border-radius:12px; font-weight:700; cursor:pointer; font-size:15px; display:flex; align-items:center; gap:8px; box-shadow:0 3px 8px rgba(2,132,199,0.3);';
+      
+      btn.onclick = function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof window.openTourApp === 'function') {
+          window.openTourApp();
+        } else {
+          alert('ট্যুরের মূল কোডটি পেজে পাওয়া যায়নি।');
+        }
+      };
+
+      targetEl.parentNode.insertBefore(btn, targetEl.nextSibling);
+    }
+  }
+
+  // ১. পেজ লোড হওয়ার পর চেষ্টা করবে
+  window.addEventListener('load', injectIntoThreeLineMenu);
+  // ২. ৩-লাইন মেনু বা অন্য কোথাও ক্লিক করলে সাথে সাথে বসিয়ে দেবে
+  document.addEventListener('click', function() {
+    setTimeout(injectIntoThreeLineMenu, 100);
+    setTimeout(injectIntoThreeLineMenu, 400);
+  });
+  // ৩. ডায়নামিকভাবে মেনু তৈরি হলেও ধরে ফেলবে
+  const observer = new MutationObserver(injectIntoThreeLineMenu);
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
+
   
 </body></html>
