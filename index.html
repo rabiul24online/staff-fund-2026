@@ -14792,6 +14792,184 @@ body.night-mode .vch-meta-bar {
 })();
   </script>
   
+<script>
+(function() {
+  // এডিট করা এন্ট্রির SL নম্বর মনে রাখার জন্য
+  window._inlineEditSL = null;
+
+  // বর্তমানে লগইন করা ইউজার মাস্টার অ্যাডমিন (Master Password) কি না তা যাচাই করার ফাংশন
+  function isMasterLoggedIn() {
+    // ১. আপনার অ্যাপের বর্তমান ইউজার অবজেক্ট চেক করা
+    if (typeof currentUser !== 'undefined' && currentUser) {
+      if (currentUser.role === 'master' || currentUser.role === 'admin' || currentUser.isMaster === true) return true;
+      if (String(currentUser.name || '').toLowerCase().includes('master')) return true;
+    }
+    if (typeof loggedInUser !== 'undefined' && loggedInUser) {
+      if (loggedInUser.role === 'master' || loggedInUser.isMaster === true) return true;
+      if (String(loggedInUser.name || '').toLowerCase().includes('master')) return true;
+    }
+    // ২. হেডারে দেখানো লগইন ব্যাজ চেক করা (যেমন আপনার স্ক্রিনশটে "Master Admin" / "Full Access Login" দেখাচ্ছে)
+    const headerText = (document.body.innerText || '').slice(0, 400);
+    if (headerText.includes('Master Admin') && headerText.includes('Full Access')) return true;
+
+    return false;
+  }
+
+  // ফর্মের মূল POST ENTRY বাটনকে আপডেট মোডে পরিবর্তন করার ফাংশন
+  function setFormEditMode(sl, isEditing) {
+    const postBtn = document.querySelector('#sheet-dataEntry button[onclick*="postFundEntry"], #sheet-dataEntry button.btn-success');
+    const clearBtn = document.querySelector('#sheet-dataEntry button[onclick*="clearDeForm"]');
+    if (!postBtn) return;
+
+    if (isEditing) {
+      window._inlineEditSL = sl;
+      postBtn.innerHTML = '💾 UPDATE ENTRY (SL #' + sl + ')';
+      postBtn.style.background = 'linear-gradient(135deg, #d97706, #b45309)';
+      if (clearBtn) clearBtn.innerHTML = '✕ CANCEL EDIT';
+    } else {
+      window._inlineEditSL = null;
+      postBtn.innerHTML = '▶ POST ENTRY';
+      postBtn.style.background = '';
+      if (clearBtn) clearBtn.innerHTML = '↺ CLEAR FORM';
+    }
+  }
+
+  // টেবিলের Edit (✏️) বাটনে ক্লিক করলে পপআপের বদলে ফর্মে ডাটা লোড করবে (শুধু মাস্টার অ্যাডমিনের জন্য)
+  window.editLogEntry = function(sl) {
+    // মাস্টার পাসওয়ার্ড চেক (অন্য কেউ হলে সাথে সাথে আটকে দেবে)
+    if (!isMasterLoggedIn()) {
+      alert('⛔ অনুমতি নেই! এই এন্ট্রি এডিট করার অধিকার শুধুমাত্র Master Admin (মাস্টার পাসওয়ার্ড)-এর আছে।');
+      return;
+    }
+
+    // ১. Central Log টেবিল থেকে সংশ্লিষ্ট রো (row) খুঁজে বের করা
+    const rows = document.querySelectorAll('#de-log-table tbody tr');
+    let targetRow = null;
+    for (const tr of rows) {
+      const firstCell = tr.cells[0];
+      if (firstCell && firstCell.innerText.trim().replace(/[^\d]/g, '') == String(sl)) {
+        targetRow = tr;
+        break;
+      }
+    }
+
+    if (!targetRow) {
+      alert('SL #' + sl + ' এর তথ্য টেবিলে পাওয়া যায়নি।');
+      return;
+    }
+
+    // ২. টেবিলের কলাম থেকে তথ্য সংগ্রহ করা
+    const type = targetRow.cells[2] ? targetRow.cells[2].innerText.trim() : 'Expenditure';
+    const date = targetRow.cells[3] ? targetRow.cells[3].innerText.trim() : '';
+    const month = targetRow.cells[4] ? targetRow.cells[4].innerText.trim() : '';
+    const staffId = targetRow.cells[5] ? targetRow.cells[5].innerText.trim().replace(/[^\d]/g, '') : '';
+    const cat = targetRow.cells[7] ? targetRow.cells[7].innerText.trim() : '';
+    const source = targetRow.cells[8] ? targetRow.cells[8].innerText.trim() : '';
+    const desc = targetRow.cells[9] ? targetRow.cells[9].innerText.trim() : '';
+    const amountRaw = targetRow.cells[10] ? targetRow.cells[10].innerText.trim() : '0';
+    const amount = amountRaw.replace(/[^\d.]/g, '');
+
+    // ৩. Data Entry ট্যাব চালু না থাকলে চালু করা
+    if (typeof switchTabByName === 'function') {
+      switchTabByName('dataEntry');
+    }
+
+    // ৪. উপরের ফর্মের ইনপুটগুলোতে ডাটা বসানো
+    const elType = document.getElementById('de-type');
+    const elDate = document.getElementById('de-date');
+    const elMonth = document.getElementById('de-month');
+    const elStaff = document.getElementById('de-staffid');
+    const elCat = document.getElementById('de-cat');
+    const elSource = document.getElementById('de-source');
+    const elDesc = document.getElementById('de-desc');
+    const elAmount = document.getElementById('de-amount');
+
+    if (elType) {
+      elType.value = type;
+      if (typeof onDeTypeChange === 'function') onDeTypeChange();
+    }
+    if (elDate) {
+      elDate.value = date;
+      if (typeof onDeDateChange === 'function') onDeDateChange();
+    }
+    if (elMonth && month) elMonth.value = month;
+    if (elStaff) {
+      elStaff.value = staffId;
+      if (typeof onDeStaffChange === 'function') onDeStaffChange();
+    }
+    if (elCat) {
+      elCat.value = cat;
+      if (elCat.value !== cat && cat) {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.textContent = cat;
+        elCat.appendChild(opt);
+        elCat.value = cat;
+      }
+    }
+    if (elSource) elSource.value = source;
+    if (elDesc) elDesc.value = desc;
+    if (elAmount) elAmount.value = amount;
+
+    // ৫. ফর্মটিকে Edit/Update মোডে নিয়ে যাওয়া
+    setFormEditMode(sl, true);
+
+    // ৬. স্মুথলি উপরের ফর্মে স্ক্রোল করে নিয়ে যাওয়া
+    const formCard = document.querySelector('#sheet-dataEntry .form-grid');
+    if (formCard) {
+      formCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    const statusBox = document.getElementById('de-status');
+    if (statusBox) {
+      statusBox.className = 'status-banner show ok';
+      statusBox.innerHTML = '✏️ SL #' + sl + ' এডিট মোডে লোড হয়েছে। পরিবর্তন করে <b>UPDATE ENTRY</b> বাটনে ক্লিক করুন।';
+    }
+  };
+
+  // মূল postFundEntry ফাংশনকে র‍্যাপ করে আপডেট সাপোর্ট ও নিরাপত্তা যুক্ত করা
+  const _origPost = window.postFundEntry;
+  if (typeof _origPost === 'function') {
+    window.postFundEntry = function() {
+      if (window._inlineEditSL !== null) {
+        // আপডেট করার সময়ও মাস্টার অ্যাডমিন চেক করা
+        if (!isMasterLoggedIn()) {
+          alert('⛔ অনুমতি নেই! আপডেট করার জন্য Master Admin লগইন থাকতে হবে।');
+          setFormEditMode(null, false);
+          return;
+        }
+        const editSL = window._inlineEditSL;
+        if (typeof deleteLogEntry === 'function') {
+          const origConfirm = window.confirm;
+          window.confirm = function() { return true; };
+          try {
+            deleteLogEntry(editSL);
+          } finally {
+            window.confirm = origConfirm;
+          }
+        }
+        setFormEditMode(null, false);
+        const res = _origPost.apply(this, arguments);
+        const statusBox = document.getElementById('de-status');
+        if (statusBox) {
+          statusBox.className = 'status-banner show ok';
+          statusBox.innerHTML = '✅ SL #' + editSL + ' এর তথ্য সফলভাবে আপডেট করা হয়েছে!';
+        }
+        return res;
+      }
+      return _origPost.apply(this, arguments);
+    };
+  }
+
+  // Clear / Cancel বাটনে ক্লিক করলে এডিট মোড রিসেট হবে
+  const _origClear = window.clearDeForm;
+  if (typeof _origClear === 'function') {
+    window.clearDeForm = function() {
+      setFormEditMode(null, false);
+      return _origClear.apply(this, arguments);
+    };
+  }
+})();
+</script>
 
  
   
