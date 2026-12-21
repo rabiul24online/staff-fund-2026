@@ -15624,7 +15624,55 @@ body.night-mode .vch-meta-bar {
 })();
 </script>
 
-  
+  <script>
+(function() {
+  function forceAddTourButton() {
+    if (document.getElementById('menu-btn-tour')) return;
+
+    // স্ক্রিনের সব বাটন খুঁজে বের করা
+    const els = Array.from(document.querySelectorAll('button, a, div[onclick]'));
+    let anchor = null;
+
+    for (const el of els) {
+      const txt = (el.innerText || '').trim();
+      if (txt.includes('তারিখ অনুযায়ী রিসিট') || txt === 'M. C. S. P' || txt.includes('M. C. S. P')) {
+        anchor = el;
+        break;
+      }
+    }
+
+    if (anchor && anchor.parentNode) {
+      const btn = document.createElement('button');
+      btn.id = 'menu-btn-tour';
+      btn.type = 'button';
+      btn.innerHTML = '🏖️ কক্সবাজার সেন্টমার্টিন ট্যুর';
+      btn.style.cssText = 'width:100%; box-sizing:border-box; text-align:left; padding:13px 16px; margin:8px 0; background:linear-gradient(135deg,#0284c7,#0369a1); color:#fff; border:none; border-radius:12px; font-weight:700; cursor:pointer; font-size:15px; display:flex; align-items:center; gap:8px; box-shadow:0 3px 8px rgba(2,132,199,0.3);';
+      
+      btn.onclick = function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof window.openTourApp === 'function') {
+          window.openTourApp();
+        } else {
+          const ov = document.getElementById('tour-panel-overlay');
+          if (ov) {
+            ov.style.display = 'block';
+          } else {
+            alert('ট্যুরের প্যানেলটি পাওয়া যায়নি। আগের বড় কোডটি </body> এর উপরে আছে কি না চেক করুন।');
+          }
+        }
+      };
+
+      anchor.parentNode.insertBefore(btn, anchor.nextSibling);
+    }
+  }
+
+  // প্রতি ০.৫ সেকেন্ড পরপর চেক করবে, তাই মেনু খোলার সাথে সাথেই বাটন চলে আসবে
+  setInterval(forceAddTourButton, 500);
+  forceAddTourButton();
+})();
+</script>
+
 
   
 </body></html>
