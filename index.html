@@ -15191,6 +15191,229 @@ body.night-mode .vch-meta-bar {
 </div>
 
 <script>
+
+  
+  <!-- কক্সবাজার সেন্টমার্টিন ট্যুর মডিউল (সম্পূর্ণ আলাদা হিসাব) -->
+<style>
+  #tour-panel-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #f1f5f9;
+    z-index: 99990;
+    overflow-y: auto;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: #0f172a;
+    padding-bottom: 60px;
+  }
+  .tour-header {
+    background: linear-gradient(135deg, #0284c7, #0369a1);
+    color: #fff;
+    padding: 14px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+  }
+  .tour-header h2 { margin: 0; font-size: 18px; font-weight: 700; }
+  .tour-close-btn {
+    background: rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.4);
+    color: #fff;
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tour-container { max-width: 1000px; margin: 16px auto; padding: 0 12px; }
+  .tour-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .tour-kpi {
+    background: #fff;
+    padding: 14px;
+    border-radius: 12px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    border-left: 4px solid #0284c7;
+  }
+  .tour-kpi.exp { border-left-color: #e11d48; }
+  .tour-kpi.bal { border-left-color: #16a34a; }
+  .tour-kpi small { color: #64748b; font-size: 12px; display: block; }
+  .tour-kpi strong { font-size: 20px; color: #0f172a; display: block; margin-top: 4px; }
+  .tour-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+  .tour-card h3 { margin: 0 0 12px; font-size: 15px; color: #0369a1; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; }
+  .tour-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+  }
+  .tour-form-grid label { font-size: 12px; font-weight: 600; color: #334155; display: block; margin-bottom: 4px; }
+  .tour-form-grid input, .tour-form-grid select {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
+    box-sizing: border-box;
+  }
+  .tour-btn {
+    background: #0284c7;
+    color: #fff;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .tour-btn.green { background: #16a34a; }
+  .tour-btn.red { background: #e11d48; padding: 5px 9px; font-size: 12px; }
+  .tour-table-wrap { overflow-x: auto; }
+  .tour-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tour-table th, .tour-table td {
+    padding: 9px 10px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+    white-space: nowrap;
+  }
+  .tour-table th { background: #f8fafc; color: #334155; font-weight: 700; }
+  .tour-badge-dep { background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 12px; font-weight: 600; font-size: 11px; }
+  .tour-badge-exp { background: #ffe4e6; color: #9f1239; padding: 2px 8px; border-radius: 12px; font-weight: 600; font-size: 11px; }
+  .tour-cat-summary { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tour-cat-pill { background: #f1f5f9; border: 1px solid #cbd5e1; padding: 6px 12px; border-radius: 8px; font-size: 12px; }
+</style>
+
+<div id="tour-panel-overlay">
+  <div class="tour-header">
+    <h2>🏖️ কক্সবাজার সেন্টমার্টিন ট্যুর</h2>
+    <button class="tour-close-btn" onclick="closeTourApp()">✕ ফিরে যান</button>
+  </div>
+
+  <div class="tour-container">
+    <!-- KPI কার্ড -->
+    <div class="tour-kpi-grid">
+      <div class="tour-kpi">
+        <small>মোট জমা (Deposit)</small>
+        <strong id="tour-total-dep">৳ ০</strong>
+      </div>
+      <div class="tour-kpi exp">
+        <small>মোট খরচ (Expense)</small>
+        <strong id="tour-total-exp">৳ ০</strong>
+      </div>
+      <div class="tour-kpi bal">
+        <small>বর্তমান ব্যালেন্স</small>
+        <strong id="tour-balance">৳ ০</strong>
+      </div>
+      <div class="tour-kpi">
+        <small>মোট সদস্য</small>
+        <strong id="tour-total-members">0 জন</strong>
+      </div>
+    </div>
+
+    <!-- পোস্ট এন্ট্রি ফর্ম -->
+    <div class="tour-card">
+      <h3>📝 নতুন পোস্ট এন্ট্রি (জমা বা খরচ)</h3>
+      <div class="tour-form-grid">
+        <div>
+          <label>ধরন (Type)</label>
+          <select id="t-type" onchange="onTourTypeChange()">
+            <option value="deposit">টাকা জমা (Deposit)</option>
+            <option value="expense">খরচ (Expense)</option>
+          </select>
+        </div>
+        <div>
+          <label>তারিখ</label>
+          <input type="date" id="t-date">
+        </div>
+        <div id="t-member-wrap">
+          <label>স্টাফ / সদস্যের নাম</label>
+          <select id="t-member"></select>
+        </div>
+        <div id="t-cat-wrap" style="display:none;">
+          <label>খরচের ধাপ (Category)</label>
+          <select id="t-cat">
+            <option value="বাস/যাতায়াত">বাস / যাতায়াত</option>
+            <option value="হোটেল/রিসোর্ট">হোটেল / রিসোর্ট</option>
+            <option value="সেন্টমার্টিন শিপ/ট্রলার">সেন্টমার্টিন শিপ / ট্রলার</option>
+            <option value="খাবার ও নাস্তা">খাবার ও নাস্তা</option>
+            <option value="লোকাল ট্রান্সপোর্ট (চাঁদের গাড়ি/টমটম)">লোকাল ট্রান্সপোর্ট (চাঁদের গাড়ি/টমটম)</option>
+            <option value="অন্যান্য খরচ">অন্যান্য খরচ</option>
+          </select>
+        </div>
+        <div>
+          <label>টাকার পরিমাণ (BDT)</label>
+          <input type="number" id="t-amount" placeholder="যেমন: 2000">
+        </div>
+        <div>
+          <label>বিবরণ (ঐচ্ছিক)</label>
+          <input type="text" id="t-note" placeholder="বিস্তারিত লিখুন">
+        </div>
+      </div>
+      <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        <button class="tour-btn green" onclick="addTourEntry()">▶ POST ENTRY</button>
+        <button class="tour-btn" onclick="addNewTourMember()">+ নতুন সদস্য/নাম যোগ করুন</button>
+      </div>
+    </div>
+
+    <!-- খরচের ধাপ অনুযায়ী সামারি -->
+    <div class="tour-card">
+      <h3>📊 খরচের ধাপ অনুযায়ী হিসাব</h3>
+      <div id="tour-cat-summary" class="tour-cat-summary"></div>
+    </div>
+
+    <!-- কে কত জমা দিল সামারি -->
+    <div class="tour-card">
+      <h3>👥 সদস্যভিত্তিক জমার হিসাব</h3>
+      <div class="tour-table-wrap">
+        <table class="tour-table">
+          <thead>
+            <tr>
+              <th>ক্রমিক</th>
+              <th>সদস্যের নাম</th>
+              <th>মোট জমা (BDT)</th>
+            </tr>
+          </thead>
+          <tbody id="tour-member-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- সকল এন্ট্রি লগ -->
+    <div class="tour-card">
+      <h3>📋 ট্যুরের সকল এন্ট্রি লগ</h3>
+      <div class="tour-table-wrap">
+        <table class="tour-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>তারিখ</th>
+              <th>ধরন</th>
+              <th>নাম / খরচের ধাপ</th>
+              <th>বিবরণ</th>
+              <th>টাকা</th>
+              <th>অ্যাকশন</th>
+            </tr>
+          </thead>
+          <tbody id="tour-log-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
 (function() {
   const STORAGE_KEY = 'coxsbazar_saintmartin_tour_data_v1';
 
@@ -15321,7 +15544,6 @@ body.night-mode .vch-meta-bar {
   function renderTourApp() {
     const data = loadTourData();
 
-    // মেম্বার ড্রপডাউন আপডেট
     const sel = document.getElementById('t-member');
     const prevVal = sel.value;
     sel.innerHTML = '';
@@ -15333,7 +15555,6 @@ body.night-mode .vch-meta-bar {
     });
     if (prevVal && data.members.includes(prevVal)) sel.value = prevVal;
 
-    // হিসাব গণনা
     let totalDep = 0, totalExp = 0;
     const memberTotals = {};
     const catTotals = {};
@@ -15354,14 +15575,12 @@ body.night-mode .vch-meta-bar {
     document.getElementById('tour-balance').innerText = '৳ ' + (totalDep - totalExp).toLocaleString();
     document.getElementById('tour-total-members').innerText = data.members.length + ' জন';
 
-    // খরচের ধাপ সামারি
     const catWrap = document.getElementById('tour-cat-summary');
     const catKeys = Object.keys(catTotals);
     catWrap.innerHTML = catKeys.length
       ? catKeys.map(k => `<div class="tour-cat-pill"><b>${k}:</b> ৳ ${catTotals[k].toLocaleString()}</div>`).join('')
       : '<span style="color:#64748b;font-size:13px;">এখনো কোনো খরচ এন্ট্রি করা হয়নি।</span>';
 
-    // সদস্যভিত্তিক জমা টেবিল
     const memTbody = document.getElementById('tour-member-tbody');
     memTbody.innerHTML = data.members.map((m, i) => `
       <tr>
@@ -15371,7 +15590,6 @@ body.night-mode .vch-meta-bar {
       </tr>
     `).join('');
 
-    // লগ টেবিল
     const logTbody = document.getElementById('tour-log-tbody');
     logTbody.innerHTML = data.entries.length
       ? data.entries.slice().reverse().map((e, i) => `
@@ -15391,27 +15609,37 @@ body.night-mode .vch-meta-bar {
   // ৩-লাইন মেনুতে অটোমেটিক বাটন যুক্ত করা
   function injectMenuOption() {
     if (document.getElementById('menu-btn-tour')) return;
-    const menus = document.querySelectorAll('.sidebar, .side-menu, .nav-menu, .drawer, [id*="menu"], [class*="menu"]');
-    for (const m of menus) {
-      if (m.innerText && (m.innerText.includes('Data Entry') || m.innerText.includes('Dashboard'))) {
-        const btn = document.createElement('button');
-        btn.id = 'menu-btn-tour';
-        btn.innerHTML = '🏖️ কক্সবাজার সেন্টমার্টিন ট্যুর';
-        btn.style.cssText = 'width:100%;text-align:left;padding:12px 16px;margin:6px 0;background:linear-gradient(135deg,#0284c7,#0369a1);color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-size:14px;';
-        btn.onclick = function(e) {
-          e.preventDefault();
-          openTourApp();
-        };
-        m.appendChild(btn);
-        break;
+
+    const allElements = document.querySelectorAll('button, a, div');
+    let targetBtn = null;
+
+    for (const el of allElements) {
+      if (el.children.length <= 2) {
+        const txt = (el.innerText || '').trim();
+        if (txt === 'তারিখ অনুযায়ী রিসিট ডাউনলোড' || txt.includes('তারিখ অনুযায়ী রিসিট') || txt === 'M. C. S. P') {
+          targetBtn = el;
+          break;
+        }
       }
+    }
+
+    if (targetBtn && targetBtn.parentNode) {
+      const btn = document.createElement('button');
+      btn.id = 'menu-btn-tour';
+      btn.type = 'button';
+      btn.innerHTML = '🏖️ কক্সবাজার সেন্টমার্টিন ট্যুর';
+      btn.style.cssText = 'width:100%; text-align:left; padding:13px 16px; margin:8px 0; background:linear-gradient(135deg,#0284c7,#0369a1); color:#fff; border:none; border-radius:12px; font-weight:700; cursor:pointer; font-size:15px; display:flex; align-items:center; gap:8px; box-shadow:0 3px 8px rgba(2,132,199,0.3);';
+      btn.onclick = function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        openTourApp();
+      };
+      targetBtn.parentNode.insertBefore(btn, targetBtn.nextSibling);
     }
   }
 
-  window.addEventListener('load', () => {
-    injectMenuOption();
-    setTimeout(injectMenuOption, 1500);
-  });
+  window.addEventListener('load', injectMenuOption);
+  setInterval(injectMenuOption, 1000);
 })();
 </script>
 
