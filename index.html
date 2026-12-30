@@ -16280,6 +16280,253 @@ body.night-mode .vch-meta-bar {
   window.renderTourApp();
 })();
 </script>
+  <script>
+(function() {
+  const STORAGE_KEY = 'coxsbazar_saintmartin_tour_data_v1';
+
+  function isTourMaster() {
+    if (typeof currentUser !== 'undefined' && currentUser) {
+      if (currentUser.role === 'master' || currentUser.role === 'admin' || currentUser.isMaster === true) return true;
+      if (String(currentUser.name || '').toLowerCase().includes('master')) return true;
+    }
+    if (typeof loggedInUser !== 'undefined' && loggedInUser) {
+      if (loggedInUser.role === 'master' || loggedInUser.isMaster === true) return true;
+      if (String(loggedInUser.name || '').toLowerCase().includes('master')) return true;
+    }
+    const headerText = (document.body.innerText || '').slice(0, 450);
+    if (headerText.includes('Master Admin') && headerText.includes('Full Access')) return true;
+    return false;
+  }
+
+  function loadData() {
+    try {
+      const d = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (d && Array.isArray(d.entries)) return d;
+    } catch (e) {}
+    return { members: ['Staff 1', 'Staff 2', 'Staff 3'], entries: [] };
+  }
+
+  function saveData(d) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
+  }
+
+  function initExtras() {
+    const memberWrap = document.getElementById('t-member-wrap');
+    if (memberWrap && !document.getElementById('t-split-box')) {
+      const splitBox = document.createElement('div');
+      splitBox.id = 't-split-box';
+      splitBox.style.cssText = 'grid-column:1/-1; background:#f0f9ff; border:1px solid #bae6fd; padding:10px; border-radius:8px; margin-top:4px;';
+      splitBox.innerHTML = `
+        <label style="font-size:12px; font-weight:700; color:#0369a1; display:flex; align-items:center; gap:6px; cursor:pointer; margin:0;">
+          <input type="checkbox" id="t-enable-split" style="width:auto;">
+          একসাথে একাধিক জনের টাকা ভাগ করে পোস্ট করুন (Split Deposit)
+        </label>
+        <div id="t-split-members" style="display:none; flex-wrap:wrap; gap:6px; margin-top:8px;"></div>
+        <div id="t-split-preview" style="display:none; font-size:12px; color:#0f766e; font-weight:600; margin-top:6px;"></div>
+      `;
+      memberWrap.parentNode.insertBefore(splitBox, memberWrap.nextSibling);
+
+      const chk = document.getElementById('t-enable-split');
+      chk.addEventListener('change', function() {
+        const isSplit = chk.checked;
+        document.getElementById('t-split-members').style.display = isSplit ? 'flex' : 'none';
+        document.getElementById('t-split-preview').style.display = isSplit ? 'block' : 'none';
+        if (document.getElementById('t-type')?.value === 'deposit') {
+          memberWrap.style.display = isSplit ? 'none' : 'block';
+        }
+        renderSplitList();
+        updatePreview();
+      });
+
+      const amtInput = document.getElementById('t-amount');
+      if (amtInput) amtInput.addEventListener('input', updatePreview);
+
+      const typeSel = document.getElementById('t-type');
+      if (typeSel) {
+        typeSel.addEventListener('change', function() {
+          const isDep = typeSel.value === 'deposit';
+          splitBox.style.display = isDep ? 'block' : 'none';
+          if (isDep && chk.checked) memberWrap.style.display = 'none';
+        });
+      }
+    }
+
+    // ২টি নতুন বাটন যুক্ত করা
+    const postBtn = document.querySelector('#tour-panel-overlay button[onclick*="addTourEntry"]');
+    if (postBtn && postBtn.parentNode && !document.getElementById('btn-tour-settle')) {
+      const settleBtn = document.createElement('button');
+      settleBtn.id = 'btn-tour-settle';
+      settleBtn.type = 'button';
+      settleBtn.className = 'tour-btn';
+      settleBtn.style.background = '#7c3aed';
+      settleBtn.innerHTML = '⚖️ ট্যুর শেষে হিসাব ভাগ';
+      settleBtn.onclick = calculateSettlement;
+
+      const clearBtn = document.createElement('button');
+      clearBtn.id = 'btn-tour-clear-all';
+      clearBtn.type = 'button';
+      clearBtn.className = 'tour-btn';
+      clearBtn.style.background = '#dc2626';
+      clearBtn.innerHTML = '🧹 সব কিছু ক্লিয়ার';
+      clearBtn.onclick = clearAllData;
+
+      postBtn.parentNode.appendChild(settleBtn);
+      postBtn.parentNode.appendChild(clearBtn);
+    }
+
+    // হিসাব দেখানোর কার্ড
+    const container = document.querySelector('#tour-panel-overlay .tour-container');
+    if (container && !document.getElementById('tour-settlement-card')) {
+      const card = document.createElement('div');
+      card.id = 'tour-settlement-card';
+      card.className = 'tour-card';
+      card.style.display = 'none';
+      card.style.border = '2px solid #7c3aed';
+      card.innerHTML = `
+        <h3 style="color:#6d28d9;">⚖️ ট্যুর শেষে জনপ্রতি হিসাব ও সেটেলমেন্ট</h3>
+        <div id="tour-settlement-summary" style="font-size:13px; margin-bottom:10px; font-weight:600; color:#334155;"></div>
+        <div class="tour-table-wrap">
+          <table class="tour-table">
+            <thead>
+              <tr>
+                <th>সদস্যের নাম</th>
+                <th>মোট জমা</th>
+                <th>জনপ্রতি খরচ</th>
+                <th>অবস্থা (পাবে / দেবে)</th>
+              </tr>
+            </thead>
+            <tbody id="tour-settlement-tbody"></tbody>
+          </table>
+        </div>
+      `;
+      container.insertBefore(card, container.children[2] || null);
+    }
+  }
+
+  function renderSplitList() {
+    const wrap = document.getElementById('t-split-members');
+    if (!wrap) return;
+    const data = loadData();
+    const prev = Array.from(document.querySelectorAll('.t-split-chk:checked')).map(c => c.value);
+    wrap.innerHTML = data.members.map(m => `
+      <label style="background:#fff; border:1px solid #cbd5e1; padding:5px 10px; border-radius:20px; font-size:12px; display:flex; align-items:center; gap:5px; cursor:pointer; font-weight:600;">
+        <input type="checkbox" class="t-split-chk" value="${m}" ${prev.includes(m) ? 'checked' : ''} style="width:auto;">
+        ${m}
+      </label>
+    `).join('');
+    wrap.querySelectorAll('.t-split-chk').forEach(c => c.addEventListener('change', updatePreview));
+  }
+
+  function updatePreview() {
+    const preview = document.getElementById('t-split-preview');
+    if (!preview || !document.getElementById('t-enable-split')?.checked) return;
+    const checked = document.querySelectorAll('.t-split-chk:checked');
+    const total = Number(document.getElementById('t-amount')?.value) || 0;
+    if (checked.length > 0 && total > 0) {
+      preview.innerText = `💡 ${checked.length} জনের নামে সমানভাবে ৳ ${(total / checked.length).toFixed(2)} করে আলাদা পোস্ট হবে।`;
+    } else {
+      preview.innerText = 'যাদের নামে টাকা ভাগ হবে, উপরের তালিকা থেকে তাদের টিক (✓) দিন।';
+    }
+  }
+
+  // আগের addTourEntry ফাংশনকে ওভাররাইড করে Split সুবিধা চালু করা
+  const _origAdd = window.addTourEntry;
+  window.addTourEntry = function() {
+    const type = document.getElementById('t-type')?.value;
+    const isSplit = document.getElementById('t-enable-split')?.checked;
+    if (type === 'deposit' && isSplit) {
+      const date = document.getElementById('t-date')?.value || new Date().toISOString().split('T')[0];
+      const amount = Number(document.getElementById('t-amount')?.value);
+      const note = (document.getElementById('t-note')?.value || '').trim();
+      const checked = Array.from(document.querySelectorAll('.t-split-chk:checked')).map(c => c.value);
+
+      if (!amount || amount <= 0) { alert('সঠিক টাকার পরিমাণ লিখুন।'); return; }
+      if (checked.length === 0) { alert('যাদের নামে টাকা ভাগ হবে, তাদের সিলেক্ট করুন।'); return; }
+
+      const data = loadData();
+      const share = Number((amount / checked.length).toFixed(2));
+      const baseId = Date.now();
+      checked.forEach((m, i) => {
+        data.entries.push({
+          id: baseId + i,
+          date,
+          type: 'deposit',
+          label: m,
+          note: (note ? note + ' ' : '') + `(ভাগ: ${checked.length} জন, মোট ৳${amount})`,
+          amount: share
+        });
+      });
+      saveData(data);
+      document.getElementById('t-amount').value = '';
+      document.getElementById('t-note').value = '';
+      document.querySelectorAll('.t-split-chk').forEach(c => c.checked = false);
+      updatePreview();
+      if (typeof window.renderTourApp === 'function') window.renderTourApp();
+      return;
+    }
+    if (typeof _origAdd === 'function') _origAdd.apply(this, arguments);
+  };
+
+  function calculateSettlement() {
+    const data = loadData();
+    const card = document.getElementById('tour-settlement-card');
+    const summary = document.getElementById('tour-settlement-summary');
+    const tbody = document.getElementById('tour-settlement-tbody');
+    if (!card || !tbody) return;
+
+    let totalDep = 0, totalExp = 0;
+    const memberTotals = {};
+    data.members.forEach(m => memberTotals[m] = 0);
+    data.entries.forEach(e => {
+      if (e.type === 'deposit') {
+        totalDep += e.amount;
+        memberTotals[e.label] = (memberTotals[e.label] || 0) + e.amount;
+      } else {
+        totalExp += e.amount;
+      }
+    });
+
+    const count = data.members.length || 1;
+    const perHead = totalExp / count;
+    const balance = totalDep - totalExp;
+
+    summary.innerHTML = `মোট সদস্য: <b>${count} জন</b> | মোট জমা: <b>৳ ${totalDep.toLocaleString()}</b> | মোট খরচ: <b>৳ ${totalExp.toLocaleString()}</b> | জনপ্রতি খরচ: <b style="color:#6d28d9;">৳ ${perHead.toFixed(2)}</b> | অবশিষ্ট: <b>৳ ${balance.toFixed(2)}</b>`;
+
+    tbody.innerHTML = data.members.map(m => {
+      const paid = memberTotals[m] || 0;
+      const diff = paid - perHead;
+      const statusHtml = diff >= 0
+        ? `<span style="color:#16a34a; font-weight:700;">ফেরত পাবে ৳ ${diff.toFixed(2)}</span>`
+        : `<span style="color:#dc2626; font-weight:700;">আরও দেবে ৳ ${Math.abs(diff).toFixed(2)}</span>`;
+      return `<tr><td><b>${m}</b></td><td>৳ ${paid.toLocaleString()}</td><td>৳ ${perHead.toFixed(2)}</td><td>${statusHtml}</td></tr>`;
+    }).join('');
+
+    card.style.display = 'block';
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function clearAllData() {
+    if (!isTourMaster()) {
+      alert('⛔ অনুমতি নেই! ট্যুরের সব হিসাব ক্লিয়ার করতে শুধুমাত্র Master Admin (মাস্টার পাসওয়ার্ড) লগইন থাকতে হবে।');
+      return;
+    }
+    if (!confirm('⚠️ সতর্কতা! আপনি কি এই ট্যুরের সকল জমা ও খরচের হিসাব মুছে ফেলতে চান?')) return;
+    if (!confirm('শেষবারের মতো নিশ্চিত করুন: মুছে ফেললে এই ডাটা আর ফিরিয়ে আনা যাবে না!')) return;
+
+    const data = loadData();
+    data.entries = [];
+    saveData(data);
+    const card = document.getElementById('tour-settlement-card');
+    if (card) card.style.display = 'none';
+    if (typeof window.renderTourApp === 'function') window.renderTourApp();
+    alert('✅ ট্যুরের সকল এন্ট্রি সফলভাবে ক্লিয়ার করা হয়েছে।');
+  }
+
+  // পেজ লোড ও ট্যুর ওপেন হলেই অটোমেটিক নতুন বাটনগুলো বসে যাবে
+  initExtras();
+  setInterval(initExtras, 1000);
+})();
+</script>
 
   
 </body></html>
