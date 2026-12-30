@@ -15672,11 +15672,405 @@ body.night-mode .vch-meta-bar {
   forceAddTourButton();
 })();
 </script>
+<!-- কক্সবাজার সেন্টমার্টিন ট্যুর - পাসওয়ার্ড অ্যাক্সেস কন্ট্রোল + Google Drive লাইভ সিঙ্ক -->
+<style>
+  #tour-panel-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #f1f5f9;
+    z-index: 99995;
+    overflow-y: auto;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: #0f172a;
+    padding-bottom: 60px;
+  }
+  .tour-header {
+    background: linear-gradient(135deg, #0284c7, #0369a1);
+    color: #fff;
+    padding: 14px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+  }
+  .tour-header h2 { margin: 0; font-size: 16px; font-weight: 700; }
+  .tour-header-actions { display: flex; gap: 6px; align-items: center; }
+  .tour-sync-btn, .tour-close-btn, .tour-cfg-btn {
+    background: rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.4);
+    color: #fff;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .tour-sync-status {
+    font-size: 11px;
+    background: #e0f2fe;
+    color: #0369a1;
+    padding: 4px 10px;
+    border-radius: 20px;
+    display: inline-block;
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+  .tour-container { max-width: 1000px; margin: 14px auto; padding: 0 12px; }
+  .tour-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .tour-kpi {
+    background: #fff;
+    padding: 14px;
+    border-radius: 12px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    border-left: 4px solid #0284c7;
+  }
+  .tour-kpi.exp { border-left-color: #e11d48; }
+  .tour-kpi.bal { border-left-color: #16a34a; }
+  .tour-kpi small { color: #64748b; font-size: 12px; display: block; }
+  .tour-kpi strong { font-size: 20px; color: #0f172a; display: block; margin-top: 4px; }
+  .tour-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+  .tour-card h3 {
+    margin: 0 0 12px;
+    font-size: 15px;
+    color: #0369a1;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 8px;
+  }
+  .tour-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+  }
+  .tour-form-grid label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #334155;
+    display: block;
+    margin-bottom: 4px;
+  }
+  .tour-form-grid input, .tour-form-grid select {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
+    box-sizing: border-box;
+    background: #fff;
+  }
+  .tour-split-box {
+    grid-column: 1 / -1;
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    padding: 10px;
+    border-radius: 8px;
+    margin-top: 2px;
+  }
+  .tour-split-chip {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .tour-btn-row {
+    margin-top: 12px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .tour-btn {
+    background: #0284c7;
+    color: #fff;
+    border: none;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .tour-btn.green { background: #16a34a; }
+  .tour-btn.purple { background: #7c3aed; }
+  .tour-btn.danger { background: #dc2626; }
+  .tour-btn.amber { background: #d97706; }
+  .tour-btn.edit-sm { background: #0284c7; padding: 5px 8px; font-size: 11px; margin-right: 4px; }
+  .tour-btn.red-sm { background: #e11d48; padding: 5px 8px; font-size: 11px; }
+  .tour-table-wrap { overflow-x: auto; }
+  .tour-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tour-table th, .tour-table td {
+    padding: 9px 10px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+    white-space: nowrap;
+  }
+  .tour-table th { background: #f8fafc; color: #334155; font-weight: 700; }
+  .tour-badge-dep { background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 12px; font-weight: 600; font-size: 11px; }
+  .tour-badge-exp { background: #ffe4e6; color: #9f1239; padding: 2px 8px; border-radius: 12px; font-weight: 600; font-size: 11px; }
+  .tour-cat-summary { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tour-cat-pill { background: #f1f5f9; border: 1px solid #cbd5e1; padding: 6px 12px; border-radius: 8px; font-size: 12px; }
+  .tour-access-box {
+    display: none;
+    background: #fffbeb;
+    border: 2px solid #f59e0b;
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 16px;
+  }
+  .tour-access-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    margin-top: 8px;
+    font-size: 13px;
+  }
+  .tour-access-row label { display: flex; align-items: center; gap: 6px; font-weight: 600; cursor: pointer; }
+</style>
+
+<div id="tour-panel-overlay">
+  <div class="tour-header">
+    <h2>🏖️ কক্সবাজার সেন্টমার্টিন ট্যুর</h2>
+    <div class="tour-header-actions">
+      <button type="button" class="tour-cfg-btn" onclick="window.toggleTourAccessPanel()">⚙️ অ্যাক্সেস কন্ট্রোল</button>
+      <button type="button" class="tour-sync-btn" onclick="window.syncTourFromDrive(true)">↻ সিঙ্ক</button>
+      <button type="button" class="tour-close-btn" onclick="window.closeTourApp()">✕ ফিরে যান</button>
+    </div>
+  </div>
+
+  <div class="tour-container">
+    <div id="tour-sync-badge" class="tour-sync-status">☁️ Google Drive লাইভ সিঙ্ক চালু হচ্ছে...</div>
+
+    <!-- অ্যাপ কনফিগার: পাসওয়ার্ড ও অ্যাক্সেস কন্ট্রোল প্যানেল -->
+    <div id="tour-access-panel" class="tour-access-box">
+      <h3 style="margin:0 0 6px; color:#b45309; font-size:15px;">🔐 ট্যুর পাসওয়ার্ড ও অ্যাক্সেস কন্ট্রোল (শুধু Master Admin)</h3>
+      <p style="margin:0 0 8px; font-size:12px; color:#78350f;">এখান থেকে ঠিক করুন কক্সবাজার ট্যুরের এন্ট্রি কে এডিট ও ডিলিট করতে পারবে এবং আলাদা পাসওয়ার্ড সেট করুন।</p>
+      <div class="tour-form-grid">
+        <div>
+          <label>ট্যুর এডিট/ডিলিট পাসওয়ার্ড</label>
+          <input type="text" id="t-cfg-pass" placeholder="যেমন: tour2026">
+        </div>
+        <div style="display:flex; flex-direction:column; justify-content:center; gap:6px;">
+          <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
+            <input type="checkbox" id="t-cfg-allow-edit" style="width:auto;">
+            সকলকে এডিট (Edit) করার অ্যাক্সেস দিন
+          </label>
+          <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
+            <input type="checkbox" id="t-cfg-allow-delete" style="width:auto;">
+            সকলকে ডিলিট (Delete) করার অ্যাক্সেস দিন
+          </label>
+        </div>
+      </div>
+      <div class="tour-btn-row">
+        <button type="button" class="tour-btn amber" onclick="window.saveTourAccessConfig()">💾 অ্যাক্সেস সেভ করুন</button>
+        <button type="button" class="tour-btn" style="background:#64748b;" onclick="window.toggleTourAccessPanel()">বন্ধ করুন</button>
+      </div>
+    </div>
+
+    <!-- KPI কার্ড -->
+    <div class="tour-kpi-grid">
+      <div class="tour-kpi">
+        <small>মোট জমা (Deposit)</small>
+        <strong id="tour-total-dep">৳ 0</strong>
+      </div>
+      <div class="tour-kpi exp">
+        <small>মোট খরচ (Expense)</small>
+        <strong id="tour-total-exp">৳ 0</strong>
+      </div>
+      <div class="tour-kpi bal">
+        <small>বর্তমান ব্যালেন্স</small>
+        <strong id="tour-balance">৳ 0</strong>
+      </div>
+      <div class="tour-kpi">
+        <small>মোট সদস্য</small>
+        <strong id="tour-total-members">0 জন</strong>
+      </div>
+    </div>
+
+    <!-- পোস্ট এন্ট্রি ফর্ম -->
+    <div class="tour-card">
+      <h3>📝 নতুন পোস্ট এন্ট্রি (জমা বা খরচ)</h3>
+      <div class="tour-form-grid">
+        <div>
+          <label>ধরন (Type)</label>
+          <select id="t-type" onchange="window.onTourTypeChange()">
+            <option value="deposit">টাকা জমা (Deposit)</option>
+            <option value="expense">খরচ (Expense)</option>
+          </select>
+        </div>
+        <div>
+          <label>তারিখ</label>
+          <input type="date" id="t-date">
+        </div>
+        <div id="t-member-wrap">
+          <label>স্টাফ / সদস্যের নাম</label>
+          <select id="t-member"></select>
+        </div>
+        <div id="t-cat-wrap" style="display:none;">
+          <label>খরচের ধাপ (Category)</label>
+          <select id="t-cat">
+            <option value="বাস / যাতায়াত">বাস / যাতায়াত</option>
+            <option value="হোটেল / রিসোর্ট">হোটেল / রিসোর্ট</option>
+            <option value="সেন্টমার্টিন শিপ / ট্রলার">সেন্টমার্টিন শিপ / ট্রলার</option>
+            <option value="খাবার ও নাস্তা">খাবার ও নাস্তা</option>
+            <option value="লোকাল ট্রান্সপোর্ট (চাঁদের গাড়ি/টমটম)">লোকাল ট্রান্সপোর্ট (চাঁদের গাড়ি/টমটম)</option>
+            <option value="অন্যান্য খরচ">অন্যান্য খরচ</option>
+          </select>
+        </div>
+        <div>
+          <label>টাকার পরিমাণ (BDT)</label>
+          <input type="number" id="t-amount" placeholder="যেমন: 3000" oninput="window.updateTourSplitPreview()">
+        </div>
+        <div>
+          <label>বিবরণ (ঐচ্ছিক)</label>
+          <input type="text" id="t-note" placeholder="যেমন: রহিম ভাই সবার হয়ে দিয়েছেন">
+        </div>
+
+        <!-- স্প্লিট ডিপোজিট বক্স -->
+        <div id="t-split-box" class="tour-split-box">
+          <label style="color:#0369a1; display:flex; align-items:center; gap:6px; cursor:pointer; margin:0; font-weight:700;">
+            <input type="checkbox" id="t-enable-split" onchange="window.toggleTourSplitMode()" style="width:auto;">
+            একসাথে একাধিক জনের টাকা ভাগ করে পোস্ট করুন (Split Deposit)
+          </label>
+          <div id="t-split-members" style="display:none; flex-wrap:wrap; gap:6px; margin-top:8px;"></div>
+          <div id="t-split-preview" style="display:none; font-size:12px; color:#0f766e; font-weight:600; margin-top:6px;"></div>
+        </div>
+      </div>
+
+      <div class="tour-btn-row">
+        <button type="button" class="tour-btn green" onclick="window.addTourEntry()">▶ POST ENTRY</button>
+        <button type="button" class="tour-btn" onclick="window.addNewTourMember()">+ নতুন সদস্য</button>
+        <button type="button" class="tour-btn purple" onclick="window.calculateTourSettlement()">⚖️ ট্যুর শেষে হিসাব ভাগ</button>
+        <button type="button" class="tour-btn danger" onclick="window.clearAllTourData()">🧹 সব কিছু ক্লিয়ার</button>
+      </div>
+    </div>
+
+    <!-- ট্যুর শেষে জনপ্রতি হিসাব ও সেটেলমেন্ট কার্ড -->
+    <div id="tour-settlement-card" class="tour-card" style="display:none; border:2px solid #7c3aed;">
+      <h3 style="color:#6d28d9;">⚖️ ট্যুর শেষে জনপ্রতি হিসাব ও সেটেলমেন্ট</h3>
+      <div id="tour-settlement-summary" style="font-size:13px; margin-bottom:10px; font-weight:600; color:#334155;"></div>
+      <div class="tour-table-wrap">
+        <table class="tour-table">
+          <thead>
+            <tr>
+              <th>সদস্যের নাম</th>
+              <th>মোট জমা</th>
+              <th>জনপ্রতি খরচ</th>
+              <th>অবস্থা (পাবে / দেবে)</th>
+            </tr>
+          </thead>
+          <tbody id="tour-settlement-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- খরচের ধাপ সামারি -->
+    <div class="tour-card">
+      <h3>📊 খরচের ধাপ অনুযায়ী হিসাব</h3>
+      <div id="tour-cat-summary" class="tour-cat-summary"></div>
+    </div>
+
+    <!-- সদস্যভিত্তিক জমার হিসাব -->
+    <div class="tour-card">
+      <h3>👥 সদস্যভিত্তিক জমার হিসাব</h3>
+      <div class="tour-table-wrap">
+        <table class="tour-table">
+          <thead>
+            <tr>
+              <th>ক্রমিক</th>
+              <th>সদস্যের নাম</th>
+              <th>মোট জমা (BDT)</th>
+            </tr>
+          </thead>
+          <tbody id="tour-member-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- সকল এন্ট্রি লগ -->
+    <div class="tour-card">
+      <h3>📋 ট্যুরের সকল এন্ট্রি লগ</h3>
+      <div class="tour-table-wrap">
+        <table class="tour-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>তারিখ</th>
+              <th>ধরন</th>
+              <th>নাম / খরচের ধাপ</th>
+              <th>বিবরণ</th>
+              <th>টাকা</th>
+              <th>অ্যাকশন</th>
+            </tr>
+          </thead>
+          <tbody id="tour-log-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
 
 <script>
 (function() {
-  const STORAGE_KEY = 'coxsbazar_saintmartin_tour_data_v1';
+  let tourData = {
+    members: [],
+    entries: [],
+    access: { password: '', allowEdit: false, allowDelete: false }
+  };
+  let isSyncing = false;
 
+  function setSyncBadge(text, bg, color) {
+    const b = document.getElementById('tour-sync-badge');
+    if (!b) return;
+    b.innerText = text;
+    if (bg) b.style.background = bg;
+    if (color) b.style.color = color;
+  }
+
+  function getExistingAppScriptUrl() {
+    const candidates = [
+      window.SCRIPT_URL, window.WEB_APP_URL, window.API_URL,
+      window.GOOGLE_SCRIPT_URL, window.SHEET_URL, window.DRIVE_URL,
+      window.APP_SCRIPT_URL, window.gasUrl, window.scriptUrl
+    ];
+    for (const c of candidates) {
+      if (typeof c === 'string' && c.includes('script.google.com/macros/s/')) return c.trim();
+    }
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      const v = localStorage.getItem(k) || '';
+      if (v.includes('script.google.com/macros/s/')) {
+        const match = v.match(/https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec/);
+        if (match) return match[0];
+      }
+    }
+    const inputs = document.querySelectorAll('input[type="text"], input[type="url"], input[type="hidden"]');
+    for (const inp of inputs) {
+      if (inp.value && inp.value.includes('script.google.com/macros/s/')) return inp.value.trim();
+    }
+    return '';
+  }
+
+  // Master Admin চেক
   function isTourMaster() {
     if (typeof currentUser !== 'undefined' && currentUser) {
       if (currentUser.role === 'master' || currentUser.role === 'admin' || currentUser.isMaster === true) return true;
@@ -15688,6 +16082,30 @@ body.night-mode .vch-meta-bar {
     }
     const headerText = (document.body.innerText || '').slice(0, 450);
     if (headerText.includes('Master Admin') && headerText.includes('Full Access')) return true;
+    return false;
+  }
+
+  // এডিট বা ডিলিট পারমিশন ও পাসওয়ার্ড যাচাই
+  function checkTourPermission(actionType) {
+    // Master Admin হলে সবসময় অনুমতি আছে
+    if (isTourMaster()) return true;
+
+    const acc = tourData.access || { password: '', allowEdit: false, allowDelete: false };
+
+    // যদি সবার জন্য অ্যাক্সেস অন করা থাকে
+    if (actionType === 'edit' && acc.allowEdit) return true;
+    if (actionType === 'delete' && acc.allowDelete) return true;
+
+    // যদি আলাদা ট্যুর পাসওয়ার্ড সেট করা থাকে, তাহলে পাসওয়ার্ড চাইবে
+    if (acc.password && acc.password.trim() !== '') {
+      const label = actionType === 'edit' ? 'এডিট (Edit)' : 'ডিলিট (Delete)';
+      const entered = prompt(`🔐 ট্যুরের এন্ট্রি ${label} করতে পাসওয়ার্ড দিন:`);
+      if (entered === acc.password) return true;
+      if (entered !== null) alert('❌ ভুল পাসওয়ার্ড!');
+      return false;
+    }
+
+    alert(`⛔ অনুমতি নেই! ${actionType === 'edit' ? 'এডিট' : 'ডিলিট'} করতে Master Admin লগইন থাকতে হবে অথবা "অ্যাক্সেস কন্ট্রোল" থেকে পারমিশন/পাসওয়ার্ড সেট করতে হবে।`);
     return false;
   }
 
@@ -15703,105 +16121,116 @@ body.night-mode .vch-meta-bar {
     return names;
   }
 
-  function loadTourData() {
-    let data = null;
-    try { data = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) {}
-    if (!data || !Array.isArray(data.entries)) {
-      data = { members: getExistingStaffNames(), entries: [] };
-      if (!data.members || data.members.length === 0) {
-        data.members = ['Staff 1', 'Staff 2', 'Staff 3'];
-      }
-      saveTourData(data);
+  function ensureDataInitialized() {
+    if (!Array.isArray(tourData.members) || tourData.members.length === 0) {
+      const existing = getExistingStaffNames();
+      tourData.members = existing.length > 0 ? existing : ['Staff 1', 'Staff 2', 'Staff 3'];
     }
-    return data;
+    if (!Array.isArray(tourData.entries)) tourData.entries = [];
+    if (!tourData.access) tourData.access = { password: '', allowEdit: false, allowDelete: false };
   }
 
-  function saveTourData(data) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  }
-
-  window.renderTourApp = function() {
-    const data = loadTourData();
-    const sel = document.getElementById('t-member');
-    if (sel) {
-      const prevVal = sel.value;
-      sel.innerHTML = '';
-      data.members.forEach(m => {
-        const opt = document.createElement('option');
-        opt.value = m;
-        opt.textContent = m;
-        sel.appendChild(opt);
-      });
-      if (prevVal && data.members.includes(prevVal)) sel.value = prevVal;
+  // অ্যাক্সেস কন্ট্রোল প্যানেল খোলা/বন্ধ
+  window.toggleTourAccessPanel = function() {
+    if (!isTourMaster()) {
+      alert('⛔ শুধুমাত্র Master Admin পাসওয়ার্ড ও অ্যাক্সেস কন্ট্রোল পরিবর্তন করতে পারবেন।');
+      return;
     }
-
-    let totalDep = 0, totalExp = 0;
-    const memberTotals = {};
-    const catTotals = {};
-    data.members.forEach(m => memberTotals[m] = 0);
-
-    data.entries.forEach(e => {
-      if (e.type === 'deposit') {
-        totalDep += e.amount;
-        memberTotals[e.label] = (memberTotals[e.label] || 0) + e.amount;
-      } else {
-        totalExp += e.amount;
-        catTotals[e.label] = (catTotals[e.label] || 0) + e.amount;
-      }
-    });
-
-    const elDep = document.getElementById('tour-total-dep');
-    const elExp = document.getElementById('tour-total-exp');
-    const elBal = document.getElementById('tour-balance');
-    const elMem = document.getElementById('tour-total-members');
-    if (elDep) elDep.innerText = '৳ ' + totalDep.toLocaleString();
-    if (elExp) elExp.innerText = '৳ ' + totalExp.toLocaleString();
-    if (elBal) elBal.innerText = '৳ ' + (totalDep - totalExp).toLocaleString();
-    if (elMem) elMem.innerText = data.members.length + ' জন';
-
-    const catWrap = document.getElementById('tour-cat-summary');
-    if (catWrap) {
-      const catKeys = Object.keys(catTotals);
-      catWrap.innerHTML = catKeys.length
-        ? catKeys.map(k => `<div class="tour-cat-pill"><b>${k}:</b> ৳ ${catTotals[k].toLocaleString()}</div>`).join('')
-        : '<span style="color:#64748b;font-size:13px;">এখনো কোনো খরচ এন্ট্রি করা হয়নি।</span>';
-    }
-
-    const memTbody = document.getElementById('tour-member-tbody');
-    if (memTbody) {
-      memTbody.innerHTML = data.members.map((m, i) => `
-        <tr>
-          <td>${i + 1}</td>
-          <td><b>${m}</b></td>
-          <td style="color:#166534;font-weight:700;">৳ ${(memberTotals[m] || 0).toLocaleString()}</td>
-        </tr>
-      `).join('');
-    }
-
-    const logTbody = document.getElementById('tour-log-tbody');
-    if (logTbody) {
-      logTbody.innerHTML = data.entries.length
-        ? data.entries.slice().reverse().map((e, i) => `
-            <tr>
-              <td>${data.entries.length - i}</td>
-              <td>${e.date}</td>
-              <td>${e.type === 'deposit' ? '<span class="tour-badge-dep">জমা</span>' : '<span class="tour-badge-exp">খরচ</span>'}</td>
-              <td><b>${e.label}</b></td>
-              <td>${e.note || '-'}</td>
-              <td style="font-weight:700;">৳ ${e.amount.toLocaleString()}</td>
-              <td><button class="tour-btn red" type="button" onclick="window.deleteTourEntry(${e.id})">🗑 ডিলিট</button></td>
-            </tr>
-          `).join('')
-        : '<tr><td colspan="7" style="text-align:center;color:#64748b;">এখনো কোনো এন্ট্রি নেই।</td></tr>';
+    const panel = document.getElementById('tour-access-panel');
+    if (!panel) return;
+    const isHidden = panel.style.display === 'none' || panel.style.display === '';
+    if (isHidden) {
+      ensureDataInitialized();
+      document.getElementById('t-cfg-pass').value = tourData.access.password || '';
+      document.getElementById('t-cfg-allow-edit').checked = !!tourData.access.allowEdit;
+      document.getElementById('t-cfg-allow-delete').checked = !!tourData.access.allowDelete;
+      panel.style.display = 'block';
+    } else {
+      panel.style.display = 'none';
     }
   };
+
+  window.saveTourAccessConfig = function() {
+    if (!isTourMaster()) {
+      alert('⛔ শুধুমাত্র Master Admin এই সেটিংস সেভ করতে পারবেন।');
+      return;
+    }
+    ensureDataInitialized();
+    tourData.access = {
+      password: document.getElementById('t-cfg-pass').value.trim(),
+      allowEdit: document.getElementById('t-cfg-allow-edit').checked,
+      allowDelete: document.getElementById('t-cfg-allow-delete').checked
+    };
+    document.getElementById('tour-access-panel').style.display = 'none';
+    saveTourToDrive();
+    alert('✅ ট্যুরের পাসওয়ার্ড ও অ্যাক্সেস কন্ট্রোল সেভ হয়েছে!');
+  };
+
+  // Google Drive থেকে লাইভ ডাটা আনা
+  window.syncTourFromDrive = async function(showMsg) {
+    const url = getExistingAppScriptUrl();
+    if (!url) {
+      ensureDataInitialized();
+      setSyncBadge('⚠️ মূল অ্যাপের Google Script লিংক পাওয়া যায়নি', '#fee2e2', '#b91c1c');
+      window.renderTourApp();
+      return;
+    }
+    if (isSyncing) return;
+    isSyncing = true;
+    setSyncBadge('🔄 Google Drive থেকে আপডেট হচ্ছে...', '#fef3c7', '#92400e');
+    try {
+      const res = await fetch(url + (url.includes('?') ? '&' : '?') + 'action=getTour&t=' + Date.now());
+      const data = await res.json();
+      if (data && (Array.isArray(data.entries) || Array.isArray(data.members))) {
+        tourData = {
+          members: Array.isArray(data.members) && data.members.length > 0 ? data.members : getExistingStaffNames(),
+          entries: Array.isArray(data.entries) ? data.entries : [],
+          access: data.access || { password: '', allowEdit: false, allowDelete: false }
+        };
+        ensureDataInitialized();
+        window.renderTourApp();
+        setSyncBadge('✅ Google Drive-এর সাথে লাইভ সিঙ্ক হয়েছে', '#dcfce7', '#166534');
+        if (showMsg) alert('✅ Google Drive থেকে সর্বশেষ তথ্য আপডেট হয়েছে!');
+      } else {
+        setSyncBadge('⚠️ ড্রাইভ থেকে সঠিক ডাটা আসেনি', '#fee2e2', '#b91c1c');
+      }
+    } catch (e) {
+      console.error('Tour Drive load error:', e);
+      setSyncBadge('⚠️ সিঙ্ক ব্যর্থ হয়েছে (ইন্টারনেট বা Script চেক করুন)', '#fee2e2', '#b91c1c');
+    } finally {
+      isSyncing = false;
+    }
+  };
+
+  // Google Drive-এ লাইভ ডাটা সেভ করা
+  async function saveTourToDrive() {
+    const url = getExistingAppScriptUrl();
+    if (!url) {
+      alert('⚠️ মূল অ্যাপের Google Script লিংক পাওয়া যায়নি, তাই ড্রাইভে সেভ করা যায়নি।');
+      return;
+    }
+    setSyncBadge('⏳ Google Drive-এ সেভ হচ্ছে...', '#fef3c7', '#92400e');
+    try {
+      await fetch(url, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'saveTour', data: tourData })
+      });
+      setSyncBadge('✅ Google Drive-এ সেভ হয়েছে', '#dcfce7', '#166534');
+    } catch (e) {
+      console.error('Tour Drive save error:', e);
+      setSyncBadge('⚠️ ড্রাইভে সেভ করতে সমস্যা হয়েছে', '#fee2e2', '#b91c1c');
+      alert('⚠️ Google Drive-এ সেভ করতে সমস্যা হয়েছে। ইন্টারনেট সংযোগ চেক করুন।');
+    }
+  }
 
   window.openTourApp = function() {
     const ov = document.getElementById('tour-panel-overlay');
     if (ov) ov.style.display = 'block';
     const d = document.getElementById('t-date');
     if (d && !d.value) d.value = new Date().toISOString().split('T')[0];
+    ensureDataInitialized();
     window.renderTourApp();
+    window.syncTourFromDrive(false);
   };
 
   window.closeTourApp = function() {
@@ -15811,340 +16240,46 @@ body.night-mode .vch-meta-bar {
 
   window.onTourTypeChange = function() {
     const type = document.getElementById('t-type').value;
-    const mWrap = document.getElementById('t-member-wrap');
-    const cWrap = document.getElementById('t-cat-wrap');
-    if (mWrap) mWrap.style.display = (type === 'deposit') ? 'block' : 'none';
-    if (cWrap) cWrap.style.display = (type === 'expense') ? 'block' : 'none';
+    const isSplit = document.getElementById('t-enable-split').checked;
+    document.getElementById('t-member-wrap').style.display = (type === 'deposit' && !isSplit) ? 'block' : 'none';
+    document.getElementById('t-split-box').style.display = (type === 'deposit') ? 'block' : 'none';
+    document.getElementById('t-cat-wrap').style.display = (type === 'expense') ? 'block' : 'none';
   };
 
-  window.addNewTourMember = function() {
-    const name = prompt('নতুন সদস্য/স্টাফের নাম লিখুন:');
-    if (!name || !name.trim()) return;
-    const data = loadTourData();
-    if (!data.members.includes(name.trim())) {
-      data.members.push(name.trim());
-      saveTourData(data);
-      window.renderTourApp();
-      alert('✅ "' + name.trim() + '" তালিকাভুক্ত হয়েছে।');
-    } else {
-      alert('এই নামটি ইতিমধ্যেই তালিকায় আছে।');
-    }
-  };
-
-  window.addTourEntry = function() {
+  window.toggleTourSplitMode = function() {
+    const isSplit = document.getElementById('t-enable-split').checked;
     const type = document.getElementById('t-type').value;
-    const date = document.getElementById('t-date').value || new Date().toISOString().split('T')[0];
-    const amount = Number(document.getElementById('t-amount').value);
-    const note = document.getElementById('t-note').value.trim();
-
-    if (!amount || amount <= 0) {
-      alert('সঠিক টাকার পরিমাণ লিখুন।');
-      return;
+    document.getElementById('t-split-members').style.display = isSplit ? 'flex' : 'none';
+    document.getElementById('t-split-preview').style.display = isSplit ? 'block' : 'none';
+    if (type === 'deposit') {
+      document.getElementById('t-member-wrap').style.display = isSplit ? 'none' : 'block';
     }
-
-    const data = loadTourData();
-    const label = (type === 'deposit')
-      ? document.getElementById('t-member').value
-      : document.getElementById('t-cat').value;
-
-    data.entries.push({ id: Date.now(), date, type, label, note, amount });
-    saveTourData(data);
-    document.getElementById('t-amount').value = '';
-    document.getElementById('t-note').value = '';
-    window.renderTourApp();
+    window.updateTourSplitPreview();
   };
 
-  window.deleteTourEntry = function(id) {
-    if (!isTourMaster()) {
-      alert('⛔ অনুমতি নেই! ট্যুরের কোনো এন্ট্রি ডিলিট করতে শুধুমাত্র Master Admin (মাস্টার পাসওয়ার্ড) লগইন থাকতে হবে।');
-      return;
-    }
-    if (!confirm('আপনি কি নিশ্চিতভাবে এই এন্ট্রিটি ডিলিট করতে চান?')) return;
-    const data = loadTourData();
-    data.entries = data.entries.filter(item => item.id !== id);
-    saveTourData(data);
-    window.renderTourApp();
-  };
-
-  // পেজ লোড হওয়ার সাথে সাথেই সব ডাটা ও ড্রপডাউন লোড করে দেবে
-  window.renderTourApp();
-})();
-</script>
-
-<script>
-(function() {
-  const STORAGE_KEY = 'coxsbazar_saintmartin_tour_data_v1';
-
-  function isTourMaster() {
-    if (typeof currentUser !== 'undefined' && currentUser) {
-      if (currentUser.role === 'master' || currentUser.role === 'admin' || currentUser.isMaster === true) return true;
-      if (String(currentUser.name || '').toLowerCase().includes('master')) return true;
-    }
-    if (typeof loggedInUser !== 'undefined' && loggedInUser) {
-      if (loggedInUser.role === 'master' || loggedInUser.isMaster === true) return true;
-      if (String(loggedInUser.name || '').toLowerCase().includes('master')) return true;
-    }
-    const headerText = (document.body.innerText || '').slice(0, 450);
-    if (headerText.includes('Master Admin') && headerText.includes('Full Access')) return true;
-    return false;
-  }
-
-  function getExistingStaffNames() {
-    const names = [];
-    const staffSelect = document.getElementById('de-staffid');
-    if (staffSelect && staffSelect.options.length > 1) {
-      for (let i = 1; i < staffSelect.options.length; i++) {
-        const txt = staffSelect.options[i].text.trim();
-        if (txt && !txt.includes('নির্বাচন')) names.push(txt);
-      }
-    }
-    return names;
-  }
-
-  function loadTourData() {
-    let data = null;
-    try { data = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) {}
-    if (!data || !Array.isArray(data.entries)) {
-      data = { members: getExistingStaffNames(), entries: [] };
-      if (!data.members || data.members.length === 0) {
-        data.members = ['Staff 1', 'Staff 2', 'Staff 3'];
-      }
-      saveTourData(data);
-    }
-    return data;
-  }
-
-  function saveTourData(data) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  }
-
-  // একাধিক সদস্য সিলেক্ট (Split) এবং ২টি নতুন বাটন ফর্মে স্বয়ংক্রিয়ভাবে যুক্ত করা
-  function upgradeTourUI() {
-    const memberWrap = document.getElementById('t-member-wrap');
-    if (memberWrap && !document.getElementById('t-split-box')) {
-      const splitBox = document.createElement('div');
-      splitBox.id = 't-split-box';
-      splitBox.style.cssText = 'grid-column: 1 / -1; background:#f0f9ff; border:1px solid #bae6fd; padding:10px; border-radius:8px; margin-top:4px;';
-      splitBox.innerHTML = `
-        <label style="font-size:12px; font-weight:700; color:#0369a1; display:flex; align-items:center; gap:6px; cursor:pointer; margin:0;">
-          <input type="checkbox" id="t-enable-split" onchange="window.toggleSplitMode()" style="width:auto;">
-          একসাথে একাধিক জনের টাকা ভাগ করে পোস্ট করুন (Split Deposit)
-        </label>
-        <div id="t-split-members" style="display:none; flex-wrap:wrap; gap:6px; margin-top:8px;"></div>
-        <div id="t-split-preview" style="display:none; font-size:12px; color:#0f766e; font-weight:600; margin-top:6px;"></div>
-      `;
-      memberWrap.parentNode.insertBefore(splitBox, memberWrap.nextSibling);
-
-      const amtInput = document.getElementById('t-amount');
-      if (amtInput) {
-        amtInput.addEventListener('input', window.updateSplitPreview);
-      }
-    }
-
-    // ট্যুর শেষে হিসাব ভাগ ও সব ক্লিয়ার করার ২টি বাটন যুক্ত করা
-    const postBtn = document.querySelector('#tour-panel-overlay button[onclick*="addTourEntry"]');
-    if (postBtn && postBtn.parentNode && !document.getElementById('btn-tour-settle')) {
-      const settleBtn = document.createElement('button');
-      settleBtn.id = 'btn-tour-settle';
-      settleBtn.type = 'button';
-      settleBtn.className = 'tour-btn';
-      settleBtn.style.background = '#7c3aed';
-      settleBtn.innerHTML = '⚖️ ট্যুর শেষে হিসাব ভাগ';
-      settleBtn.onclick = window.calculateTourSettlement;
-
-      const clearBtn = document.createElement('button');
-      clearBtn.id = 'btn-tour-clear-all';
-      clearBtn.type = 'button';
-      clearBtn.className = 'tour-btn';
-      clearBtn.style.background = '#dc2626';
-      clearBtn.innerHTML = '🧹 সব কিছু ক্লিয়ার';
-      clearBtn.onclick = window.clearAllTourData;
-
-      postBtn.parentNode.appendChild(settleBtn);
-      postBtn.parentNode.appendChild(clearBtn);
-    }
-
-    // সেটেলমেন্ট ফলাফল দেখানোর কার্ড
-    const container = document.querySelector('#tour-panel-overlay .tour-container');
-    if (container && !document.getElementById('tour-settlement-card')) {
-      const card = document.createElement('div');
-      card.id = 'tour-settlement-card';
-      card.className = 'tour-card';
-      card.style.display = 'none';
-      card.style.border = '2px solid #7c3aed';
-      card.innerHTML = `
-        <h3 style="color:#6d28d9;">⚖️ ট্যুর শেষে জনপ্রতি হিসাব ও সেটেলমেন্ট</h3>
-        <div id="tour-settlement-summary" style="font-size:13px; margin-bottom:10px; font-weight:600; color:#334155;"></div>
-        <div class="tour-table-wrap">
-          <table class="tour-table">
-            <thead>
-              <tr>
-                <th>সদস্যের নাম</th>
-                <th>মোট জমা</th>
-                <th>জনপ্রতি খরচ</th>
-                <th>অবস্থা (পাবে / দেবে)</th>
-              </tr>
-            </thead>
-            <tbody id="tour-settlement-tbody"></tbody>
-          </table>
-        </div>
-      `;
-      container.insertBefore(card, container.children[2] || null);
-    }
-  }
-
-  window.toggleSplitMode = function() {
-    const isSplit = document.getElementById('t-enable-split')?.checked;
-    const listWrap = document.getElementById('t-split-members');
-    const preview = document.getElementById('t-split-preview');
-    const singleSel = document.getElementById('t-member-wrap');
-    if (listWrap) listWrap.style.display = isSplit ? 'flex' : 'none';
-    if (preview) preview.style.display = isSplit ? 'block' : 'none';
-    if (singleSel && document.getElementById('t-type').value === 'deposit') {
-      singleSel.style.display = isSplit ? 'none' : 'block';
-    }
-    window.updateSplitPreview();
-  };
-
-  window.updateSplitPreview = function() {
-    const isSplit = document.getElementById('t-enable-split')?.checked;
+  window.updateTourSplitPreview = function() {
+    const isSplit = document.getElementById('t-enable-split').checked;
     const preview = document.getElementById('t-split-preview');
     if (!isSplit || !preview) return;
-    const checked = Array.from(document.querySelectorAll('.t-split-chk:checked'));
-    const total = Number(document.getElementById('t-amount')?.value) || 0;
+    const checked = document.querySelectorAll('.t-split-chk:checked');
+    const total = Number(document.getElementById('t-amount').value) || 0;
     if (checked.length > 0 && total > 0) {
-      const perPerson = (total / checked.length).toFixed(2);
-      preview.innerText = `💡 ${checked.length} জনের নামে সমানভাবে ৳ ${perPerson} করে আলাদা পোস্ট হবে।`;
+      preview.innerText = `💡 ${checked.length} জনের নামে সমানভাবে ৳ ${(total / checked.length).toFixed(2)} করে আলাদা পোস্ট হবে।`;
     } else {
       preview.innerText = 'যাদের নামে টাকা ভাগ হবে, উপরের তালিকা থেকে তাদের টিক (✓) দিন।';
     }
   };
 
-  window.renderTourApp = function() {
-    upgradeTourUI();
-    const data = loadTourData();
-
-    // একক ড্রপডাউন
-    const sel = document.getElementById('t-member');
-    if (sel) {
-      const prevVal = sel.value;
-      sel.innerHTML = '';
-      data.members.forEach(m => {
-        const opt = document.createElement('option');
-        opt.value = m;
-        opt.textContent = m;
-        sel.appendChild(opt);
-      });
-      if (prevVal && data.members.includes(prevVal)) sel.value = prevVal;
-    }
-
-    // স্প্লিট চেকবক্স তালিকা
-    const splitWrap = document.getElementById('t-split-members');
-    if (splitWrap) {
-      const prevChecked = Array.from(document.querySelectorAll('.t-split-chk:checked')).map(c => c.value);
-      splitWrap.innerHTML = data.members.map(m => `
-        <label style="background:#fff; border:1px solid #cbd5e1; padding:5px 10px; border-radius:20px; font-size:12px; display:flex; align-items:center; gap:5px; cursor:pointer; font-weight:600;">
-          <input type="checkbox" class="t-split-chk" value="${m}" ${prevChecked.includes(m) ? 'checked' : ''} onchange="window.updateSplitPreview()" style="width:auto;">
-          ${m}
-        </label>
-      `).join('');
-    }
-
-    // KPI ও সামারি
-    let totalDep = 0, totalExp = 0;
-    const memberTotals = {};
-    const catTotals = {};
-    data.members.forEach(m => memberTotals[m] = 0);
-
-    data.entries.forEach(e => {
-      if (e.type === 'deposit') {
-        totalDep += e.amount;
-        memberTotals[e.label] = (memberTotals[e.label] || 0) + e.amount;
-      } else {
-        totalExp += e.amount;
-        catTotals[e.label] = (catTotals[e.label] || 0) + e.amount;
-      }
-    });
-
-    const elDep = document.getElementById('tour-total-dep');
-    const elExp = document.getElementById('tour-total-exp');
-    const elBal = document.getElementById('tour-balance');
-    const elMem = document.getElementById('tour-total-members');
-    if (elDep) elDep.innerText = '৳ ' + totalDep.toLocaleString();
-    if (elExp) elExp.innerText = '৳ ' + totalExp.toLocaleString();
-    if (elBal) elBal.innerText = '৳ ' + (totalDep - totalExp).toLocaleString();
-    if (elMem) elMem.innerText = data.members.length + ' জন';
-
-    const catWrap = document.getElementById('tour-cat-summary');
-    if (catWrap) {
-      const catKeys = Object.keys(catTotals);
-      catWrap.innerHTML = catKeys.length
-        ? catKeys.map(k => `<div class="tour-cat-pill"><b>${k}:</b> ৳ ${catTotals[k].toLocaleString()}</div>`).join('')
-        : '<span style="color:#64748b;font-size:13px;">এখনো কোনো খরচ এন্ট্রি করা হয়নি।</span>';
-    }
-
-    const memTbody = document.getElementById('tour-member-tbody');
-    if (memTbody) {
-      memTbody.innerHTML = data.members.map((m, i) => `
-        <tr>
-          <td>${i + 1}</td>
-          <td><b>${m}</b></td>
-          <td style="color:#166534;font-weight:700;">৳ ${(memberTotals[m] || 0).toLocaleString()}</td>
-        </tr>
-      `).join('');
-    }
-
-    const logTbody = document.getElementById('tour-log-tbody');
-    if (logTbody) {
-      logTbody.innerHTML = data.entries.length
-        ? data.entries.slice().reverse().map((e, i) => `
-            <tr>
-              <td>${data.entries.length - i}</td>
-              <td>${e.date}</td>
-              <td>${e.type === 'deposit' ? '<span class="tour-badge-dep">জমা</span>' : '<span class="tour-badge-exp">খরচ</span>'}</td>
-              <td><b>${e.label}</b></td>
-              <td>${e.note || '-'}</td>
-              <td style="font-weight:700;">৳ ${e.amount.toLocaleString()}</td>
-              <td><button class="tour-btn red" type="button" onclick="window.deleteTourEntry(${e.id})">🗑 ডিলিট</button></td>
-            </tr>
-          `).join('')
-        : '<tr><td colspan="7" style="text-align:center;color:#64748b;">এখনো কোনো এন্ট্রি নেই।</td></tr>';
-    }
-  };
-
-  window.openTourApp = function() {
-    const ov = document.getElementById('tour-panel-overlay');
-    if (ov) ov.style.display = 'block';
-    const d = document.getElementById('t-date');
-    if (d && !d.value) d.value = new Date().toISOString().split('T')[0];
-    window.renderTourApp();
-  };
-
-  window.closeTourApp = function() {
-    const ov = document.getElementById('tour-panel-overlay');
-    if (ov) ov.style.display = 'none';
-  };
-
-  window.onTourTypeChange = function() {
-    const type = document.getElementById('t-type').value;
-    const isSplit = document.getElementById('t-enable-split')?.checked;
-    const mWrap = document.getElementById('t-member-wrap');
-    const cWrap = document.getElementById('t-cat-wrap');
-    const sBox = document.getElementById('t-split-box');
-    if (mWrap) mWrap.style.display = (type === 'deposit' && !isSplit) ? 'block' : 'none';
-    if (sBox) sBox.style.display = (type === 'deposit') ? 'block' : 'none';
-    if (cWrap) cWrap.style.display = (type === 'expense') ? 'block' : 'none';
-  };
-
   window.addNewTourMember = function() {
     const name = prompt('নতুন সদস্য/স্টাফের নাম লিখুন:');
     if (!name || !name.trim()) return;
-    const data = loadTourData();
-    if (!data.members.includes(name.trim())) {
-      data.members.push(name.trim());
-      saveTourData(data);
+    ensureDataInitialized();
+    const clean = name.trim();
+    if (!tourData.members.includes(clean)) {
+      tourData.members.push(clean);
       window.renderTourApp();
-      alert('✅ "' + name.trim() + '" তালিকাভুক্ত হয়েছে।');
+      saveTourToDrive();
+      alert('✅ "' + clean + '" তালিকাভুক্ত হয়েছে এবং ড্রাইভে সেভ হচ্ছে।');
     } else {
       alert('এই নামটি ইতিমধ্যেই তালিকায় আছে।');
     }
@@ -16161,8 +16296,8 @@ body.night-mode .vch-meta-bar {
       return;
     }
 
-    const data = loadTourData();
-    const isSplit = document.getElementById('t-enable-split')?.checked;
+    ensureDataInitialized();
+    const isSplit = document.getElementById('t-enable-split').checked;
 
     if (type === 'deposit' && isSplit) {
       const checked = Array.from(document.querySelectorAll('.t-split-chk:checked')).map(c => c.value);
@@ -16172,312 +16307,80 @@ body.night-mode .vch-meta-bar {
       }
       const share = Number((amount / checked.length).toFixed(2));
       const baseId = Date.now();
-      checked.forEach((memberName, idx) => {
-        data.entries.push({
+      checked.forEach((m, idx) => {
+        tourData.entries.push({
           id: baseId + idx,
-          date,
-          type: 'deposit',
-          label: memberName,
-          note: (note ? note + ' ' : '') + `(ভাগ: ${checked.length} জন, মোট ৳${amount})`,
-          amount: share
-        });
-      });
-      // চেকবক্স আনচেক করা
-      document.querySelectorAll('.t-split-chk').forEach(c => c.checked = false);
-      window.updateSplitPreview();
-    } else {
-      const label = (type === 'deposit')
-        ? document.getElementById('t-member').value
-        : document.getElementById('t-cat').value;
-      data.entries.push({ id: Date.now(), date, type, label, note, amount });
-    }
-
-    saveTourData(data);
-    document.getElementById('t-amount').value = '';
-    document.getElementById('t-note').value = '';
-    window.renderTourApp();
-  };
-
-  window.deleteTourEntry = function(id) {
-    if (!isTourMaster()) {
-      alert('⛔ অনুমতি নেই! ট্যুরের কোনো এন্ট্রি ডিলিট করতে শুধুমাত্র Master Admin (মাস্টার পাসওয়ার্ড) লগইন থাকতে হবে।');
-      return;
-    }
-    if (!confirm('আপনি কি নিশ্চিতভাবে এই এন্ট্রিটি ডিলিট করতে চান?')) return;
-    const data = loadTourData();
-    data.entries = data.entries.filter(item => item.id !== id);
-    saveTourData(data);
-    window.renderTourApp();
-  };
-
-  // ট্যুর শেষে জনপ্রতি হিসাব ভাগ করা
-  window.calculateTourSettlement = function() {
-    const data = loadTourData();
-    const card = document.getElementById('tour-settlement-card');
-    const summary = document.getElementById('tour-settlement-summary');
-    const tbody = document.getElementById('tour-settlement-tbody');
-    if (!card || !tbody) return;
-
-    let totalDep = 0, totalExp = 0;
-    const memberTotals = {};
-    data.members.forEach(m => memberTotals[m] = 0);
-
-    data.entries.forEach(e => {
-      if (e.type === 'deposit') {
-        totalDep += e.amount;
-        memberTotals[e.label] = (memberTotals[e.label] || 0) + e.amount;
-      } else {
-        totalExp += e.amount;
-      }
-    });
-
-    const count = data.members.length || 1;
-    const perHead = totalExp / count;
-    const balance = totalDep - totalExp;
-
-    summary.innerHTML = `মোট সদস্য: <b>${count} জন</b> | মোট জমা: <b>৳ ${totalDep.toLocaleString()}</b> | মোট খরচ: <b>৳ ${totalExp.toLocaleString()}</b> | জনপ্রতি খরচ: <b style="color:#6d28d9;">৳ ${perHead.toFixed(2)}</b> | অবশিষ্ট: <b>৳ ${balance.toFixed(2)}</b>`;
-
-    tbody.innerHTML = data.members.map(m => {
-      const paid = memberTotals[m] || 0;
-      const diff = paid - perHead;
-      const statusHtml = diff >= 0
-        ? `<span style="color:#16a34a; font-weight:700;">ফেরত পাবে ৳ ${diff.toFixed(2)}</span>`
-        : `<span style="color:#dc2626; font-weight:700;">আরও দেবে ৳ ${Math.abs(diff).toFixed(2)}</span>`;
-      return `
-        <tr>
-          <td><b>${m}</b></td>
-          <td>৳ ${paid.toLocaleString()}</td>
-          <td>৳ ${perHead.toFixed(2)}</td>
-          <td>${statusHtml}</td>
-        </tr>
-      `;
-    }).join('');
-
-    card.style.display = 'block';
-    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  };
-
-  // ট্যুরের সমস্ত ডাটা ক্লিয়ার করা (শুধু মাস্টার অ্যাডমিন)
-  window.clearAllTourData = function() {
-    if (!isTourMaster()) {
-      alert('⛔ অনুমতি নেই! ট্যুরের সব হিসাব ক্লিয়ার করতে শুধুমাত্র Master Admin (মাস্টার পাসওয়ার্ড) লগইন থাকতে হবে।');
-      return;
-    }
-    const ok1 = confirm('⚠️ সতর্কতা! আপনি কি এই ট্যুরের সকল জমা ও খরচের হিসাব মুছে ফেলতে চান?');
-    if (!ok1) return;
-    const ok2 = confirm('শেষবারের মতো নিশ্চিত করুন: মুছে ফেললে এই ডাটা আর ফিরিয়ে আনা যাবে না!');
-    if (!ok2) return;
-
-    const data = loadTourData();
-    data.entries = [];
-    saveTourData(data);
-    const card = document.getElementById('tour-settlement-card');
-    if (card) card.style.display = 'none';
-    window.renderTourApp();
-    alert('✅ ট্যুরের সকল এন্ট্রি সফলভাবে ক্লিয়ার করা হয়েছে।');
-  };
-
-  window.renderTourApp();
-})();
-</script>
-  <script>
-(function() {
-  const STORAGE_KEY = 'coxsbazar_saintmartin_tour_data_v1';
-
-  function isTourMaster() {
-    if (typeof currentUser !== 'undefined' && currentUser) {
-      if (currentUser.role === 'master' || currentUser.role === 'admin' || currentUser.isMaster === true) return true;
-      if (String(currentUser.name || '').toLowerCase().includes('master')) return true;
-    }
-    if (typeof loggedInUser !== 'undefined' && loggedInUser) {
-      if (loggedInUser.role === 'master' || loggedInUser.isMaster === true) return true;
-      if (String(loggedInUser.name || '').toLowerCase().includes('master')) return true;
-    }
-    const headerText = (document.body.innerText || '').slice(0, 450);
-    if (headerText.includes('Master Admin') && headerText.includes('Full Access')) return true;
-    return false;
-  }
-
-  function loadData() {
-    try {
-      const d = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      if (d && Array.isArray(d.entries)) return d;
-    } catch (e) {}
-    return { members: ['Staff 1', 'Staff 2', 'Staff 3'], entries: [] };
-  }
-
-  function saveData(d) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
-  }
-
-  function initExtras() {
-    const memberWrap = document.getElementById('t-member-wrap');
-    if (memberWrap && !document.getElementById('t-split-box')) {
-      const splitBox = document.createElement('div');
-      splitBox.id = 't-split-box';
-      splitBox.style.cssText = 'grid-column:1/-1; background:#f0f9ff; border:1px solid #bae6fd; padding:10px; border-radius:8px; margin-top:4px;';
-      splitBox.innerHTML = `
-        <label style="font-size:12px; font-weight:700; color:#0369a1; display:flex; align-items:center; gap:6px; cursor:pointer; margin:0;">
-          <input type="checkbox" id="t-enable-split" style="width:auto;">
-          একসাথে একাধিক জনের টাকা ভাগ করে পোস্ট করুন (Split Deposit)
-        </label>
-        <div id="t-split-members" style="display:none; flex-wrap:wrap; gap:6px; margin-top:8px;"></div>
-        <div id="t-split-preview" style="display:none; font-size:12px; color:#0f766e; font-weight:600; margin-top:6px;"></div>
-      `;
-      memberWrap.parentNode.insertBefore(splitBox, memberWrap.nextSibling);
-
-      const chk = document.getElementById('t-enable-split');
-      chk.addEventListener('change', function() {
-        const isSplit = chk.checked;
-        document.getElementById('t-split-members').style.display = isSplit ? 'flex' : 'none';
-        document.getElementById('t-split-preview').style.display = isSplit ? 'block' : 'none';
-        if (document.getElementById('t-type')?.value === 'deposit') {
-          memberWrap.style.display = isSplit ? 'none' : 'block';
-        }
-        renderSplitList();
-        updatePreview();
-      });
-
-      const amtInput = document.getElementById('t-amount');
-      if (amtInput) amtInput.addEventListener('input', updatePreview);
-
-      const typeSel = document.getElementById('t-type');
-      if (typeSel) {
-        typeSel.addEventListener('change', function() {
-          const isDep = typeSel.value === 'deposit';
-          splitBox.style.display = isDep ? 'block' : 'none';
-          if (isDep && chk.checked) memberWrap.style.display = 'none';
-        });
-      }
-    }
-
-    // ২টি নতুন বাটন যুক্ত করা
-    const postBtn = document.querySelector('#tour-panel-overlay button[onclick*="addTourEntry"]');
-    if (postBtn && postBtn.parentNode && !document.getElementById('btn-tour-settle')) {
-      const settleBtn = document.createElement('button');
-      settleBtn.id = 'btn-tour-settle';
-      settleBtn.type = 'button';
-      settleBtn.className = 'tour-btn';
-      settleBtn.style.background = '#7c3aed';
-      settleBtn.innerHTML = '⚖️ ট্যুর শেষে হিসাব ভাগ';
-      settleBtn.onclick = calculateSettlement;
-
-      const clearBtn = document.createElement('button');
-      clearBtn.id = 'btn-tour-clear-all';
-      clearBtn.type = 'button';
-      clearBtn.className = 'tour-btn';
-      clearBtn.style.background = '#dc2626';
-      clearBtn.innerHTML = '🧹 সব কিছু ক্লিয়ার';
-      clearBtn.onclick = clearAllData;
-
-      postBtn.parentNode.appendChild(settleBtn);
-      postBtn.parentNode.appendChild(clearBtn);
-    }
-
-    // হিসাব দেখানোর কার্ড
-    const container = document.querySelector('#tour-panel-overlay .tour-container');
-    if (container && !document.getElementById('tour-settlement-card')) {
-      const card = document.createElement('div');
-      card.id = 'tour-settlement-card';
-      card.className = 'tour-card';
-      card.style.display = 'none';
-      card.style.border = '2px solid #7c3aed';
-      card.innerHTML = `
-        <h3 style="color:#6d28d9;">⚖️ ট্যুর শেষে জনপ্রতি হিসাব ও সেটেলমেন্ট</h3>
-        <div id="tour-settlement-summary" style="font-size:13px; margin-bottom:10px; font-weight:600; color:#334155;"></div>
-        <div class="tour-table-wrap">
-          <table class="tour-table">
-            <thead>
-              <tr>
-                <th>সদস্যের নাম</th>
-                <th>মোট জমা</th>
-                <th>জনপ্রতি খরচ</th>
-                <th>অবস্থা (পাবে / দেবে)</th>
-              </tr>
-            </thead>
-            <tbody id="tour-settlement-tbody"></tbody>
-          </table>
-        </div>
-      `;
-      container.insertBefore(card, container.children[2] || null);
-    }
-  }
-
-  function renderSplitList() {
-    const wrap = document.getElementById('t-split-members');
-    if (!wrap) return;
-    const data = loadData();
-    const prev = Array.from(document.querySelectorAll('.t-split-chk:checked')).map(c => c.value);
-    wrap.innerHTML = data.members.map(m => `
-      <label style="background:#fff; border:1px solid #cbd5e1; padding:5px 10px; border-radius:20px; font-size:12px; display:flex; align-items:center; gap:5px; cursor:pointer; font-weight:600;">
-        <input type="checkbox" class="t-split-chk" value="${m}" ${prev.includes(m) ? 'checked' : ''} style="width:auto;">
-        ${m}
-      </label>
-    `).join('');
-    wrap.querySelectorAll('.t-split-chk').forEach(c => c.addEventListener('change', updatePreview));
-  }
-
-  function updatePreview() {
-    const preview = document.getElementById('t-split-preview');
-    if (!preview || !document.getElementById('t-enable-split')?.checked) return;
-    const checked = document.querySelectorAll('.t-split-chk:checked');
-    const total = Number(document.getElementById('t-amount')?.value) || 0;
-    if (checked.length > 0 && total > 0) {
-      preview.innerText = `💡 ${checked.length} জনের নামে সমানভাবে ৳ ${(total / checked.length).toFixed(2)} করে আলাদা পোস্ট হবে।`;
-    } else {
-      preview.innerText = 'যাদের নামে টাকা ভাগ হবে, উপরের তালিকা থেকে তাদের টিক (✓) দিন।';
-    }
-  }
-
-  // আগের addTourEntry ফাংশনকে ওভাররাইড করে Split সুবিধা চালু করা
-  const _origAdd = window.addTourEntry;
-  window.addTourEntry = function() {
-    const type = document.getElementById('t-type')?.value;
-    const isSplit = document.getElementById('t-enable-split')?.checked;
-    if (type === 'deposit' && isSplit) {
-      const date = document.getElementById('t-date')?.value || new Date().toISOString().split('T')[0];
-      const amount = Number(document.getElementById('t-amount')?.value);
-      const note = (document.getElementById('t-note')?.value || '').trim();
-      const checked = Array.from(document.querySelectorAll('.t-split-chk:checked')).map(c => c.value);
-
-      if (!amount || amount <= 0) { alert('সঠিক টাকার পরিমাণ লিখুন।'); return; }
-      if (checked.length === 0) { alert('যাদের নামে টাকা ভাগ হবে, তাদের সিলেক্ট করুন।'); return; }
-
-      const data = loadData();
-      const share = Number((amount / checked.length).toFixed(2));
-      const baseId = Date.now();
-      checked.forEach((m, i) => {
-        data.entries.push({
-          id: baseId + i,
-          date,
+          date: date,
           type: 'deposit',
           label: m,
           note: (note ? note + ' ' : '') + `(ভাগ: ${checked.length} জন, মোট ৳${amount})`,
           amount: share
         });
       });
-      saveData(data);
-      document.getElementById('t-amount').value = '';
-      document.getElementById('t-note').value = '';
       document.querySelectorAll('.t-split-chk').forEach(c => c.checked = false);
-      updatePreview();
-      if (typeof window.renderTourApp === 'function') window.renderTourApp();
-      return;
+      window.updateTourSplitPreview();
+    } else {
+      const label = (type === 'deposit')
+        ? document.getElementById('t-member').value
+        : document.getElementById('t-cat').value;
+      tourData.entries.push({
+        id: Date.now(),
+        date: date,
+        type: type,
+        label: label,
+        note: note,
+        amount: amount
+      });
     }
-    if (typeof _origAdd === 'function') _origAdd.apply(this, arguments);
+
+    document.getElementById('t-amount').value = '';
+    document.getElementById('t-note').value = '';
+    window.renderTourApp();
+    saveTourToDrive();
   };
 
-  function calculateSettlement() {
-    const data = loadData();
+  // এন্ট্রি এডিট করা (অ্যাক্সেস কন্ট্রোল ও পাসওয়ার্ড চেক সহ)
+  window.editTourEntry = function(id) {
+    if (!checkTourPermission('edit')) return;
+    const item = tourData.entries.find(e => e.id === id);
+    if (!item) return;
+
+    const newAmountStr = prompt(`"${item.label}" এর নতুন টাকার পরিমাণ লিখুন:`, item.amount);
+    if (newAmountStr === null) return;
+    const newAmount = Number(newAmountStr);
+    if (!newAmount || newAmount <= 0) {
+      alert('সঠিক টাকার পরিমাণ লিখুন।');
+      return;
+    }
+
+    const newNote = prompt('নতুন বিবরণ (ঐচ্ছিক):', item.note || '');
+    if (newNote !== null) item.note = newNote.trim();
+    item.amount = newAmount;
+
+    window.renderTourApp();
+    saveTourToDrive();
+  };
+
+  // এন্ট্রি ডিলিট করা (অ্যাক্সেস কন্ট্রোল ও পাসওয়ার্ড চেক সহ)
+  window.deleteTourEntry = function(id) {
+    if (!checkTourPermission('delete')) return;
+    if (!confirm('আপনি কি নিশ্চিতভাবে এই এন্ট্রিটি ডিলিট করতে চান?')) return;
+    tourData.entries = tourData.entries.filter(item => item.id !== id);
+    window.renderTourApp();
+    saveTourToDrive();
+  };
+
+  window.calculateTourSettlement = function() {
+    ensureDataInitialized();
     const card = document.getElementById('tour-settlement-card');
     const summary = document.getElementById('tour-settlement-summary');
     const tbody = document.getElementById('tour-settlement-tbody');
-    if (!card || !tbody) return;
 
     let totalDep = 0, totalExp = 0;
     const memberTotals = {};
-    data.members.forEach(m => memberTotals[m] = 0);
-    data.entries.forEach(e => {
+    tourData.members.forEach(m => memberTotals[m] = 0);
+
+    tourData.entries.forEach(e => {
       if (e.type === 'deposit') {
         totalDep += e.amount;
         memberTotals[e.label] = (memberTotals[e.label] || 0) + e.amount;
@@ -16486,13 +16389,13 @@ body.night-mode .vch-meta-bar {
       }
     });
 
-    const count = data.members.length || 1;
+    const count = tourData.members.length || 1;
     const perHead = totalExp / count;
     const balance = totalDep - totalExp;
 
     summary.innerHTML = `মোট সদস্য: <b>${count} জন</b> | মোট জমা: <b>৳ ${totalDep.toLocaleString()}</b> | মোট খরচ: <b>৳ ${totalExp.toLocaleString()}</b> | জনপ্রতি খরচ: <b style="color:#6d28d9;">৳ ${perHead.toFixed(2)}</b> | অবশিষ্ট: <b>৳ ${balance.toFixed(2)}</b>`;
 
-    tbody.innerHTML = data.members.map(m => {
+    tbody.innerHTML = tourData.members.map(m => {
       const paid = memberTotals[m] || 0;
       const diff = paid - perHead;
       const statusHtml = diff >= 0
@@ -16503,31 +16406,139 @@ body.night-mode .vch-meta-bar {
 
     card.style.display = 'block';
     card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
+  };
 
-  function clearAllData() {
+  window.clearAllTourData = function() {
     if (!isTourMaster()) {
-      alert('⛔ অনুমতি নেই! ট্যুরের সব হিসাব ক্লিয়ার করতে শুধুমাত্র Master Admin (মাস্টার পাসওয়ার্ড) লগইন থাকতে হবে।');
+      alert('⛔ অনুমতি নেই! ট্যুরের সব হিসাব ক্লিয়ার করতে শুধুমাত্র Master Admin লগইন থাকতে হবে।');
       return;
     }
-    if (!confirm('⚠️ সতর্কতা! আপনি কি এই ট্যুরের সকল জমা ও খরচের হিসাব মুছে ফেলতে চান?')) return;
+    if (!confirm('⚠️ সতর্কতা! আপনি কি এই ট্যুরের সকল জমা ও খরচের হিসাব Google Drive থেকে মুছে ফেলতে চান?')) return;
     if (!confirm('শেষবারের মতো নিশ্চিত করুন: মুছে ফেললে এই ডাটা আর ফিরিয়ে আনা যাবে না!')) return;
 
-    const data = loadData();
-    data.entries = [];
-    saveData(data);
-    const card = document.getElementById('tour-settlement-card');
-    if (card) card.style.display = 'none';
-    if (typeof window.renderTourApp === 'function') window.renderTourApp();
-    alert('✅ ট্যুরের সকল এন্ট্রি সফলভাবে ক্লিয়ার করা হয়েছে।');
+    tourData.entries = [];
+    document.getElementById('tour-settlement-card').style.display = 'none';
+    window.renderTourApp();
+    saveTourToDrive();
+    alert('✅ ট্যুরের সকল এন্ট্রি ক্লিয়ার করা হয়েছে এবং Google Drive-এ আপডেট হচ্ছে।');
+  };
+
+  window.renderTourApp = function() {
+    ensureDataInitialized();
+
+    const sel = document.getElementById('t-member');
+    const prevVal = sel.value;
+    sel.innerHTML = '';
+    tourData.members.forEach(m => {
+      const opt = document.createElement('option');
+      opt.value = m;
+      opt.textContent = m;
+      sel.appendChild(opt);
+    });
+    if (prevVal && tourData.members.includes(prevVal)) sel.value = prevVal;
+
+    const splitWrap = document.getElementById('t-split-members');
+    const prevChecked = Array.from(document.querySelectorAll('.t-split-chk:checked')).map(c => c.value);
+    splitWrap.innerHTML = tourData.members.map(m => `
+      <label class="tour-split-chip">
+        <input type="checkbox" class="t-split-chk" value="${m}" ${prevChecked.includes(m) ? 'checked' : ''} onchange="window.updateTourSplitPreview()" style="width:auto;">
+        ${m}
+      </label>
+    `).join('');
+
+    let totalDep = 0, totalExp = 0;
+    const memberTotals = {};
+    const catTotals = {};
+    tourData.members.forEach(m => memberTotals[m] = 0);
+
+    tourData.entries.forEach(e => {
+      if (e.type === 'deposit') {
+        totalDep += e.amount;
+        memberTotals[e.label] = (memberTotals[e.label] || 0) + e.amount;
+      } else {
+        totalExp += e.amount;
+        catTotals[e.label] = (catTotals[e.label] || 0) + e.amount;
+      }
+    });
+
+    document.getElementById('tour-total-dep').innerText = '৳ ' + totalDep.toLocaleString();
+    document.getElementById('tour-total-exp').innerText = '৳ ' + totalExp.toLocaleString();
+    document.getElementById('tour-balance').innerText = '৳ ' + (totalDep - totalExp).toLocaleString();
+    document.getElementById('tour-total-members').innerText = tourData.members.length + ' জন';
+
+    const catWrap = document.getElementById('tour-cat-summary');
+    const catKeys = Object.keys(catTotals);
+    catWrap.innerHTML = catKeys.length
+      ? catKeys.map(k => `<div class="tour-cat-pill"><b>${k}:</b> ৳ ${catTotals[k].toLocaleString()}</div>`).join('')
+      : '<span style="color:#64748b;font-size:13px;">এখনো কোনো খরচ এন্ট্রি করা হয়নি।</span>';
+
+    document.getElementById('tour-member-tbody').innerHTML = tourData.members.map((m, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td><b>${m}</b></td>
+        <td style="color:#166534;font-weight:700;">৳ ${(memberTotals[m] || 0).toLocaleString()}</td>
+      </tr>
+    `).join('');
+
+    document.getElementById('tour-log-tbody').innerHTML = tourData.entries.length
+      ? tourData.entries.slice().reverse().map((e, i) => `
+          <tr>
+            <td>${tourData.entries.length - i}</td>
+            <td>${e.date}</td>
+            <td>${e.type === 'deposit' ? '<span class="tour-badge-dep">জমা</span>' : '<span class="tour-badge-exp">খরচ</span>'}</td>
+            <td><b>${e.label}</b></td>
+            <td>${e.note || '-'}</td>
+            <td style="font-weight:700;">৳ ${e.amount.toLocaleString()}</td>
+            <td>
+              <button type="button" class="tour-btn edit-sm" onclick="window.editTourEntry(${e.id})">✏️ এডিট</button>
+              <button type="button" class="tour-btn red-sm" onclick="window.deleteTourEntry(${e.id})">🗑 ডিলিট</button>
+            </td>
+          </tr>
+        `).join('')
+      : '<tr><td colspan="7" style="text-align:center;color:#64748b;">এখনো কোনো এন্ট্রি নেই।</td></tr>';
+  };
+
+  function injectTourButton() {
+    if (document.getElementById('menu-btn-tour')) return;
+    const candidates = document.querySelectorAll('button, a, div');
+    let targetEl = null;
+
+    for (const el of candidates) {
+      if (el.children.length > 3) continue;
+      const txt = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (txt === 'তারিখ অনুযায়ী রিসিট ডাউনলোড' || txt.includes('তারিখ অনুযায়ী রিসিট') || txt === 'M. C. S. P') {
+        targetEl = el;
+        break;
+      }
+    }
+
+    if (targetEl && targetEl.parentNode) {
+      const btn = document.createElement('button');
+      btn.id = 'menu-btn-tour';
+      btn.type = 'button';
+      btn.innerHTML = '🏖️ কক্সবাজার সেন্টমার্টিন ট্যুর';
+      btn.style.cssText = 'width:100%; box-sizing:border-box; text-align:left; padding:13px 16px; margin:8px 0; background:linear-gradient(135deg,#0284c7,#0369a1); color:#fff; border:none; border-radius:12px; font-weight:700; cursor:pointer; font-size:15px; display:flex; align-items:center; gap:8px; box-shadow:0 3px 8px rgba(2,132,199,0.3);';
+      btn.onclick = function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        window.openTourApp();
+      };
+      targetEl.parentNode.insertBefore(btn, targetEl.nextSibling);
+    }
   }
 
-  // পেজ লোড ও ট্যুর ওপেন হলেই অটোমেটিক নতুন বাটনগুলো বসে যাবে
-  initExtras();
-  setInterval(initExtras, 1000);
+  setInterval(function() {
+    const ov = document.getElementById('tour-panel-overlay');
+    if (ov && ov.style.display === 'block') {
+      window.syncTourFromDrive(false);
+    }
+  }, 15000);
+
+  setInterval(injectTourButton, 500);
+  const observer = new MutationObserver(injectTourButton);
+  observer.observe(document.documentElement, { childList: true, subtree: true });
 })();
 </script>
-
 
   
 </body></html>
